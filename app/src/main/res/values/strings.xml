@@ -98,9 +98,9 @@
     <string name="val_err_title">Mathematical Validation Error</string>
     <string name="val_err_tricks_sum">Total tricks must equal 13 (currently %1$d). Adjust trick counts so they add up to 13.</string>
     <string name="val_err_negative_count">Counts cannot be negative. Set all counts to 0 or greater.</string>
-    <string name="val_err_diamonds_sum">Total Diamonds must equal 13 (currently %1$d). Check each player\\'s diamonds count.</string>
-    <string name="val_err_queens_sum">Total Queens must equal 4 (currently %1$d). Check each player\\'s queens count.</string>
-    <string name="val_err_ltoosh_sum">Total Collections must equal 13 (currently %1$d). Check each player\\'s tricks count.</string>
+    <string name="val_err_diamonds_sum">Total Diamonds must equal 13 (currently %1$d). Check each player\'s diamonds count.</string>
+    <string name="val_err_queens_sum">Total Queens must equal 4 (currently %1$d). Check each player\'s queens count.</string>
+    <string name="val_err_ltoosh_sum">Total Collections must equal 13 (currently %1$d). Check each player\'s tricks count.</string>
     <string name="val_err_king_missing">Select exactly one player who took the King of Hearts.</string>
     <string name="val_err_trix_order">Assign unique finishing positions (1st, 2nd, 3rd, 4th) to all 4 players.</string>
     <string name="val_err_bid_range">Bid value %1$d is outside allowed range (%2$d to %3$d).</string>
