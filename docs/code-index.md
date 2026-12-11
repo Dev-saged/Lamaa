@@ -4,7 +4,7 @@
 
 <!-- repomap:auto:start (tools/repomap.py — لا تعدّل يدوياً) -->
 ## Code index (auto)
-> 73 ملفاً · 6187 سطراً. للتفاصيل: Grep باسم الرمز ثم Read بنطاق أسطر، لا تقرأ الملفات الكبيرة كاملة.
+> 73 ملفاً · 6207 سطراً. للتفاصيل: Grep باسم الرمز ثم Read بنطاق أسطر، لا تقرأ الملفات الكبيرة كاملة.
 > الأكبر: ScoreboardScreen.kt 835 · SettingsScreen.kt 336 · LammaRepository.kt 330 · SessionSetupScreen.kt 300 · TarneebEngine.kt 294 · TrixEngine.kt 270 · StatsScreen.kt 241 · CommonComponents.kt 227
 
 ### ./
@@ -15,7 +15,7 @@
 - version.json (5)
 ### .github/workflows/
 - apply-to-all-repos.yml (106)
-- build.yml (104)
+- build.yml (124)
 - new-project.yml (95)
 - repomap.yml (41)
 - unpack-zip.yml (79)
