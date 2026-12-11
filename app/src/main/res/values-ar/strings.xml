@@ -155,4 +155,29 @@
     <string name="settings_backup_error">تعذر قراءة أو حفظ ملف النسخة الاحتياطية.</string>
     <string name="settings_about">حول تطبيق لَمَّة</string>
     <string name="settings_version">الإصدار %1$s - يعمل دون إنترنت</string>
+    <string name="fast_mode_quick">أرقام سريعة</string>
+    <string name="fast_mode_cards">تفصيلي بالحبات</string>
+    <string name="fast_auto_badge">تلقائي</string>
+    <string name="fast_next_player">التالي</string>
+    <string name="fast_clear">مسح</string>
+    <string name="fast_toggle_sign">+/-</string>
+    <string name="fast_target_normal">-500</string>
+    <string name="fast_target_queen_self">-525 (بنت)</string>
+    <string name="fast_target_king_self">-575 (شيخ)</string>
+    <string name="fast_target_free">حر</string>
+    <string name="fast_balance_ok">الحسبة موزونة (المجموع = %1$d)</string>
+    <string name="fast_balance_remaining">المتبقي للتوزيع: %1$d</string>
+    <string name="fast_balance_diff">فرق: %1$d (هل يوجد تدبيل ذاتي؟)</string>
+    <string name="fast_trix_tap_hint">المس اللاعبين حسب ترتيب الانتهاء (الأول للثالث، والرابع تلقائي)</string>
+    <string name="fast_trix_reset">إعادة الترتيب</string>
+    <string name="fast_tarneeb_preview">معاينة النتيجة</string>
+    <string name="fast_tarneeb_team_a_tricks">لمات %1$s</string>
+    <string name="fast_tarneeb_team_b_auto">لمات %1$s (تلقائي): %2$d</string>
+    <string name="fast_sign_hint">الإدخال سالب تلقائياً — اضغط +/- للموجب</string>
+    <string name="ledger_round_col">#</string>
+    <string name="ledger_contract_col">العقد</string>
+    <string name="ledger_empty_hint">لم تُسجّل أي جولة بعد. اضغط تسجيل جولة بالأسفل للبدء.</string>
+    <string name="score_last_round_pill">آخر جولة: %1$s</string>
+    <string name="score_team_a_short">فريق أ</string>
+    <string name="score_team_b_short">فريق ب</string>
 </resources>

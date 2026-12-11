@@ -4,8 +4,8 @@
 
 <!-- repomap:auto:start (tools/repomap.py — لا تعدّل يدوياً) -->
 ## Code index (auto)
-> 73 ملفاً · 6207 سطراً. للتفاصيل: Grep باسم الرمز ثم Read بنطاق أسطر، لا تقرأ الملفات الكبيرة كاملة.
-> الأكبر: ScoreboardScreen.kt 835 · SettingsScreen.kt 336 · LammaRepository.kt 330 · SessionSetupScreen.kt 300 · TarneebEngine.kt 294 · TrixEngine.kt 270 · StatsScreen.kt 241 · CommonComponents.kt 227
+> 76 ملفاً · 7243 سطراً. للتفاصيل: Grep باسم الرمز ثم Read بنطاق أسطر، لا تقرأ الملفات الكبيرة كاملة.
+> الأكبر: FastEntrySheets.kt 935 · ScoreboardScreen.kt 687 · SettingsScreen.kt 336 · LammaRepository.kt 330 · SessionSetupScreen.kt 300 · TarneebEngine.kt 294 · TrixEngine.kt 270 · StatsScreen.kt 241
 
 ### ./
 - CLAUDE.md (44)
@@ -44,6 +44,7 @@
 ### app/src/main/java/com/lamma/app/domain/commentary/
 - PalestinianCommentaryEngine.kt (134): CommentaryCategory, CommentaryIntensity, CommentaryPhrase, PalestinianCommentaryEngine
 ### app/src/main/java/com/lamma/app/domain/engine/
+- SmartScoreBalancer.kt (117): SlotState, BalanceSlot, SmartBalanceState, SmartScoreBalancer
 - TarneebEngine.kt (294): TarneebEngine
 - TrixEngine.kt (270): TrixEngine
 ### app/src/main/java/com/lamma/app/domain/model/
@@ -52,9 +53,10 @@
 - LammaApp.kt (192): LammaApp
 ### app/src/main/java/com/lamma/app/ui/components/
 - CommonComponents.kt (227): GameType.titleRes, GameType.descRes, GameType.iconRes, TrixContract.labelRes, ValidationIssue.localizedMessage, LammaIcon, NumberStepperRow +2
+- FastEntrySheets.kt (935): FastRoundEntrySheet
 ### app/src/main/java/com/lamma/app/ui/screens/
 - HomeScreen.kt (186): HomeScreen
-- ScoreboardScreen.kt (835): ScoreboardScreen
+- ScoreboardScreen.kt (687): ScoreboardScreen
 - SessionSetupScreen.kt (300): SessionSetupScreen
 - SessionsScreen.kt (138): SessionsScreen
 - SettingsScreen.kt (336): SettingsScreen
@@ -93,14 +95,15 @@
 - ic_launcher.xml (6)
 - ic_launcher_round.xml (6)
 ### app/src/main/res/values/
-- strings.xml (159)
+- strings.xml (184)
 - themes.xml (8)
 ### app/src/main/res/values-ar/
-- strings.xml (159)
+- strings.xml (184)
 ### app/src/main/res/xml/
 - locales_config.xml (6)
 ### app/src/test/java/com/lamma/app/domain/
 - PalestinianCommentaryTest.kt (37): PalestinianCommentaryTest
+- SmartScoreBalancerTest.kt (82): SmartScoreBalancerTest
 - TarneebEngineTest.kt (157): TarneebEngineTest
 - TrixEngineTest.kt (133): TrixEngineTest
 ### docs/
