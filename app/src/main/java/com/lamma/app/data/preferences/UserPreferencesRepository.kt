@@ -14,14 +14,19 @@ import kotlinx.coroutines.flow.map
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "lamma_settings")
 
-enum class ThemeMode { SYSTEM, LIGHT, DARK }
+enum class ThemePreset(val isDark: Boolean) {
+    ROYAL_IVORY(false),      // Model 1: Royal Ivory Deck (Light - Default)
+    PEARL_CRIMSON(false),    // Model 2: Pearl & Crimson Luxury (Light)
+    WARM_DIWAN(false),       // Model 3: Warm Diwan Linen & Emerald Trim (Light)
+    NIGHT_FELT(true)         // Optional Dark Night Table
+}
 
 data class UserSettings(
     val languageCode: String = "ar",
-    val themeMode: ThemeMode = ThemeMode.DARK,
+    val themePreset: ThemePreset = ThemePreset.ROYAL_IVORY,
     val sfxEnabled: Boolean = true,
     val commentaryEnabled: Boolean = true,
-    val volume: Float = 0.85f,
+    val volume: Float = 0.90f,
     val commentaryIntensity: CommentaryIntensity = CommentaryIntensity.BALANCED
 )
 
@@ -29,7 +34,7 @@ class UserPreferencesRepository(private val context: Context) {
 
     private object Keys {
         val LANGUAGE = stringPreferencesKey("language_code")
-        val THEME = stringPreferencesKey("theme_mode")
+        val THEME = stringPreferencesKey("theme_preset")
         val SFX_ENABLED = booleanPreferencesKey("sfx_enabled")
         val COMMENTARY_ENABLED = booleanPreferencesKey("commentary_enabled")
         val VOLUME = floatPreferencesKey("volume")
@@ -39,11 +44,12 @@ class UserPreferencesRepository(private val context: Context) {
     val settingsFlow: Flow<UserSettings> = context.dataStore.data.map { prefs ->
         UserSettings(
             languageCode = prefs[Keys.LANGUAGE] ?: "ar",
-            themeMode = runCatching { ThemeMode.valueOf(prefs[Keys.THEME] ?: ThemeMode.DARK.name) }
-                .getOrDefault(ThemeMode.DARK),
+            themePreset = runCatching {
+                ThemePreset.valueOf(prefs[Keys.THEME] ?: ThemePreset.ROYAL_IVORY.name)
+            }.getOrDefault(ThemePreset.ROYAL_IVORY),
             sfxEnabled = prefs[Keys.SFX_ENABLED] ?: true,
             commentaryEnabled = prefs[Keys.COMMENTARY_ENABLED] ?: true,
-            volume = prefs[Keys.VOLUME] ?: 0.85f,
+            volume = prefs[Keys.VOLUME] ?: 0.90f,
             commentaryIntensity = runCatching {
                 CommentaryIntensity.valueOf(prefs[Keys.INTENSITY] ?: CommentaryIntensity.BALANCED.name)
             }.getOrDefault(CommentaryIntensity.BALANCED)
@@ -54,8 +60,8 @@ class UserPreferencesRepository(private val context: Context) {
         context.dataStore.edit { it[Keys.LANGUAGE] = code }
     }
 
-    suspend fun setThemeMode(mode: ThemeMode) {
-        context.dataStore.edit { it[Keys.THEME] = mode.name }
+    suspend fun setThemePreset(preset: ThemePreset) {
+        context.dataStore.edit { it[Keys.THEME] = preset.name }
     }
 
     suspend fun setSfxEnabled(enabled: Boolean) {

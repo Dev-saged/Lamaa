@@ -45,7 +45,7 @@ import com.lamma.app.audio.LammaAudioManager
 import com.lamma.app.audio.SoundEffect
 import com.lamma.app.data.backup.BackupManager
 import com.lamma.app.data.local.entity.PlayerEntity
-import com.lamma.app.data.preferences.ThemeMode
+import com.lamma.app.data.preferences.ThemePreset
 import com.lamma.app.data.preferences.UserPreferencesRepository
 import com.lamma.app.data.preferences.UserSettings
 import com.lamma.app.domain.commentary.CommentaryCategory
@@ -53,7 +53,7 @@ import com.lamma.app.domain.commentary.CommentaryIntensity
 import com.lamma.app.domain.commentary.PalestinianCommentaryEngine
 import com.lamma.app.ui.components.LammaIcon
 import com.lamma.app.ui.theme.CrimsonAccent
-import com.lamma.app.ui.theme.GoldPrimary
+import com.lamma.app.ui.theme.LocalLammaColors
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -70,8 +70,10 @@ fun SettingsScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val ext = LocalLammaColors.current
     var statusMessage by remember { mutableStateOf<String?>(null) }
     var customAudioCount by remember { mutableIntStateOf(audioManager.listCustomAudioCount()) }
+    val bundledVoiceCount = remember { audioManager.bundledVoicePackCount() }
 
     val backupSuccessText = stringResource(R.string.settings_backup_success)
     val restoreSuccessText = stringResource(R.string.settings_restore_success)
@@ -135,15 +137,15 @@ fun SettingsScreen(
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = GoldPrimary.copy(alpha = 0.16f)),
-                    border = BorderStroke(1.dp, GoldPrimary)
+                    colors = CardDefaults.cardColors(containerColor = ext.goldAccent.copy(alpha = 0.14f)),
+                    border = BorderStroke(1.dp, ext.goldAccent)
                 ) {
                     Text(statusMessage!!, modifier = Modifier.padding(12.dp))
                 }
             }
         }
 
-        // Language & Theme
+        // Language & 3 Light Playing-Card Themes
         item {
             SettingsCard(title = stringResource(R.string.settings_language)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -166,21 +168,29 @@ fun SettingsScreen(
                 }
 
                 Text(stringResource(R.string.settings_theme), style = MaterialTheme.typography.labelLarge)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
                     FilterChip(
-                        selected = settings.themeMode == ThemeMode.DARK,
-                        onClick = { scope.launch { preferences.setThemeMode(ThemeMode.DARK) } },
-                        label = { Text(stringResource(R.string.settings_theme_dark)) }
+                        selected = settings.themePreset == ThemePreset.ROYAL_IVORY,
+                        onClick = { scope.launch { preferences.setThemePreset(ThemePreset.ROYAL_IVORY) } },
+                        label = { Text(stringResource(R.string.theme_royal_ivory)) }
                     )
                     FilterChip(
-                        selected = settings.themeMode == ThemeMode.LIGHT,
-                        onClick = { scope.launch { preferences.setThemeMode(ThemeMode.LIGHT) } },
-                        label = { Text(stringResource(R.string.settings_theme_light)) }
+                        selected = settings.themePreset == ThemePreset.PEARL_CRIMSON,
+                        onClick = { scope.launch { preferences.setThemePreset(ThemePreset.PEARL_CRIMSON) } },
+                        label = { Text(stringResource(R.string.theme_pearl_crimson)) }
                     )
                     FilterChip(
-                        selected = settings.themeMode == ThemeMode.SYSTEM,
-                        onClick = { scope.launch { preferences.setThemeMode(ThemeMode.SYSTEM) } },
-                        label = { Text(stringResource(R.string.settings_theme_system)) }
+                        selected = settings.themePreset == ThemePreset.WARM_DIWAN,
+                        onClick = { scope.launch { preferences.setThemePreset(ThemePreset.WARM_DIWAN) } },
+                        label = { Text(stringResource(R.string.theme_warm_diwan)) }
+                    )
+                    FilterChip(
+                        selected = settings.themePreset == ThemePreset.NIGHT_FELT,
+                        onClick = { scope.launch { preferences.setThemePreset(ThemePreset.NIGHT_FELT) } },
+                        label = { Text(stringResource(R.string.theme_night_felt)) }
                     )
                 }
             }
@@ -257,7 +267,7 @@ fun SettingsScreen(
                     }
                 }
                 Text(
-                    text = stringResource(R.string.settings_audio_packs_desc, customAudioCount),
+                    text = stringResource(R.string.settings_bundled_voices, bundledVoiceCount, customAudioCount),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -325,10 +335,10 @@ private fun SettingsCard(title: String, content: @Composable () -> Unit) {
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.65f))
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, color = GoldPrimary)
+            Text(title, style = MaterialTheme.typography.titleMedium, color = LocalLammaColors.current.goldAccent)
             content()
         }
     }

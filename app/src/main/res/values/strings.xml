@@ -180,4 +180,10 @@
     <string name="score_last_round_pill">Last: %1$s</string>
     <string name="score_team_a_short">Team A</string>
     <string name="score_team_b_short">Team B</string>
+    <string name="theme_royal_ivory">Royal Ivory</string>
+    <string name="theme_pearl_crimson">Pearl &amp; Ruby</string>
+    <string name="theme_warm_diwan">Warm Diwan</string>
+    <string name="theme_night_felt">Night Table</string>
+    <string name="home_theme_bar_label">Card Deck Style</string>
+    <string name="settings_bundled_voices">Built-in Palestinian voice clips ready offline: %1$d | Custom: %2$d</string>
 </resources>

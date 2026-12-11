@@ -1,10 +1,8 @@
 package com.lamma.app.ui.screens
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -25,7 +23,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -61,13 +58,17 @@ import com.lamma.app.domain.model.GameRulesConfig
 import com.lamma.app.domain.model.GameType
 import com.lamma.app.domain.model.RoundCalculationResult
 import com.lamma.app.domain.model.TrixContract
+import com.lamma.app.ui.components.CardCornerPip
 import com.lamma.app.ui.components.CommentaryBanner
 import com.lamma.app.ui.components.FastRoundEntrySheet
 import com.lamma.app.ui.components.LammaIcon
+import com.lamma.app.ui.components.LuxuryPlayingCard
 import com.lamma.app.ui.components.NumberStepperRow
+import com.lamma.app.ui.components.PlayingCardSuit
+import com.lamma.app.ui.components.SEAT_SUITS
 import com.lamma.app.ui.components.titleRes
 import com.lamma.app.ui.theme.CrimsonAccent
-import com.lamma.app.ui.theme.GoldPrimary
+import com.lamma.app.ui.theme.LocalLammaColors
 import com.lamma.app.ui.theme.PositiveGreen
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
@@ -86,6 +87,7 @@ fun ScoreboardScreen(
 ) {
     if (session == null) return
 
+    val ext = LocalLammaColors.current
     val scope = rememberCoroutineScope()
     val json = remember { Json { ignoreUnknownKeys = true } }
     val gameType = remember(session.gameType) {
@@ -165,7 +167,7 @@ fun ScoreboardScreen(
                         } else {
                             stringResource(R.string.score_round_label, rounds.size + 1)
                         }
-                        Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = GoldPrimary)
+                        Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = ext.goldAccent, fontWeight = FontWeight.Bold)
                     }
                 },
                 navigationIcon = {
@@ -176,7 +178,6 @@ fun ScoreboardScreen(
             )
         },
         bottomBar = {
-            // Sticky Thumb-Friendly Action Bar (Undo + Record Round + Redo)
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 tonalElevation = 8.dp,
@@ -263,19 +264,19 @@ fun ScoreboardScreen(
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(18.dp),
-                        colors = CardDefaults.cardColors(containerColor = GoldPrimary.copy(alpha = 0.20f)),
-                        border = BorderStroke(1.5.dp, GoldPrimary)
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+                        border = BorderStroke(1.6.dp, ext.goldAccent)
                     ) {
                         Column(
                             modifier = Modifier.padding(16.dp).fillMaxWidth(),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            LammaIcon(R.drawable.ic_trophy, null, modifier = Modifier.size(34.dp), tint = GoldPrimary)
+                            LammaIcon(R.drawable.ic_trophy, null, modifier = Modifier.size(34.dp), tint = ext.goldAccent)
                             Text(
                                 text = stringResource(R.string.score_finished),
                                 style = MaterialTheme.typography.titleLarge,
-                                color = GoldPrimary
+                                color = ext.goldAccent
                             )
                             Text(
                                 text = stringResource(R.string.score_winner, session.winnerLabel),
@@ -289,23 +290,25 @@ fun ScoreboardScreen(
                 }
             }
 
-            // LUXURY TOP SCORE DECK
+            // PLAYING-CARD SCORE DECK
             item {
                 if (isTeamView) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        LuxuryScoreTile(
+                        PlayingCardScoreTile(
                             name = "${names[0]} & ${names[2]}",
+                            suit = SEAT_SUITS[0],
                             total = session.teamATotal,
                             lastDelta = lastRound?.teamADelta,
                             isLeader = rounds.isNotEmpty() && session.teamATotal >= session.teamBTotal,
                             isTrailer = rounds.isNotEmpty() && session.teamATotal < session.teamBTotal,
                             modifier = Modifier.weight(1f)
                         )
-                        LuxuryScoreTile(
+                        PlayingCardScoreTile(
                             name = "${names[1]} & ${names[3]}",
+                            suit = SEAT_SUITS[1],
                             total = session.teamBTotal,
                             lastDelta = lastRound?.teamBDelta,
                             isLeader = rounds.isNotEmpty() && session.teamBTotal > session.teamATotal,
@@ -323,12 +326,12 @@ fun ScoreboardScreen(
                                 Text(
                                     text = "${names[0]} & ${names[2]}: ${session.teamATotal}",
                                     style = MaterialTheme.typography.labelLarge,
-                                    color = GoldPrimary
+                                    color = ext.goldAccent
                                 )
                                 Text(
                                     text = "${names[1]} & ${names[3]}: ${session.teamBTotal}",
                                     style = MaterialTheme.typography.labelLarge,
-                                    color = GoldPrimary
+                                    color = ext.goldAccent
                                 )
                             }
                         }
@@ -339,8 +342,9 @@ fun ScoreboardScreen(
                             ) {
                                 for (col in 0..1) {
                                     val seat = row * 2 + col
-                                    LuxuryScoreTile(
+                                    PlayingCardScoreTile(
                                         name = names[seat],
+                                        suit = SEAT_SUITS[seat],
                                         total = totals[seat],
                                         lastDelta = lastRound?.seatDeltas()?.get(seat),
                                         isLeader = rounds.isNotEmpty() && seat == leaderSeat,
@@ -354,12 +358,12 @@ fun ScoreboardScreen(
                 }
             }
 
-            // CLASSIC LEDGER TABLE (Paper-and-Pen Column Grid)
+            // CLASSIC LEDGER TABLE
             item {
                 Text(
                     text = stringResource(R.string.score_history),
                     style = MaterialTheme.typography.titleMedium,
-                    color = GoldPrimary
+                    color = MaterialTheme.colorScheme.primary
                 )
             }
 
@@ -369,7 +373,7 @@ fun ScoreboardScreen(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(16.dp),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.55f))
                     ) {
                         Text(
                             text = stringResource(R.string.ledger_empty_hint),
@@ -395,7 +399,6 @@ fun ScoreboardScreen(
         }
     }
 
-    // Fast In-App Keypad Sheet
     if (showEntrySheet) {
         val usedContractsInKingdom = remember(rounds, session.currentKingdom) {
             rounds.filter { it.kingdomIndex == session.currentKingdom }
@@ -436,7 +439,6 @@ fun ScoreboardScreen(
         )
     }
 
-    // Tap-to-Edit Past Round Dialog
     editingRound?.let { round ->
         EditRoundDialog(
             round = round,
@@ -455,51 +457,58 @@ fun ScoreboardScreen(
 }
 
 @Composable
-private fun LuxuryScoreTile(
+private fun PlayingCardScoreTile(
     name: String,
+    suit: PlayingCardSuit,
     total: Int,
     lastDelta: Int?,
     isLeader: Boolean,
     isTrailer: Boolean,
     modifier: Modifier = Modifier
 ) {
+    val ext = LocalLammaColors.current
     val borderColor = when {
-        isLeader -> GoldPrimary
-        isTrailer -> CrimsonAccent.copy(alpha = 0.7f)
-        else -> MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)
+        isLeader -> ext.goldAccent
+        isTrailer -> CrimsonAccent.copy(alpha = 0.72f)
+        else -> MaterialTheme.colorScheme.outline.copy(alpha = 0.75f)
     }
-    Card(
-        modifier = modifier,
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(if (isLeader) 1.8.dp else 1.dp, borderColor)
+    LuxuryPlayingCard(
+        suit = suit,
+        borderColor = borderColor,
+        borderWidthDp = if (isLeader) 2f else 1.1f,
+        elevationDp = if (isLeader) 6f else 3f,
+        modifier = modifier
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(
-                    text = name,
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
-                )
+                CardCornerPip(suit = suit)
                 if (isLeader) {
-                    LammaIcon(R.drawable.ic_crown, null, modifier = Modifier.size(18.dp), tint = GoldPrimary)
+                    LammaIcon(R.drawable.ic_crown, null, modifier = Modifier.size(19.dp), tint = ext.goldAccent)
                 }
             }
+
+            Text(
+                text = name,
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+
             Text(
                 text = total.toString(),
                 fontSize = 30.sp,
                 fontWeight = FontWeight.ExtraBold,
-                color = if (isLeader) GoldPrimary else MaterialTheme.colorScheme.onSurface
+                color = if (isLeader) ext.goldAccent else MaterialTheme.colorScheme.onSurface
             )
+
             if (lastDelta != null) {
                 val deltaText = if (lastDelta > 0) "+$lastDelta" else lastDelta.toString()
                 val deltaColor = when {
@@ -509,14 +518,14 @@ private fun LuxuryScoreTile(
                 }
                 Surface(
                     shape = RoundedCornerShape(8.dp),
-                    color = deltaColor.copy(alpha = 0.14f)
+                    color = deltaColor.copy(alpha = 0.12f)
                 ) {
                     Text(
                         text = stringResource(R.string.score_last_round_pill, deltaText),
                         style = MaterialTheme.typography.bodyMedium,
                         fontSize = 11.sp,
                         color = deltaColor,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                     )
                 }
@@ -539,13 +548,14 @@ private fun LedgerHeaderRow(names: List<String>, isTeamView: Boolean) {
             Text(
                 text = stringResource(R.string.ledger_round_col),
                 style = MaterialTheme.typography.labelLarge,
-                color = GoldPrimary,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
                 modifier = Modifier.weight(0.55f)
             )
             if (isTeamView) {
                 Text(
                     text = "${names[0]} & ${names[2]}",
                     style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     textAlign = TextAlign.Center,
@@ -554,6 +564,7 @@ private fun LedgerHeaderRow(names: List<String>, isTeamView: Boolean) {
                 Text(
                     text = "${names[1]} & ${names[3]}",
                     style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     textAlign = TextAlign.Center,
@@ -564,6 +575,7 @@ private fun LedgerHeaderRow(names: List<String>, isTeamView: Boolean) {
                     Text(
                         text = names[i],
                         style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         textAlign = TextAlign.Center,
@@ -584,7 +596,7 @@ private fun LedgerDataRow(
     Surface(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
+        border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f))
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 10.dp),
@@ -593,7 +605,7 @@ private fun LedgerDataRow(
             Text(
                 text = round.roundNumber.toString(),
                 style = MaterialTheme.typography.bodyMedium,
-                color = GoldPrimary,
+                color = LocalLammaColors.current.goldAccent,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(0.55f)
             )
@@ -612,7 +624,7 @@ private fun LedgerDataRow(
                 Text(
                     text = if (value > 0) "+$value" else value.toString(),
                     style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.SemiBold,
+                    fontWeight = FontWeight.Bold,
                     color = color,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.weight(weight)

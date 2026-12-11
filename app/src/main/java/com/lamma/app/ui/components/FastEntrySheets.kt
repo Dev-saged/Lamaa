@@ -65,6 +65,7 @@ import com.lamma.app.domain.model.TrixRoundInput
 import com.lamma.app.domain.model.ValidationIssue
 import com.lamma.app.ui.theme.CrimsonAccent
 import com.lamma.app.ui.theme.GoldPrimary
+import com.lamma.app.ui.theme.LocalLammaColors
 import com.lamma.app.ui.theme.PositiveGreen
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -406,13 +407,15 @@ private fun FastTrixEntryContent(
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text(
+                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.weight(1f)) {
+                                        CardCornerPip(suit = SEAT_SUITS[idx % 4])
+                                        Text(
                                         text = slotLabels[idx],
                                         style = MaterialTheme.typography.labelLarge,
                                         maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.weight(1f)
+                                        overflow = TextOverflow.Ellipsis
                                     )
+                                    }
                                     if (isAuto) {
                                         Surface(
                                             shape = RoundedCornerShape(6.dp),

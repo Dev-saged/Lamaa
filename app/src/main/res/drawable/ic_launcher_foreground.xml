@@ -4,24 +4,29 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Left angled card -->
-    <path
-        android:fillColor="#FAF7F0"
-        android:strokeColor="#D4AF37"
-        android:strokeWidth="1.6"
-        android:pathData="M34,34 L56,30 Q59,30 59.5,33 L64,65 Q64.5,68 61.5,68.5 L39.5,72.5 Q36.5,73 36,70 L31.5,38 Q31,35 34,34 Z" />
-    <!-- Right angled card -->
+    <!-- Left Card (Onyx Spade Card) -->
     <path
         android:fillColor="#FFFFFF"
-        android:strokeColor="#D4AF37"
+        android:strokeColor="#181A1F"
+        android:strokeWidth="1.4"
+        android:pathData="M31,36 L53,31 Q56,30.5 56.8,33.5 L63,65.5 Q63.6,68.5 60.6,69.2 L38.6,74.2 Q35.6,74.8 35,71.8 L28.8,39.8 Q28.2,36.8 31,36 Z" />
+    <!-- Black Spade on left card -->
+    <path
+        android:fillColor="#181A1F"
+        android:pathData="M43,43 C40.5,46.8 37,49.5 37,52.5 C37,54.6 38.6,56 40.4,56 C41.4,56 42.2,55.5 42.6,54.8 L41.8,59 L44.2,59 L43.4,54.8 C43.8,55.5 44.6,56 45.6,56 C47.4,56 49,54.6 49,52.5 C49,49.5 45.5,46.8 43,43 Z" />
+
+    <!-- Right Front Card (Crimson Diamond/Heart Royal Card) -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:strokeColor="#C9A24D"
         android:strokeWidth="1.8"
-        android:pathData="M48,32 L72,36 Q75,36.5 74.5,39.5 L69.5,72.5 Q69,75.5 66,75 L42,71 Q39,70.5 39.5,67.5 L44.5,34.5 Q45,31.5 48,32 Z" />
-    <!-- Gold Diamond Emblem on center card -->
+        android:pathData="M51,32 L74,36 Q77,36.5 76.5,39.5 L71.2,72.5 Q70.7,75.5 67.7,75 L44.7,71 Q41.7,70.5 42.2,67.5 L47.5,34.5 Q48,31.5 51,32 Z" />
+    <!-- Crimson Heart Center Emblem -->
     <path
-        android:fillColor="#D4AF37"
-        android:pathData="M57,43 L64,53 L57,63 L50,53 Z" />
-    <!-- Crown accent on top -->
+        android:fillColor="#C62828"
+        android:pathData="M59,62 L57.7,60.8 C53.2,56.7 50.3,54 50.3,50.8 C50.3,48.2 52.3,46.2 54.9,46.2 C56.4,46.2 57.8,46.9 59,48.1 C60.2,46.9 61.6,46.2 63.1,46.2 C65.7,46.2 67.7,48.2 67.7,50.8 C67.7,54 64.8,56.7 60.3,60.8 L59,62 Z" />
+    <!-- Royal Gold Crown on Top -->
     <path
-        android:fillColor="#E5C76B"
-        android:pathData="M46,27 L49,21 L54,25 L59,21 L62,27 Z" />
+        android:fillColor="#C9A24D"
+        android:pathData="M45,27 L48.5,20.5 L54,24.5 L59.5,20.5 L63,27 Z" />
 </vector>

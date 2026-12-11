@@ -118,6 +118,10 @@ fun LammaApp(
             composable(Routes.HOME) {
                 HomeScreen(
                     activeSession = activeSession,
+                    currentPreset = settings.themePreset,
+                    onSelectThemePreset = { preset ->
+                        scope.launch { container.preferences.setThemePreset(preset) }
+                    },
                     onResumeSession = { id -> navController.navigate("scoreboard/$id") },
                     onSelectGame = { gt -> navController.navigate("setup/${gt.name}") }
                 )
