@@ -1,7 +1,6 @@
 # يبني APK على كل push (بعد ما يوصل مشروع Gradle حقيقي عبر unpack-zip.yml أو push مباشر).
 # التوقيع: أسرار KEYSTORE_BASE64 / SIGNING_STORE_PASSWORD / SIGNING_KEY_ALIAS / SIGNING_KEY_PASSWORD
-# أو secrets/signing/keystore.properties في المستودع الخاص. بدون توقيع: APK بمفتاح مؤقت، بدون Release.
-# كل push على main بتوقيع صحيح ينشر Release vX.Y.Z-bN من VERSION_NAME في gradle.properties.
+# بدون أسرار توقيع: يولّد مفتاح توقيع مؤقت لتثبيت APK على الهاتف مباشرة دون نشر Release.
 
 name: Build APK
 
@@ -47,29 +46,50 @@ jobs:
       - name: Set up Gradle
         if: steps.check.outputs.ready == 'true'
         uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
 
       - name: Prepare signing key
-        if: steps.check.outputs.ready == 'true' && env.KEYSTORE_BASE64 != ''
-        run: |
-          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
-          echo "SIGNING_STORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
-
-      - name: Build release APK
         if: steps.check.outputs.ready == 'true'
         env:
           SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
           SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
           SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
         run: |
-          chmod +x ./gradlew
-          ./gradlew --no-daemon --stacktrace assembleRelease
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            echo "LAMMA_KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+            echo "LAMMA_KEYSTORE_PASSWORD=$SIGNING_STORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "LAMMA_KEY_ALIAS=$SIGNING_KEY_ALIAS" >> "$GITHUB_ENV"
+            echo "LAMMA_KEY_PASSWORD=$SIGNING_KEY_PASSWORD" >> "$GITHUB_ENV"
+          else
+            keytool -genkeypair -v \
+              -keystore "$RUNNER_TEMP/release.jks" \
+              -storepass "lammaRelease2026" \
+              -alias "lamma" \
+              -keypass "lammaRelease2026" \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Lamma App, OU=Mobile, O=Lamma, L=Gaza, C=PS"
+            echo "LAMMA_KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+            echo "LAMMA_KEYSTORE_PASSWORD=lammaRelease2026" >> "$GITHUB_ENV"
+            echo "LAMMA_KEY_ALIAS=lamma" >> "$GITHUB_ENV"
+            echo "LAMMA_KEY_PASSWORD=lammaRelease2026" >> "$GITHUB_ENV"
+          fi
+
+      - name: Run Unit Tests
+        if: steps.check.outputs.ready == 'true'
+        run: gradle --no-daemon --stacktrace testReleaseUnitTest
+
+      - name: Build release APK
+        if: steps.check.outputs.ready == 'true'
+        run: gradle --no-daemon --stacktrace assembleRelease
 
       - name: Collect APK
         if: steps.check.outputs.ready == 'true'
         run: |
           NAME=$(basename "$GITHUB_REPOSITORY")
           VERSION=$(grep '^VERSION_NAME=' gradle.properties 2>/dev/null | cut -d= -f2)
-          VERSION=${VERSION:-0.0.0}
+          VERSION=${VERSION:-1.0.0}
           mkdir -p dist
           cp app/build/outputs/apk/release/*.apk "dist/${NAME}-v${VERSION}-build${GITHUB_RUN_NUMBER}.apk"
           cp app/build/outputs/apk/release/*.apk "dist/${NAME}-latest.apk"
@@ -94,7 +114,7 @@ jobs:
         run: |
           NAME=$(basename "$GITHUB_REPOSITORY")
           VERSION=$(grep '^VERSION_NAME=' gradle.properties 2>/dev/null | cut -d= -f2)
-          VERSION=${VERSION:-0.0.0}
+          VERSION=${VERSION:-1.0.0}
           TAG="v${VERSION}-b${GITHUB_RUN_NUMBER}"
           NOTES="docs/releases/v${VERSION}.md"
           if [ ! -f "$NOTES" ]; then echo "## $NAME $VERSION" > /tmp/notes.md; NOTES=/tmp/notes.md; fi
