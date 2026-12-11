@@ -1,0 +1,269 @@
+package com.lamma.app.domain.engine
+
+import com.lamma.app.domain.model.GameRulesConfig
+import com.lamma.app.domain.model.GameType
+import com.lamma.app.domain.model.GameWinStatus
+import com.lamma.app.domain.model.RoundCalculationResult
+import com.lamma.app.domain.model.TrixContract
+import com.lamma.app.domain.model.TrixRoundInput
+import com.lamma.app.domain.model.ValidationErrorCode
+import com.lamma.app.domain.model.ValidationIssue
+
+object TrixEngine {
+
+    fun validate(
+        gameType: GameType,
+        input: TrixRoundInput,
+        rules: GameRulesConfig,
+        usedContractsInKingdom: Set<TrixContract> = emptySet()
+    ): List<ValidationIssue> {
+        val issues = mutableListOf<ValidationIssue>()
+
+        if (input.contract in usedContractsInKingdom) {
+            issues += ValidationIssue(
+                code = ValidationErrorCode.CONTRACT_ALREADY_USED,
+                technicalDetail = "Contract ${input.contract} already played in kingdom ${input.kingdomIndex + 1}"
+            )
+        }
+
+        fun checkKing() {
+            if (input.kingHolderSeat !in 0..3) {
+                issues += ValidationIssue(
+                    code = ValidationErrorCode.KING_HOLDER_MISSING,
+                    actualValue = input.kingHolderSeat,
+                    expectedMin = 0,
+                    expectedMax = 3,
+                    technicalDetail = "King of Hearts holder must be seat 0..3"
+                )
+            }
+        }
+
+        fun checkDiamonds() {
+            if (input.diamondsBySeat.size != 4 || input.diamondsBySeat.any { it < 0 }) {
+                issues += ValidationIssue(ValidationErrorCode.NEGATIVE_COUNT, technicalDetail = "Diamonds count negative")
+            } else {
+                val sum = input.diamondsBySeat.sum()
+                if (sum != 13) {
+                    issues += ValidationIssue(
+                        code = ValidationErrorCode.DIAMONDS_SUM_INVALID,
+                        actualValue = sum,
+                        expectedMin = 13,
+                        expectedMax = 13,
+                        technicalDetail = "Diamonds sum is $sum instead of 13"
+                    )
+                }
+            }
+        }
+
+        fun checkQueens() {
+            if (input.queensBySeat.size != 4 || input.queensBySeat.any { it < 0 } ||
+                input.doubledQueensTakenBySeat.any { it < 0 } ||
+                input.doubledQueensCreditBySeat.any { it < 0 }
+            ) {
+                issues += ValidationIssue(ValidationErrorCode.NEGATIVE_COUNT, technicalDetail = "Queens count negative")
+            } else {
+                val sum = input.queensBySeat.sum()
+                if (sum != 4) {
+                    issues += ValidationIssue(
+                        code = ValidationErrorCode.QUEENS_SUM_INVALID,
+                        actualValue = sum,
+                        expectedMin = 4,
+                        expectedMax = 4,
+                        technicalDetail = "Queens sum is $sum instead of 4"
+                    )
+                }
+            }
+        }
+
+        fun checkCollections() {
+            if (input.collectionsBySeat.size != 4 || input.collectionsBySeat.any { it < 0 }) {
+                issues += ValidationIssue(ValidationErrorCode.NEGATIVE_COUNT, technicalDetail = "Collections count negative")
+            } else {
+                val sum = input.collectionsBySeat.sum()
+                if (sum != 13) {
+                    issues += ValidationIssue(
+                        code = ValidationErrorCode.COLLECTIONS_SUM_INVALID,
+                        actualValue = sum,
+                        expectedMin = 13,
+                        expectedMax = 13,
+                        technicalDetail = "Collections sum is $sum instead of 13"
+                    )
+                }
+            }
+        }
+
+        fun checkTrixOrder() {
+            val order = input.trixFinishOrderSeats
+            if (order.size != 4 || order.toSet() != setOf(0, 1, 2, 3)) {
+                issues += ValidationIssue(
+                    code = ValidationErrorCode.TRIX_ORDER_INVALID,
+                    technicalDetail = "Trix finish order must contain unique seats 0,1,2,3"
+                )
+            }
+        }
+
+        when (input.contract) {
+            TrixContract.KING_OF_HEARTS -> checkKing()
+            TrixContract.DIAMONDS -> checkDiamonds()
+            TrixContract.QUEENS -> checkQueens()
+            TrixContract.COLLECTIONS -> checkCollections()
+            TrixContract.TRIX -> checkTrixOrder()
+            TrixContract.COMPLEX -> {
+                checkKing()
+                checkDiamonds()
+                checkQueens()
+                checkCollections()
+            }
+        }
+        return issues
+    }
+
+    fun calculateRound(
+        gameType: GameType,
+        input: TrixRoundInput,
+        rules: GameRulesConfig,
+        usedContractsInKingdom: Set<TrixContract> = emptySet()
+    ): RoundCalculationResult {
+        val issues = validate(gameType, input, rules, usedContractsInKingdom)
+        if (issues.isNotEmpty()) {
+            return RoundCalculationResult(
+                seatDeltas = listOf(0, 0, 0, 0),
+                teamADelta = 0,
+                teamBDelta = 0,
+                isValid = false,
+                issues = issues
+            )
+        }
+
+        val deltas = MutableList(4) { 0 }
+
+        fun applyKing() {
+            val holder = input.kingHolderSeat
+            val doubler = if (rules.allowDoubling) input.kingDoublerSeat else -1
+            val base = rules.kingOfHeartsValue // -75
+            if (doubler in 0..3) {
+                if (doubler == holder) {
+                    // Self-doubled king: holder takes -150, no positive credit
+                    deltas[holder] += base * 2
+                } else {
+                    // Doubled by opponent/partner: holder takes -150, doubler gets +75
+                    deltas[holder] += base * 2
+                    deltas[doubler] += -base
+                }
+            } else {
+                deltas[holder] += base
+            }
+        }
+
+        fun applyDiamonds() {
+            for (seat in 0..3) {
+                deltas[seat] += input.diamondsBySeat[seat] * rules.diamondValue
+            }
+        }
+
+        fun applyQueens() {
+            val base = rules.queenValue // -25
+            for (seat in 0..3) {
+                val normalCount = input.queensBySeat[seat]
+                deltas[seat] += normalCount * base
+                if (rules.allowDoubling) {
+                    // Extra penalty for each doubled queen eaten (-25 extra)
+                    deltas[seat] += input.doubledQueensTakenBySeat.getOrElse(seat) { 0 } * base
+                    // Bonus for each doubled queen successfully passed (+25)
+                    deltas[seat] += input.doubledQueensCreditBySeat.getOrElse(seat) { 0 } * (-base)
+                }
+            }
+        }
+
+        fun applyCollections() {
+            for (seat in 0..3) {
+                deltas[seat] += input.collectionsBySeat[seat] * rules.collectionValue
+            }
+        }
+
+        fun applyTrix() {
+            val rewards = listOf(
+                rules.trixFirstPoints,
+                rules.trixSecondPoints,
+                rules.trixThirdPoints,
+                rules.trixFourthPoints
+            )
+            input.trixFinishOrderSeats.forEachIndexed { rankIndex, seat ->
+                deltas[seat] += rewards[rankIndex]
+            }
+        }
+
+        when (input.contract) {
+            TrixContract.KING_OF_HEARTS -> applyKing()
+            TrixContract.DIAMONDS -> applyDiamonds()
+            TrixContract.QUEENS -> applyQueens()
+            TrixContract.COLLECTIONS -> applyCollections()
+            TrixContract.TRIX -> applyTrix()
+            TrixContract.COMPLEX -> {
+                applyKing()
+                applyDiamonds()
+                applyQueens()
+                applyCollections()
+            }
+        }
+
+        val teamADelta = deltas[0] + deltas[2]
+        val teamBDelta = deltas[1] + deltas[3]
+
+        return RoundCalculationResult(
+            seatDeltas = deltas.toList(),
+            teamADelta = teamADelta,
+            teamBDelta = teamBDelta,
+            isKaboot = false,
+            isValid = true,
+            issues = emptyList(),
+            summaryLabel = input.contract.name
+        )
+    }
+
+    fun availableContractsForMode(gameType: GameType): List<TrixContract> {
+        return when (gameType) {
+            GameType.TRIX_COMPLEX, GameType.TRIX_COMPLEX_PARTNERSHIP -> listOf(
+                TrixContract.COMPLEX,
+                TrixContract.TRIX
+            )
+            else -> listOf(
+                TrixContract.KING_OF_HEARTS,
+                TrixContract.DIAMONDS,
+                TrixContract.QUEENS,
+                TrixContract.COLLECTIONS,
+                TrixContract.TRIX
+            )
+        }
+    }
+
+    fun requiredRoundsForCompleteGame(gameType: GameType): Int {
+        return availableContractsForMode(gameType).size * 4
+    }
+
+    fun checkWinStatus(
+        gameType: GameType,
+        totalRoundsRecorded: Int,
+        seatTotals: List<Int>,
+        playerNames: List<String>
+    ): GameWinStatus {
+        val required = requiredRoundsForCompleteGame(gameType)
+        if (totalRoundsRecorded < required) {
+            return GameWinStatus(isFinished = false)
+        }
+        val isPartnership = gameType == GameType.TRIX_PARTNERSHIP || gameType == GameType.TRIX_COMPLEX_PARTNERSHIP
+        return if (isPartnership) {
+            val teamA = seatTotals[0] + seatTotals[2]
+            val teamB = seatTotals[1] + seatTotals[3]
+            if (teamA >= teamB) {
+                GameWinStatus(true, "${playerNames[0]} & ${playerNames[2]}", listOf(0, 2))
+            } else {
+                GameWinStatus(true, "${playerNames[1]} & ${playerNames[3]}", listOf(1, 3))
+            }
+        } else {
+            val maxScore = seatTotals.maxOrNull() ?: 0
+            val winners = seatTotals.mapIndexedNotNull { idx, score -> if (score == maxScore) idx else null }
+            GameWinStatus(true, winners.joinToString(" & ") { playerNames[it] }, winners)
+        }
+    }
+}

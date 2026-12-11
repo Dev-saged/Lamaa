@@ -1,0 +1,18 @@
+package com.lamma.app
+
+import android.content.Context
+import com.lamma.app.audio.LammaAudioManager
+import com.lamma.app.data.backup.BackupManager
+import com.lamma.app.data.local.LammaDatabase
+import com.lamma.app.data.preferences.UserPreferencesRepository
+import com.lamma.app.data.repository.LammaRepository
+import com.lamma.app.domain.commentary.PalestinianCommentaryEngine
+
+class AppContainer(context: Context) {
+    val database: LammaDatabase = LammaDatabase.getInstance(context)
+    val repository: LammaRepository = LammaRepository(database)
+    val preferences: UserPreferencesRepository = UserPreferencesRepository(context)
+    val backupManager: BackupManager = BackupManager(database)
+    val audioManager: LammaAudioManager = LammaAudioManager(context)
+    val commentaryEngine: PalestinianCommentaryEngine = PalestinianCommentaryEngine()
+}
