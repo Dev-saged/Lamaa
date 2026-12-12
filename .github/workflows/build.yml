@@ -50,14 +50,20 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      - name: Generate Multi-Voice Offline Palestinian Audio Pack (MP3)
+      - name: Generate Offline Palestinian Neural Voice Pack (Piper ar_JO + 125 Names)
         if: steps.check.outputs.ready == 'true'
         run: |
-          if [ -f scripts/generate_palestinian_voices.py ]; then
-            python3 -m pip install --user --quiet edge-tts || python3 -m pip install --break-system-packages --quiet edge-tts
-            python3 scripts/generate_palestinian_voices.py
-            COUNT=$(ls -1 app/src/main/assets/palestinian_voices/*.mp3 2>/dev/null | wc -l)
-            echo "Bundled offline Palestinian MP3 voice clips: $COUNT"
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          fi
+          python3 -m pip install --user --quiet piper-tts || python3 -m pip install --break-system-packages --quiet piper-tts
+          python3 scripts/generate_palestinian_voices.py
+          PHRASES_COUNT=$(ls -1 app/src/main/assets/palestinian_voices/*.mp3 2>/dev/null | wc -l)
+          NAMES_COUNT=$(ls -1 app/src/main/assets/palestinian_voices/names/*.mp3 2>/dev/null | wc -l)
+          echo "Verified bundled offline Levantine MP3 clips: $PHRASES_COUNT phrase parts + $NAMES_COUNT player names"
+          if [ "$PHRASES_COUNT" -lt 45 ] || [ "$NAMES_COUNT" -lt 100 ]; then
+            echo "::error::Voice pack generation failed! Refusing to build APK with missing voices."
+            exit 1
           fi
 
       - name: Prepare Release Signing Key
@@ -74,13 +80,7 @@ jobs:
             echo "LAMMA_KEY_ALIAS=$SIGNING_KEY_ALIAS" >> "$GITHUB_ENV"
             echo "LAMMA_KEY_PASSWORD=$SIGNING_KEY_PASSWORD" >> "$GITHUB_ENV"
           else
-            keytool -genkeypair -v \
-              -keystore "$RUNNER_TEMP/release.jks" \
-              -storepass "lammaRelease2026" \
-              -alias "lamma" \
-              -keypass "lammaRelease2026" \
-              -keyalg RSA -keysize 2048 -validity 10000 \
-              -dname "CN=Lamma App, OU=Mobile, O=Lamma, L=Gaza, C=PS"
+            keytool -genkeypair -v               -keystore "$RUNNER_TEMP/release.jks"               -storepass "lammaRelease2026"               -alias "lamma"               -keypass "lammaRelease2026"               -keyalg RSA -keysize 2048 -validity 10000               -dname "CN=Lamma App, OU=Mobile, O=Lamma, L=Gaza, C=PS"
             echo "LAMMA_KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
             echo "LAMMA_KEYSTORE_PASSWORD=lammaRelease2026" >> "$GITHUB_ENV"
             echo "LAMMA_KEY_ALIAS=lamma" >> "$GITHUB_ENV"
@@ -100,7 +100,7 @@ jobs:
         run: |
           NAME=$(basename "$GITHUB_REPOSITORY")
           VERSION=$(grep '^VERSION_NAME=' gradle.properties 2>/dev/null | cut -d= -f2)
-          VERSION=${VERSION:-2.0.0}
+          VERSION=${VERSION:-3.0.0}
           mkdir -p dist
           cp app/build/outputs/apk/release/*.apk "dist/${NAME}-v${VERSION}-b${GITHUB_RUN_NUMBER}.apk"
           cp app/build/outputs/apk/release/*.apk "dist/${NAME}-latest.apk"
@@ -122,19 +122,13 @@ jobs:
         run: |
           NAME=$(basename "$GITHUB_REPOSITORY")
           VERSION=$(grep '^VERSION_NAME=' gradle.properties 2>/dev/null | cut -d= -f2)
-          VERSION=${VERSION:-2.0.0}
+          VERSION=${VERSION:-3.0.0}
           TAG="v${VERSION}-b${GITHUB_RUN_NUMBER}"
           cat <<EOF > /tmp/release_notes.md
           ## لَمَّة (LAMMA) v${VERSION} — Build ${GITHUB_RUN_NUMBER}
 
-          - النمط الفلسطيني الحر للكمبلكس (-500 وتتبيـل مفتوح)
-          - حزمة 60 صوتاً فلسطينياً متعدد الشخصيات + 20 عبارة لطقطقة التأخير (بدون إنترنت)
-          - 3 تصاميم فاتحة فاخرة مستوحاة من كروت الشدّة وشريط سفلي عائم تفاعلي
-          - فحص وتحميل التحديثات مباشرة من داخل التطبيق
+          - حزمة صوت فلسطيني/شامي عصبي مدمجة (Piper ar_JO + أكثر من 125 اسماً) تنطق اسم اللاعب في وسط ونهاية الكلام بدون إنترنت
+          - تأخير درامي 1.2 ثانية بعد تسجيل الجولة قبل انطلاق التعليق
+          - إعادة تصميم كاملة فاخرة ونظيفة لشاشة الإعدادات والإحصائيات والشاشة الرئيسية
           EOF
-          gh release create "$TAG" \
-            "dist/${NAME}-v${VERSION}-b${GITHUB_RUN_NUMBER}.apk" \
-            "dist/${NAME}-latest.apk" \
-            --title "Lamma v${VERSION} (Build ${GITHUB_RUN_NUMBER})" \
-            --notes-file /tmp/release_notes.md \
-            --latest
+          gh release create "$TAG"             "dist/${NAME}-v${VERSION}-b${GITHUB_RUN_NUMBER}.apk"             "dist/${NAME}-latest.apk"             --title "Lamma v${VERSION} (Build ${GITHUB_RUN_NUMBER})"             --notes-file /tmp/release_notes.md             --latest
