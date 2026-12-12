@@ -4,8 +4,8 @@
 
 <!-- repomap:auto:start (tools/repomap.py — لا تعدّل يدوياً) -->
 ## Code index (auto)
-> 89 ملفاً · 9964 سطراً. للتفاصيل: Grep باسم الرمز ثم Read بنطاق أسطر، لا تقرأ الملفات الكبيرة كاملة.
-> الأكبر: FastEntrySheets.kt 951 · ScoreboardScreen.kt 803 · SettingsScreen.kt 592 · StatsScreen.kt 503 · LammaRepository.kt 356 · InteractiveComponents.kt 352 · PalestinianCommentaryEngine.kt 330 · generate_palestinian_voices.py 301
+> 90 ملفاً · 10740 سطراً. للتفاصيل: Grep باسم الرمز ثم Read بنطاق أسطر، لا تقرأ الملفات الكبيرة كاملة.
+> الأكبر: FastEntrySheets.kt 1276 · ScoreboardScreen.kt 803 · SettingsScreen.kt 726 · StatsScreen.kt 503 · generate_palestinian_voices.py 473 · LammaRepository.kt 356 · InteractiveComponents.kt 352 · PalestinianCommentaryEngine.kt 330
 
 ### ./
 - CLAUDE.md (44)
@@ -22,13 +22,14 @@
 ### app/
 - build.gradle.kts (125)
 ### app/src/main/
-- AndroidManifest.xml (39)
+- AndroidManifest.xml (40)
 ### app/src/main/java/com/lamma/app/
-- AppContainer.kt (21): AppContainer
+- AppContainer.kt (23): AppContainer
 - LammaApplication.kt (14): LammaApplication
 - MainActivity.kt (68): MainActivity
 ### app/src/main/java/com/lamma/app/audio/
-- LammaAudioManager.kt (273): SoundEffect, LammaAudioManager
+- LammaAudioManager.kt (312): SoundEffect, LammaAudioManager
+- VoiceRecorderManager.kt (78): VoiceRecorderManager
 ### app/src/main/java/com/lamma/app/data/backup/
 - BackupManager.kt (56): LammaBackupPayload, BackupManager
 ### app/src/main/java/com/lamma/app/data/local/
@@ -50,10 +51,10 @@
 ### app/src/main/java/com/lamma/app/domain/model/
 - GameModels.kt (188): GameType, TrixContract, Multiplier, GameRulesConfig, TrixRoundInput, TarneebRoundInput, ValidationErrorCode +3
 ### app/src/main/java/com/lamma/app/ui/
-- LammaApp.kt (207): LammaApp
+- LammaApp.kt (208): LammaApp
 ### app/src/main/java/com/lamma/app/ui/components/
 - CommonComponents.kt (227): GameType.titleRes, GameType.descRes, GameType.iconRes, TrixContract.labelRes, ValidationIssue.localizedMessage, LammaIcon, NumberStepperRow +2
-- FastEntrySheets.kt (951): FastRoundEntrySheet
+- FastEntrySheets.kt (1276): FastRoundEntrySheet
 - InteractiveComponents.kt (352): Modifier.bouncyClickable, DockNavItem, FloatingLuxuryNavBar, UniformSegmentedControl, AnimatedScoreText, ThemeSwatchCard, UpdateAvailableDialog
 - PlayingCardVisuals.kt (285): PlayingCardSuit, suitTintColor, LuxuryPlayingCard, CardCornerPip, PlayingCardHeroHeader
 ### app/src/main/java/com/lamma/app/ui/screens/
@@ -61,7 +62,7 @@
 - ScoreboardScreen.kt (803): ScoreboardScreen
 - SessionSetupScreen.kt (300): SessionSetupScreen
 - SessionsScreen.kt (138): SessionsScreen
-- SettingsScreen.kt (592): SettingsScreen
+- SettingsScreen.kt (726): SettingsScreen
 - StatsScreen.kt (503): StatsScreen
 ### app/src/main/java/com/lamma/app/ui/theme/
 - Theme.kt (198): LammaExtendedColors, LammaTheme
@@ -106,10 +107,10 @@
 - ic_launcher.xml (6)
 - ic_launcher_round.xml (6)
 ### app/src/main/res/values/
-- strings.xml (225)
+- strings.xml (237)
 - themes.xml (9)
 ### app/src/main/res/values-ar/
-- strings.xml (225)
+- strings.xml (237)
 ### app/src/main/res/xml/
 - file_paths.xml (5)
 - locales_config.xml (6)
@@ -122,7 +123,7 @@
 ### docs/
 - repo-map.md (17)
 ### scripts/
-- generate_palestinian_voices.py (301): ensure_piper_model, synth_piper_to_mp3, main
+- generate_palestinian_voices.py (473): master_audio, synth_openai, synth_elevenlabs, synth_edge, ensure_piper_model, synth_piper_clean, main
 ### tools/
 - repomap.py (146): files, symbols, build, main
 <!-- repomap:auto:end -->

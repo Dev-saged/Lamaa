@@ -129,6 +129,7 @@ fun LammaApp(
                     preferences = container.preferences,
                     backupManager = container.backupManager,
                     audioManager = container.audioManager,
+                    voiceRecorder = container.voiceRecorder,
                     commentaryEngine = container.commentaryEngine,
                     updateManager = container.updateManager,
                     onUpdateFound = { info -> availableUpdate = info },

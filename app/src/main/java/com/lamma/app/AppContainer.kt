@@ -2,6 +2,7 @@ package com.lamma.app
 
 import android.content.Context
 import com.lamma.app.audio.LammaAudioManager
+import com.lamma.app.audio.VoiceRecorderManager
 import com.lamma.app.data.backup.BackupManager
 import com.lamma.app.data.local.LammaDatabase
 import com.lamma.app.data.preferences.UserPreferencesRepository
@@ -15,6 +16,7 @@ class AppContainer(context: Context) {
     val preferences: UserPreferencesRepository = UserPreferencesRepository(context)
     val backupManager: BackupManager = BackupManager(database)
     val audioManager: LammaAudioManager = LammaAudioManager(context)
+    val voiceRecorder: VoiceRecorderManager = VoiceRecorderManager(context)
     val commentaryEngine: PalestinianCommentaryEngine = PalestinianCommentaryEngine()
     val updateManager: UpdateManager = UpdateManager(context)
 }

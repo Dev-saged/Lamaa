@@ -1,7 +1,15 @@
 package com.lamma.app.ui.components
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,6 +18,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -17,6 +26,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -24,15 +34,14 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -43,9 +52,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -72,7 +83,7 @@ import com.lamma.app.ui.theme.PositiveGreen
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FastRoundEntrySheet(
     gameType: GameType,
@@ -90,18 +101,18 @@ fun FastRoundEntrySheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.background,
-        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 8.dp)
+                .padding(horizontal = 16.dp, vertical = 4.dp)
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             if (gameType.isTrix) {
-                FastTrixEntryContent(
+                LuxuryTrixEntryPanel(
                     gameType = gameType,
                     rules = rules,
                     playerNames = playerNames,
@@ -111,7 +122,7 @@ fun FastRoundEntrySheet(
                     onSave = onSave
                 )
             } else {
-                FastTarneebEntryContent(
+                LuxuryTarneebEntryPanel(
                     gameType = gameType,
                     rules = rules,
                     playerNames = playerNames,
@@ -136,7 +147,7 @@ private fun defaultTargetForContract(contract: TrixContract, rules: GameRulesCon
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun FastTrixEntryContent(
+private fun LuxuryTrixEntryPanel(
     gameType: GameType,
     rules: GameRulesConfig,
     playerNames: List<String>,
@@ -145,12 +156,20 @@ private fun FastTrixEntryContent(
     onValidationFailed: () -> Unit,
     onSave: (label: String, payloadJson: String, result: RoundCalculationResult, isManualOverride: Boolean) -> Unit
 ) {
+    val ext = LocalLammaColors.current
+    val haptic = LocalHapticFeedback.current
     val json = remember { Json { ignoreUnknownKeys = true } }
     val availableContracts = remember(gameType) { TrixEngine.availableContractsForMode(gameType) }
+    val isComplex = TrixEngine.isComplexMode(gameType)
+
     var selectedContract by remember {
-        mutableStateOf(availableContracts.firstOrNull { it !in usedContractsInKingdom } ?: availableContracts.first())
+        mutableStateOf(
+            if (isComplex) TrixContract.COMPLEX
+            else availableContracts.firstOrNull { it !in usedContractsInKingdom } ?: availableContracts.first()
+        )
     }
     var useDetailedCards by remember { mutableStateOf(false) }
+    var showCeilingOptions by remember { mutableStateOf(false) }
     var issues by remember { mutableStateOf<List<ValidationIssue>>(emptyList()) }
 
     val isPartnershipTrix = gameType == GameType.TRIX_PARTNERSHIP || gameType == GameType.TRIX_COMPLEX_PARTNERSHIP
@@ -163,7 +182,6 @@ private fun FastTrixEntryContent(
         }
     }
 
-    // Fast Auto-Balance State
     var balanceState by remember(selectedContract, slotCount) {
         mutableStateOf(SmartScoreBalancer.initial(slotCount, defaultTargetForContract(selectedContract, rules)))
     }
@@ -172,59 +190,105 @@ private fun FastTrixEntryContent(
     // 3-Tap Trix (+500) State
     val tappedOrder = remember(selectedContract) { mutableStateListOf<Int>() }
 
-    // Optional Detailed Cards State
+    // Optional Secondary Detailed Cards State
     var kingHolder by remember { mutableIntStateOf(0) }
     var kingDoubler by remember { mutableIntStateOf(-1) }
     val diamonds = remember { mutableStateListOf(4, 3, 3, 3) }
     val queens = remember { mutableStateListOf(1, 1, 1, 1) }
     val collections = remember { mutableStateListOf(4, 3, 3, 3) }
 
-    // Header & Mode Switch
+    // 1. Clean Luxury Header Row
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Text(
-            text = stringResource(R.string.score_add_round),
-            style = MaterialTheme.typography.titleLarge,
-            color = GoldPrimary
-        )
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Icon(
+                painter = painterResource(if (selectedContract == TrixContract.TRIX) R.drawable.ic_crown else R.drawable.ic_diamond),
+                contentDescription = null,
+                tint = if (selectedContract == TrixContract.TRIX) ext.goldAccent else ext.suitRed,
+                modifier = Modifier.size(22.dp)
+            )
+            Text(
+                text = stringResource(R.string.score_add_round),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.ExtraBold
+            )
+        }
+
         if (selectedContract != TrixContract.TRIX) {
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                FilterChip(
-                    selected = !useDetailedCards,
-                    onClick = { useDetailedCards = false; issues = emptyList() },
-                    label = { Text(stringResource(R.string.fast_mode_quick)) }
-                )
-                FilterChip(
-                    selected = useDetailedCards,
-                    onClick = { useDetailedCards = true; issues = emptyList() },
-                    label = { Text(stringResource(R.string.fast_mode_cards)) }
+            Surface(
+                modifier = Modifier.bouncyClickable { useDetailedCards = !useDetailedCards; issues = emptyList() },
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.6f))
+            ) {
+                Text(
+                    text = if (useDetailedCards) stringResource(R.string.fast_mode_quick) else stringResource(R.string.fast_mode_cards),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                 )
             }
         }
     }
 
-    // Contract Selector Chips
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        availableContracts.forEach { contract ->
-            FilterChip(
-                selected = selectedContract == contract,
-                enabled = TrixEngine.isComplexMode(gameType) || contract !in usedContractsInKingdom,
-                onClick = {
-                    selectedContract = contract
-                    issues = emptyList()
-                },
-                label = { Text(stringResource(contract.labelRes())) }
-            )
+    // 2. Contract Selector (Clean 2-Tab Segmented Bar for Complex, Scrollable Luxury Pills for Classic)
+    if (isComplex) {
+        UniformSegmentedControl(
+            options = listOf(
+                TrixContract.COMPLEX to stringResource(R.string.fast_tab_complex_short),
+                TrixContract.TRIX to stringResource(R.string.fast_tab_trix_short)
+            ),
+            selected = selectedContract,
+            onSelect = { selectedContract = it; issues = emptyList() }
+        )
+    } else {
+        Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            availableContracts.forEach { contract ->
+                val isSelected = selectedContract == contract
+                val isAvailable = contract !in usedContractsInKingdom
+                Surface(
+                    modifier = Modifier.bouncyClickable(enabled = isAvailable) {
+                        selectedContract = contract
+                        issues = emptyList()
+                    },
+                    shape = RoundedCornerShape(14.dp),
+                    color = when {
+                        isSelected -> MaterialTheme.colorScheme.primary
+                        !isAvailable -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+                        else -> ext.cardFace
+                    },
+                    border = BorderStroke(
+                        if (isSelected) 1.5.dp else 1.dp,
+                        if (isSelected) ext.goldAccent else MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)
+                    )
+                ) {
+                    Text(
+                        text = stringResource(contract.labelRes()),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontSize = 12.sp,
+                        color = when {
+                            isSelected -> MaterialTheme.colorScheme.onPrimary
+                            !isAvailable -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
+                            else -> MaterialTheme.colorScheme.onSurface
+                        },
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp)
+                    )
+                }
+            }
         }
     }
 
     ValidationErrorBanner(issues = issues)
 
     if (selectedContract == TrixContract.TRIX) {
-        // 3-Tap Trix (+500) UI
+        // LUXURY 3-TAP TRIX (+500) PODIUM DECK
         Text(
             text = stringResource(R.string.fast_trix_tap_hint),
             style = MaterialTheme.typography.bodyMedium,
@@ -232,64 +296,70 @@ private fun FastTrixEntryContent(
         )
 
         val rewards = listOf(rules.trixFirstPoints, rules.trixSecondPoints, rules.trixThirdPoints, rules.trixFourthPoints)
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        val medalColors = listOf(ext.goldAccent, Color(0xFF8E9AAF), Color(0xFFB87333), MaterialTheme.colorScheme.outline)
+
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             for (row in 0..1) {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     for (col in 0..1) {
                         val seat = row * 2 + col
                         val rankIdx = tappedOrder.indexOf(seat)
                         val isPicked = rankIdx >= 0
-                        Card(
+                        val accent = if (isPicked) medalColors[rankIdx] else MaterialTheme.colorScheme.outline.copy(alpha = 0.65f)
+
+                        LuxuryPlayingCard(
+                            suit = SEAT_SUITS[seat],
+                            borderColor = accent,
+                            borderWidthDp = if (isPicked) 2.2f else 1.1f,
+                            elevationDp = if (isPicked) 6f else 2f,
                             modifier = Modifier
                                 .weight(1f)
-                                .height(84.dp)
-                                .clickable {
+                                .bouncyClickable {
                                     if (isPicked) {
                                         tappedOrder.remove(seat)
                                     } else if (tappedOrder.size < 4) {
                                         tappedOrder.add(seat)
-                                        // Auto-assign 4th player immediately when 3 are picked!
                                         if (tappedOrder.size == 3) {
                                             val remainingSeat = (0..3).first { it !in tappedOrder }
                                             tappedOrder.add(remainingSeat)
                                         }
                                     }
-                                },
-                            shape = RoundedCornerShape(16.dp),
-                            colors = CardDefaults.cardColors(
-                                containerColor = if (isPicked) GoldPrimary.copy(alpha = 0.22f) else MaterialTheme.colorScheme.surface
-                            ),
-                            border = BorderStroke(
-                                if (isPicked) 1.8.dp else 1.dp,
-                                if (isPicked) GoldPrimary else MaterialTheme.colorScheme.outline
-                            )
+                                }
                         ) {
                             Column(
-                                modifier = Modifier.fillMaxWidth().padding(12.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.Center
+                                modifier = Modifier.fillMaxWidth().padding(14.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    CardCornerPip(suit = SEAT_SUITS[seat])
+                                    if (isPicked) {
+                                        Surface(shape = CircleShape, color = accent) {
+                                            Text(
+                                                text = "#${rankIdx + 1}",
+                                                fontSize = 12.sp,
+                                                fontWeight = FontWeight.ExtraBold,
+                                                color = Color.White,
+                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                            )
+                                        }
+                                    }
+                                }
                                 Text(
                                     text = playerNames[seat],
                                     style = MaterialTheme.typography.titleMedium,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
-                                Spacer(Modifier.height(4.dp))
-                                if (isPicked) {
-                                    Text(
-                                        text = "#${rankIdx + 1}  (+${rewards[rankIdx]})",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = GoldPrimary,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                } else {
-                                    Text(
-                                        text = "-",
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
+                                Text(
+                                    text = if (isPicked) "+${rewards[rankIdx]}" else "--",
+                                    fontSize = 24.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = if (isPicked) PositiveGreen else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+                                )
                             }
                         }
                     }
@@ -297,16 +367,13 @@ private fun FastTrixEntryContent(
             }
         }
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             OutlinedButton(
                 onClick = { tappedOrder.clear() },
-                modifier = Modifier.weight(1f).height(50.dp),
-                shape = RoundedCornerShape(14.dp)
+                modifier = Modifier.weight(1f).height(52.dp),
+                shape = RoundedCornerShape(16.dp)
             ) {
-                Text(stringResource(R.string.fast_trix_reset))
+                Text(stringResource(R.string.fast_trix_reset), fontWeight = FontWeight.Bold)
             }
             Button(
                 enabled = tappedOrder.size == 4,
@@ -324,54 +391,20 @@ private fun FastTrixEntryContent(
                         onValidationFailed()
                     }
                 },
-                modifier = Modifier.weight(1.5f).height(50.dp),
-                shape = RoundedCornerShape(14.dp)
+                modifier = Modifier.weight(1.6f).height(52.dp),
+                shape = RoundedCornerShape(16.dp)
             ) {
+                LammaIcon(R.drawable.ic_check, null, tint = MaterialTheme.colorScheme.onPrimary)
+                Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.score_save_round), style = MaterialTheme.typography.titleMedium)
             }
         }
     } else if (!useDetailedCards) {
-        // ULTRA-FAST NUMBERS AUTO-BALANCE MODE
-        // 1. Target / Self-Double quick bar (shown for Complex & King/Queens)
-        if (selectedContract == TrixContract.COMPLEX || selectedContract == TrixContract.KING_OF_HEARTS || selectedContract == TrixContract.QUEENS) {
-            val baseTarget = defaultTargetForContract(selectedContract, rules)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                FilterChip(
-                    selected = !balanceState.freeMode && balanceState.targetSum == baseTarget,
-                    onClick = { balanceState = SmartScoreBalancer.setTargetSum(balanceState, baseTarget, false) },
-                    label = { Text(baseTarget.toString()) }
-                )
-                if (selectedContract == TrixContract.COMPLEX) {
-                    FilterChip(
-                        selected = !balanceState.freeMode && balanceState.targetSum == baseTarget - 25,
-                        onClick = { balanceState = SmartScoreBalancer.setTargetSum(balanceState, baseTarget - 25, false) },
-                        label = { Text(stringResource(R.string.fast_target_queen_self)) }
-                    )
-                    FilterChip(
-                        selected = !balanceState.freeMode && balanceState.targetSum == baseTarget - 50,
-                        onClick = { balanceState = SmartScoreBalancer.setTargetSum(balanceState, baseTarget - 50, false) },
-                        label = { Text(stringResource(R.string.fast_target_550)) }
-                    )
-                    FilterChip(
-                        selected = !balanceState.freeMode && balanceState.targetSum == baseTarget - 75,
-                        onClick = { balanceState = SmartScoreBalancer.setTargetSum(balanceState, baseTarget - 75, false) },
-                        label = { Text(stringResource(R.string.fast_target_king_self)) }
-                    )
-                    FilterChip(
-                        selected = !balanceState.freeMode && balanceState.targetSum == baseTarget - 100,
-                        onClick = { balanceState = SmartScoreBalancer.setTargetSum(balanceState, baseTarget - 100, false) },
-                        label = { Text(stringResource(R.string.fast_target_600)) }
-                    )
-                }
-                FilterChip(
-                    selected = balanceState.freeMode,
-                    onClick = { balanceState = SmartScoreBalancer.setTargetSum(balanceState, baseTarget, true) },
-                    label = { Text(stringResource(R.string.fast_target_free)) }
-                )
-            }
-        }
+        // ============================================================
+        // FLAGSHIP LUXURY AUTO-BALANCE CONSOLE (ZERO CLUTTER!)
+        // ============================================================
 
-        // 2. Player / Team Score Slots Grid
+        // 1. Mini Playing-Card Player Score Deck (2x2 or 1x2)
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             val rows = if (slotCount == 2) 1 else 2
             for (r in 0 until rows) {
@@ -382,72 +415,90 @@ private fun FastTrixEntryContent(
                         val slot = balanceState.slots[idx]
                         val isActive = activeSlot == idx
                         val isAuto = slot.state == SlotState.AUTO
+                        val suit = SEAT_SUITS[idx % 4]
+
                         val displayVal = when {
                             slot.state == SlotState.EMPTY -> "--"
                             slot.value > 0 -> "+${slot.value}"
                             else -> slot.value.toString()
                         }
                         val valueColor = when {
-                            slot.state == SlotState.EMPTY -> MaterialTheme.colorScheme.onSurfaceVariant
+                            slot.state == SlotState.EMPTY -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
                             slot.value > 0 -> PositiveGreen
                             slot.value < 0 -> CrimsonAccent
                             else -> MaterialTheme.colorScheme.onSurface
                         }
+                        val borderColor by animateColorAsState(
+                            targetValue = when {
+                                isActive -> ext.goldAccent
+                                isAuto -> PositiveGreen.copy(alpha = 0.7f)
+                                else -> MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)
+                            },
+                            label = "slot_border"
+                        )
+                        val cardBg by animateColorAsState(
+                            targetValue = if (isActive) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f) else ext.cardFace,
+                            label = "slot_bg"
+                        )
+
                         Card(
                             modifier = Modifier
                                 .weight(1f)
-                                .clickable { activeSlot = idx },
-                            shape = RoundedCornerShape(16.dp),
-                            colors = CardDefaults.cardColors(
-                                containerColor = if (isActive) {
-                                    MaterialTheme.colorScheme.primaryContainer
-                                } else {
-                                    MaterialTheme.colorScheme.surface
-                                }
-                            ),
-                            border = BorderStroke(
-                                if (isActive) 2.dp else 1.dp,
-                                if (isActive) GoldPrimary else MaterialTheme.colorScheme.outline.copy(alpha = 0.6f)
-                            )
+                                .bouncyClickable { activeSlot = idx },
+                            shape = RoundedCornerShape(18.dp),
+                            colors = CardDefaults.cardColors(containerColor = cardBg),
+                            elevation = CardDefaults.cardElevation(defaultElevation = if (isActive) 6.dp else 2.dp),
+                            border = BorderStroke(if (isActive) 2.2.dp else 1.dp, borderColor)
                         ) {
-                            Column(
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
-                                verticalArrangement = Arrangement.spacedBy(2.dp)
-                            ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
+                            Column(modifier = Modifier.fillMaxWidth()) {
+                                Column(
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
-                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.weight(1f)) {
-                                        CardCornerPip(suit = SEAT_SUITS[idx % 4])
-                                        Text(
-                                        text = slotLabels[idx],
-                                        style = MaterialTheme.typography.labelLarge,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    }
-                                    if (isAuto) {
-                                        Surface(
-                                            shape = RoundedCornerShape(6.dp),
-                                            color = GoldPrimary.copy(alpha = 0.22f)
-                                        ) {
-                                            Text(
-                                                text = stringResource(R.string.fast_auto_badge),
-                                                style = MaterialTheme.typography.bodyMedium,
-                                                fontSize = 11.sp,
-                                                color = GoldPrimary,
-                                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
-                                            )
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        CardCornerPip(suit = suit)
+                                        if (isAuto) {
+                                            Surface(
+                                                shape = RoundedCornerShape(8.dp),
+                                                color = PositiveGreen.copy(alpha = 0.16f)
+                                            ) {
+                                                Text(
+                                                    text = stringResource(R.string.fast_auto_badge),
+                                                    fontSize = 10.sp,
+                                                    fontWeight = FontWeight.ExtraBold,
+                                                    color = PositiveGreen,
+                                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                                                )
+                                            }
                                         }
                                     }
+
+                                    Text(
+                                        text = slotLabels[idx],
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontSize = 14.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+
+                                    Text(
+                                        text = displayVal,
+                                        fontSize = 28.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = valueColor
+                                    )
                                 }
-                                Text(
-                                    text = displayVal,
-                                    style = MaterialTheme.typography.headlineMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    color = valueColor
+                                // Sleek glowing active indicator bar at card bottom
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(3.5.dp)
+                                        .background(if (isActive) ext.goldAccent else Color.Transparent)
                                 )
                             }
                         }
@@ -456,76 +507,177 @@ private fun FastTrixEntryContent(
             }
         }
 
-        // 3. Live Balance Status Bar
+        // 2. Unified Live Balance & Collapsible Doubling Ceiling Strip
+        val baseTarget = defaultTargetForContract(selectedContract, rules)
         val statusColor = when {
             balanceState.isBalanced -> PositiveGreen
             balanceState.allFilled && !balanceState.isBalanced -> CrimsonAccent
-            else -> GoldPrimary
+            else -> ext.goldAccent
         }
         val statusText = when {
             balanceState.isBalanced -> stringResource(R.string.fast_balance_ok, balanceState.currentSum)
             balanceState.allFilled && !balanceState.isBalanced -> stringResource(R.string.fast_balance_diff, balanceState.remaining)
             else -> stringResource(R.string.fast_balance_remaining, balanceState.remaining)
         }
+
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp),
-            color = statusColor.copy(alpha = 0.14f),
-            border = BorderStroke(1.dp, statusColor.copy(alpha = 0.6f))
+            shape = RoundedCornerShape(14.dp),
+            color = statusColor.copy(alpha = 0.11f),
+            border = BorderStroke(1.dp, statusColor.copy(alpha = 0.55f))
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(text = statusText, style = MaterialTheme.typography.labelLarge, color = statusColor)
-                Text(
-                    text = stringResource(R.string.fast_sign_hint),
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontSize = 11.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-
-        // 4. Quick Presets Bar (-25, -50, -75, -100, -150, +/-)
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            val presets = listOf(-25, -50, -75, -100, -150)
-            presets.forEach { preset ->
-                FilledTonalButton(
-                    onClick = {
-                        balanceState = SmartScoreBalancer.setManualValue(balanceState, activeSlot, preset)
-                        val nextEmpty = balanceState.slots.indexOfFirst { it.state == SlotState.EMPTY }
-                        if (nextEmpty >= 0) activeSlot = nextEmpty
-                    },
-                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
-                    shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier.weight(1f).height(40.dp)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.weight(1f)
                 ) {
-                    Text(preset.toString(), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Icon(
+                        painter = painterResource(if (balanceState.isBalanced) R.drawable.ic_check else R.drawable.ic_spark),
+                        contentDescription = null,
+                        tint = statusColor,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Text(
+                        text = statusText,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontSize = 13.sp,
+                        color = statusColor,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                if (selectedContract == TrixContract.COMPLEX || selectedContract == TrixContract.KING_OF_HEARTS || selectedContract == TrixContract.QUEENS) {
+                    val ceilingLabel = if (balanceState.freeMode) {
+                        stringResource(R.string.fast_ceiling_free)
+                    } else {
+                        balanceState.targetSum.toString()
+                    }
+                    Surface(
+                        modifier = Modifier.bouncyClickable { showCeilingOptions = !showCeilingOptions },
+                        shape = RoundedCornerShape(10.dp),
+                        color = ext.cardFace,
+                        border = BorderStroke(1.dp, ext.goldAccent.copy(alpha = 0.65f))
+                    ) {
+                        Text(
+                            text = stringResource(R.string.fast_ceiling_pill, ceilingLabel),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                        )
+                    }
                 }
             }
-            Button(
-                onClick = { balanceState = SmartScoreBalancer.toggleSign(balanceState, activeSlot) },
-                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
-                shape = RoundedCornerShape(10.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = GoldPrimary),
-                modifier = Modifier.weight(1f).height(40.dp)
+        }
+
+        // Smoothly expandable doubling strip (Hidden by default so screen stays crisp!)
+        AnimatedVisibility(
+            visible = showCeilingOptions,
+            enter = expandVertically() + fadeIn(),
+            exit = shrinkVertically() + fadeOut()
+        ) {
+            val targets = if (selectedContract == TrixContract.COMPLEX) {
+                listOf(
+                    (baseTarget to false) to "-500",
+                    (baseTarget - 25 to false) to "-525",
+                    (baseTarget - 50 to false) to "-550",
+                    (baseTarget - 75 to false) to "-575",
+                    (baseTarget - 100 to false) to "-600",
+                    (baseTarget to true) to stringResource(R.string.fast_target_free)
+                )
+            } else {
+                listOf(
+                    (baseTarget to false) to baseTarget.toString(),
+                    (baseTarget to true) to stringResource(R.string.fast_target_free)
+                )
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Text(stringResource(R.string.fast_toggle_sign), fontWeight = FontWeight.Bold, color = Color.Black)
+                targets.forEach { (pair, lbl) ->
+                    val (tVal, isFree) = pair
+                    val sel = (balanceState.freeMode == isFree) && (isFree || balanceState.targetSum == tVal)
+                    Surface(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(36.dp)
+                            .bouncyClickable {
+                                balanceState = SmartScoreBalancer.setTargetSum(balanceState, tVal, isFree)
+                                showCeilingOptions = false
+                            },
+                        shape = RoundedCornerShape(10.dp),
+                        color = if (sel) MaterialTheme.colorScheme.primary else ext.cardFace,
+                        border = BorderStroke(1.dp, if (sel) ext.goldAccent else MaterialTheme.colorScheme.outline.copy(alpha = 0.55f))
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text(
+                                text = lbl,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (sel) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                    }
+                }
             }
         }
 
-        // 5. Custom In-App Numpad (Zero System Keyboard!)
-        CustomInAppNumpad(
+        // 3. Generous Evenly-Spaced Quick Preset Pills (-25, -50, -75, -100, -150)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            listOf(-25, -50, -75, -100, -150).forEach { preset ->
+                Surface(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(40.dp)
+                        .bouncyClickable {
+                            balanceState = SmartScoreBalancer.setManualValue(balanceState, activeSlot, preset)
+                            val nextEmpty = balanceState.slots.indexOfFirst { it.state == SlotState.EMPTY }
+                            if (nextEmpty >= 0) activeSlot = nextEmpty
+                        },
+                    shape = RoundedCornerShape(12.dp),
+                    color = ext.cardFace,
+                    shadowElevation = 2.dp,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.65f))
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            text = preset.toString(),
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = CrimsonAccent
+                        )
+                    }
+                }
+            }
+        }
+
+        // 4. Precision 4-Column Architectural Keypad Console
+        LuxurySymmetricalKeypad(
             onDigit = { digit ->
                 val slot = balanceState.slots[activeSlot]
                 val treatEmpty = slot.state != SlotState.MANUAL
                 val nextVal = SmartScoreBalancer.appendDigit(slot.value, treatEmpty, digit, defaultNegative = true)
                 balanceState = SmartScoreBalancer.setManualValue(balanceState, activeSlot, nextVal)
+            },
+            onDoubleZero = {
+                val slot = balanceState.slots[activeSlot]
+                val treatEmpty = slot.state != SlotState.MANUAL
+                var nextVal = SmartScoreBalancer.appendDigit(slot.value, treatEmpty, 0, defaultNegative = true)
+                nextVal = SmartScoreBalancer.appendDigit(nextVal, false, 0, defaultNegative = true)
+                balanceState = SmartScoreBalancer.setManualValue(balanceState, activeSlot, nextVal)
+            },
+            onToggleSign = {
+                balanceState = SmartScoreBalancer.toggleSign(balanceState, activeSlot)
             },
             onBackspace = {
                 val slot = balanceState.slots[activeSlot]
@@ -548,17 +700,17 @@ private fun FastTrixEntryContent(
             }
         )
 
-        // 6. Save Button
+        // 5. Elevated Luxury Save Round Button
+        val saveBg by animateColorAsState(
+            targetValue = if (balanceState.isBalanced) PositiveGreen else MaterialTheme.colorScheme.surfaceVariant,
+            label = "save_bg"
+        )
         Button(
             enabled = balanceState.isBalanced,
             onClick = {
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                 val vals = balanceState.values()
-                val seatDeltas = if (isPartnershipTrix) {
-                    // Store team delta cleanly on seats 0 and 1 so teamA = s0+s2, teamB = s1+s3
-                    listOf(vals[0], vals[1], 0, 0)
-                } else {
-                    vals
-                }
+                val seatDeltas = if (isPartnershipTrix) listOf(vals[0], vals[1], 0, 0) else vals
                 val teamA = if (isPartnershipTrix) vals[0] else vals[0] + vals[2]
                 val teamB = if (isPartnershipTrix) vals[1] else vals[1] + vals[3]
                 val res = RoundCalculationResult(
@@ -574,12 +726,30 @@ private fun FastTrixEntryContent(
                 )
                 onSave(selectedContract.name, payload, res, balanceState.freeMode)
             },
+            colors = ButtonDefaults.buttonColors(
+                containerColor = saveBg,
+                contentColor = Color.White,
+                disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+            ),
             modifier = Modifier.fillMaxWidth().height(54.dp),
-            shape = RoundedCornerShape(14.dp)
+            shape = RoundedCornerShape(16.dp)
         ) {
-            LammaIcon(R.drawable.ic_check, null, tint = MaterialTheme.colorScheme.onPrimary)
+            LammaIcon(
+                R.drawable.ic_check,
+                null,
+                tint = if (balanceState.isBalanced) Color.White else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+            )
             Spacer(Modifier.width(8.dp))
-            Text(stringResource(R.string.score_save_round), style = MaterialTheme.typography.titleMedium)
+            Text(
+                text = if (balanceState.isBalanced) {
+                    stringResource(R.string.fast_save_balanced, balanceState.currentSum)
+                } else {
+                    stringResource(R.string.score_save_round)
+                },
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.ExtraBold
+            )
         }
     } else {
         // OPTIONAL SECONDARY DETAILED BY-CARDS MODE
@@ -632,16 +802,169 @@ private fun FastTrixEntryContent(
                 }
             },
             modifier = Modifier.fillMaxWidth().height(54.dp),
-            shape = RoundedCornerShape(14.dp)
+            shape = RoundedCornerShape(16.dp)
         ) {
             Text(stringResource(R.string.score_save_round), style = MaterialTheme.typography.titleMedium)
         }
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+/**
+ * Perfectly Aligned 4-Column Luxury Keypad:
+ * Left 3 columns: Classic 1-9 + 00/0/Clear numeric matrix (crisp card-white elevated keys)
+ * Right 4th column: Dedicated Action Rail (+/- Sign Flip, Backspace, Tall 2-Row "Next" Jump Button)
+ */
 @Composable
-private fun FastTarneebEntryContent(
+private fun LuxurySymmetricalKeypad(
+    onDigit: (Int) -> Unit,
+    onDoubleZero: () -> Unit,
+    onToggleSign: () -> Unit,
+    onBackspace: () -> Unit,
+    onClear: () -> Unit,
+    onNext: () -> Unit
+) {
+    val ext = LocalLammaColors.current
+    val keyH = 50.dp
+    val gap = 8.dp
+
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(gap)
+    ) {
+        // Left 3 Columns (Numbers Matrix)
+        Column(
+            modifier = Modifier.weight(3f),
+            verticalArrangement = Arrangement.spacedBy(gap)
+        ) {
+            listOf(listOf(1, 2, 3), listOf(4, 5, 6), listOf(7, 8, 9)).forEach { row ->
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
+                    row.forEach { d ->
+                        KeypadTile(
+                            text = d.toString(),
+                            containerColor = ext.cardFace,
+                            contentColor = MaterialTheme.colorScheme.onSurface,
+                            borderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.55f),
+                            modifier = Modifier.weight(1f).height(keyH),
+                            onClick = { onDigit(d) }
+                        )
+                    }
+                }
+            }
+            // Bottom numeric row: Clear | 0 | 00
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
+                KeypadTile(
+                    text = stringResource(R.string.fast_clear),
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    contentColor = CrimsonAccent,
+                    borderColor = CrimsonAccent.copy(alpha = 0.35f),
+                    fontSize = 14.sp,
+                    modifier = Modifier.weight(1f).height(keyH),
+                    onClick = onClear
+                )
+                KeypadTile(
+                    text = "0",
+                    containerColor = ext.cardFace,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
+                    borderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.55f),
+                    modifier = Modifier.weight(1f).height(keyH),
+                    onClick = { onDigit(0) }
+                )
+                KeypadTile(
+                    text = "00",
+                    containerColor = ext.cardFace,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
+                    borderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.55f),
+                    fontSize = 17.sp,
+                    modifier = Modifier.weight(1f).height(keyH),
+                    onClick = onDoubleZero
+                )
+            }
+        }
+
+        // Right 4th Column (Action Rail: +/- | Backspace | 2-Row Tall Next)
+        Column(
+            modifier = Modifier.weight(1.1f),
+            verticalArrangement = Arrangement.spacedBy(gap)
+        ) {
+            KeypadTile(
+                text = stringResource(R.string.fast_toggle_sign),
+                containerColor = ext.goldAccent,
+                contentColor = Color.White,
+                borderColor = ext.goldAccent,
+                fontSize = 18.sp,
+                modifier = Modifier.fillMaxWidth().height(keyH),
+                onClick = onToggleSign
+            )
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(keyH)
+                    .bouncyClickable(onClick = onBackspace),
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                shadowElevation = 2.dp,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.55f))
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    LammaIcon(R.drawable.ic_back, null, tint = MaterialTheme.colorScheme.onSurface)
+                }
+            }
+            // Tall 2-Row "Next Player" Key (height = 50 + 8 + 50 = 108dp)
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(108.dp)
+                    .bouncyClickable(onClick = onNext),
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.primary,
+                shadowElevation = 4.dp
+            ) {
+                Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 4.dp)) {
+                    Text(
+                        text = stringResource(R.string.fast_next_player),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun KeypadTile(
+    text: String,
+    containerColor: Color,
+    contentColor: Color,
+    borderColor: Color,
+    modifier: Modifier = Modifier,
+    fontSize: androidx.compose.ui.unit.TextUnit = 20.sp,
+    onClick: () -> Unit
+) {
+    Surface(
+        modifier = modifier.bouncyClickable(onClick = onClick),
+        shape = RoundedCornerShape(14.dp),
+        color = containerColor,
+        shadowElevation = 2.dp,
+        border = BorderStroke(1.dp, borderColor)
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Text(
+                text = text,
+                fontSize = fontSize,
+                fontWeight = FontWeight.ExtraBold,
+                color = contentColor,
+                maxLines = 1
+            )
+        }
+    }
+}
+
+@Composable
+private fun LuxuryTarneebEntryPanel(
     gameType: GameType,
     rules: GameRulesConfig,
     playerNames: List<String>,
@@ -649,6 +972,7 @@ private fun FastTarneebEntryContent(
     onValidationFailed: () -> Unit,
     onSave: (label: String, payloadJson: String, result: RoundCalculationResult, isManualOverride: Boolean) -> Unit
 ) {
+    val ext = LocalLammaColors.current
     val json = remember { Json { ignoreUnknownKeys = true } }
     var issues by remember { mutableStateOf<List<ValidationIssue>>(emptyList()) }
 
@@ -665,11 +989,14 @@ private fun FastTarneebEntryContent(
     val indBids = remember { mutableStateListOf(3, 3, 3, 2) }
     var tricksBalance by remember { mutableStateOf(SmartScoreBalancer.initial(4, 13)) }
 
-    Text(
-        text = stringResource(R.string.score_add_round),
-        style = MaterialTheme.typography.titleLarge,
-        color = GoldPrimary
-    )
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Icon(painterResource(R.drawable.ic_spade), null, tint = ext.suitBlack, modifier = Modifier.size(22.dp))
+        Text(
+            text = stringResource(R.string.score_add_round),
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.ExtraBold
+        )
+    }
 
     ValidationErrorBanner(issues = issues)
 
@@ -677,67 +1004,77 @@ private fun FastTarneebEntryContent(
         val teamAName = "${playerNames[0]} & ${playerNames[2]}"
         val teamBName = "${playerNames[1]} & ${playerNames[3]}"
 
-        // 1. Bidding Team (2 Large Cards)
-        Text(stringResource(R.string.label_bidding_team), style = MaterialTheme.typography.labelLarge)
+        // 1. Luxury Playing-Card Team Selector
+        Text(stringResource(R.string.label_bidding_team), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            listOf(0 to teamAName, 1 to teamBName).forEach { (teamIdx, label) ->
+            listOf(Triple(0, teamAName, SEAT_SUITS[0]), Triple(1, teamBName, SEAT_SUITS[1])).forEach { (teamIdx, label, suit) ->
                 val selected = biddingTeam == teamIdx
-                Card(
-                    modifier = Modifier.weight(1f).clickable { biddingTeam = teamIdx },
-                    shape = RoundedCornerShape(14.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = if (selected) GoldPrimary.copy(alpha = 0.22f) else MaterialTheme.colorScheme.surface
-                    ),
-                    border = BorderStroke(if (selected) 1.8.dp else 1.dp, if (selected) GoldPrimary else MaterialTheme.colorScheme.outline)
+                LuxuryPlayingCard(
+                    suit = suit,
+                    borderColor = if (selected) ext.goldAccent else MaterialTheme.colorScheme.outline.copy(alpha = 0.6f),
+                    borderWidthDp = if (selected) 2.2f else 1f,
+                    elevationDp = if (selected) 5f else 2f,
+                    modifier = Modifier.weight(1f).bouncyClickable { biddingTeam = teamIdx }
                 ) {
-                    Text(
-                        text = label,
-                        style = MaterialTheme.typography.titleMedium,
-                        textAlign = TextAlign.Center,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp, horizontal = 8.dp)
-                    )
-                }
-            }
-        }
-
-        // 2. Instant Bid Tap Row (7..13)
-        Text(stringResource(R.string.label_bid_value), style = MaterialTheme.typography.labelLarge)
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            for (b in rules.minBid..rules.maxBid) {
-                val sel = teamBid == b
-                Surface(
-                    modifier = Modifier.weight(1f).height(44.dp).clickable {
-                        teamBid = b
-                        if (b == 13) kabootDeclared = true
-                    },
-                    shape = RoundedCornerShape(10.dp),
-                    color = if (sel) GoldPrimary else MaterialTheme.colorScheme.surfaceVariant
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        CardCornerPip(suit = suit)
                         Text(
-                            text = b.toString(),
-                            fontWeight = FontWeight.Bold,
-                            color = if (sel) Color.Black else MaterialTheme.colorScheme.onSurface
+                            text = label,
+                            style = MaterialTheme.typography.titleMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
             }
         }
 
-        // 3. Instant Tricks Tap Grid (0..13) - Auto-fills Team B!
+        // 2. Crisp Horizontal Bid Strip (7..13)
+        Text(stringResource(R.string.label_bid_value), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            for (b in rules.minBid..rules.maxBid) {
+                val sel = teamBid == b
+                Surface(
+                    modifier = Modifier.weight(1f).height(46.dp).bouncyClickable {
+                        teamBid = b
+                        if (b == 13) kabootDeclared = true
+                    },
+                    shape = RoundedCornerShape(12.dp),
+                    color = if (sel) MaterialTheme.colorScheme.primary else ext.cardFace,
+                    shadowElevation = if (sel) 4.dp else 1.dp,
+                    border = BorderStroke(1.dp, if (sel) ext.goldAccent else MaterialTheme.colorScheme.outline.copy(alpha = 0.55f))
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            text = b.toString(),
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = if (sel) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                }
+            }
+        }
+
+        // 3. Instant 2-Row Tricks Grid (0..13) with Auto Team B
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(stringResource(R.string.fast_tarneeb_team_a_tricks, teamAName), style = MaterialTheme.typography.labelLarge)
-            Text(
-                text = stringResource(R.string.fast_tarneeb_team_b_auto, teamBName, 13 - teamATricks),
-                style = MaterialTheme.typography.bodyMedium,
-                color = GoldPrimary
-            )
+            Surface(shape = RoundedCornerShape(8.dp), color = ext.goldAccent.copy(alpha = 0.14f)) {
+                Text(
+                    text = stringResource(R.string.fast_tarneeb_team_b_auto, teamBName, 13 - teamATricks),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontSize = 12.sp,
+                    color = ext.goldAccent,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                )
+            }
         }
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             for (row in 0..1) {
@@ -746,15 +1083,16 @@ private fun FastTarneebEntryContent(
                         val t = row * 7 + col
                         val sel = teamATricks == t
                         Surface(
-                            modifier = Modifier.weight(1f).height(42.dp).clickable { teamATricks = t },
-                            shape = RoundedCornerShape(10.dp),
-                            color = if (sel) GoldPrimary else MaterialTheme.colorScheme.surfaceVariant
+                            modifier = Modifier.weight(1f).height(42.dp).bouncyClickable { teamATricks = t },
+                            shape = RoundedCornerShape(11.dp),
+                            color = if (sel) ext.goldAccent else ext.cardFace,
+                            border = BorderStroke(1.dp, if (sel) ext.goldAccent else MaterialTheme.colorScheme.outline.copy(alpha = 0.55f))
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Text(
                                     text = t.toString(),
-                                    fontWeight = FontWeight.Bold,
-                                    color = if (sel) Color.Black else MaterialTheme.colorScheme.onSurface
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = if (sel) Color.White else MaterialTheme.colorScheme.onSurface
                                 )
                             }
                         }
@@ -763,24 +1101,35 @@ private fun FastTarneebEntryContent(
             }
         }
 
-        // Multiplier & Kaboot
         if (gameType == GameType.TARNEEB_EGYPTIAN || (gameType == GameType.TARNEEB_CUSTOM && rules.allowDoubling)) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = multiplier == Multiplier.NORMAL, onClick = { multiplier = Multiplier.NORMAL }, label = { Text(stringResource(R.string.label_mult_normal)) })
-                FilterChip(selected = multiplier == Multiplier.DOUBLE, onClick = { multiplier = Multiplier.DOUBLE }, label = { Text(stringResource(R.string.label_mult_double)) })
-                FilterChip(selected = multiplier == Multiplier.REDOUBLE, onClick = { multiplier = Multiplier.REDOUBLE }, label = { Text(stringResource(R.string.label_mult_redouble)) })
-            }
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text(stringResource(R.string.label_kaboot_declared), style = MaterialTheme.typography.bodyLarge)
-            Switch(checked = kabootDeclared, onCheckedChange = { kabootDeclared = it })
+            UniformSegmentedControl(
+                options = listOf(
+                    Multiplier.NORMAL to stringResource(R.string.label_mult_normal),
+                    Multiplier.DOUBLE to stringResource(R.string.label_mult_double),
+                    Multiplier.REDOUBLE to stringResource(R.string.label_mult_redouble)
+                ),
+                selected = multiplier,
+                onSelect = { multiplier = it }
+            )
         }
 
-        // Live Round Preview Card
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(14.dp),
+            color = ext.cardFace,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(stringResource(R.string.label_kaboot_declared), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+                Switch(checked = kabootDeclared, onCheckedChange = { kabootDeclared = it })
+            }
+        }
+
+        // Live Round Outcome Preview Banner
         val previewInput = TarneebRoundInput(
             biddingTeam = biddingTeam,
             teamBid = teamBid,
@@ -792,21 +1141,33 @@ private fun FastTarneebEntryContent(
         val previewResult = TarneebEngine.calculateRound(gameType, previewInput, rules, currentSeatTotals)
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(14.dp),
+            shape = RoundedCornerShape(16.dp),
             color = MaterialTheme.colorScheme.primaryContainer,
-            border = BorderStroke(1.dp, GoldPrimary.copy(alpha = 0.6f))
+            border = BorderStroke(1.2.dp, ext.goldAccent.copy(alpha = 0.7f))
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(12.dp),
+                modifier = Modifier.fillMaxWidth().padding(14.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(stringResource(R.string.fast_tarneeb_preview), style = MaterialTheme.typography.labelLarge, color = GoldPrimary)
-                Text(
-                    text = "${if (previewResult.teamADelta > 0) "+" else ""}${previewResult.teamADelta}  |  ${if (previewResult.teamBDelta > 0) "+" else ""}${previewResult.teamBDelta}",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
+                Text(stringResource(R.string.fast_tarneeb_preview), style = MaterialTheme.typography.labelLarge, color = ext.goldAccent)
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    val aCol = if (previewResult.teamADelta >= 0) PositiveGreen else CrimsonAccent
+                    val bCol = if (previewResult.teamBDelta >= 0) PositiveGreen else CrimsonAccent
+                    Text(
+                        text = "${if (previewResult.teamADelta > 0) "+" else ""}${previewResult.teamADelta}",
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = aCol
+                    )
+                    Text("|", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        text = "${if (previewResult.teamBDelta > 0) "+" else ""}${previewResult.teamBDelta}",
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = bCol
+                    )
+                }
             }
         }
 
@@ -819,39 +1180,61 @@ private fun FastTarneebEntryContent(
                     onValidationFailed()
                 }
             },
+            colors = ButtonDefaults.buttonColors(containerColor = PositiveGreen, contentColor = Color.White),
             modifier = Modifier.fillMaxWidth().height(54.dp),
-            shape = RoundedCornerShape(14.dp)
+            shape = RoundedCornerShape(16.dp)
         ) {
-            LammaIcon(R.drawable.ic_check, null, tint = MaterialTheme.colorScheme.onPrimary)
+            LammaIcon(R.drawable.ic_check, null, tint = Color.White)
             Spacer(Modifier.width(8.dp))
-            Text(stringResource(R.string.score_save_round), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.score_save_round), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
         }
     } else {
-        // Syrian 41 & Tarneeb 400 (4 Players with Auto-Fill 4th Player Tricks)
+        // SYRIAN 41 & TARNEEB 400 (Clean Luxury Compact Rows + Auto 4th Tricks)
         val minSum = TarneebEngine.requiredMinTotalBidForSyrianOr400(currentSeatTotals, rules.use400PointScale)
         val tricksList = tricksBalance.values()
-        Text(
-            text = "${stringResource(R.string.label_player_bid)}: ${indBids.sum()} (min $minSum)  |  ${stringResource(R.string.label_player_tricks)}: ${tricksList.sum()}/13",
-            style = MaterialTheme.typography.labelLarge,
-            color = GoldPrimary
-        )
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(12.dp),
+            color = ext.goldAccent.copy(alpha = 0.12f),
+            border = BorderStroke(1.dp, ext.goldAccent.copy(alpha = 0.5f))
+        ) {
+            Text(
+                text = "${stringResource(R.string.label_player_bid)}: ${indBids.sum()} (min $minSum)   •   ${stringResource(R.string.label_player_tricks)}: ${tricksList.sum()}/13",
+                style = MaterialTheme.typography.labelLarge,
+                color = ext.goldAccent,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
+            )
+        }
 
         for (i in 0..3) {
             val slot = tricksBalance.slots[i]
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(14.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = ext.cardFace),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.55f))
             ) {
                 Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(playerNames[i], style = MaterialTheme.typography.titleMedium)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            CardCornerPip(suit = SEAT_SUITS[i])
+                            Text(playerNames[i], style = MaterialTheme.typography.titleMedium)
+                        }
                         if (slot.state == SlotState.AUTO) {
-                            Text(stringResource(R.string.fast_auto_badge), color = GoldPrimary, style = MaterialTheme.typography.labelLarge)
+                            Surface(shape = RoundedCornerShape(8.dp), color = PositiveGreen.copy(alpha = 0.14f)) {
+                                Text(
+                                    text = stringResource(R.string.fast_auto_badge),
+                                    color = PositiveGreen,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                )
+                            }
                         }
                     }
                     NumberStepperRow(stringResource(R.string.label_player_bid), indBids[i], rules.minBid, rules.maxBid, { indBids[i] = it })
@@ -880,71 +1263,13 @@ private fun FastTarneebEntryContent(
                     onValidationFailed()
                 }
             },
+            colors = ButtonDefaults.buttonColors(containerColor = PositiveGreen, contentColor = Color.White),
             modifier = Modifier.fillMaxWidth().height(54.dp),
-            shape = RoundedCornerShape(14.dp)
+            shape = RoundedCornerShape(16.dp)
         ) {
-            Text(stringResource(R.string.score_save_round), style = MaterialTheme.typography.titleMedium)
-        }
-    }
-}
-
-@Composable
-private fun CustomInAppNumpad(
-    onDigit: (Int) -> Unit,
-    onBackspace: () -> Unit,
-    onClear: () -> Unit,
-    onNext: () -> Unit
-) {
-    val haptic = LocalHapticFeedback.current
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        val digitRows = listOf(
-            listOf(1, 2, 3),
-            listOf(4, 5, 6),
-            listOf(7, 8, 9)
-        )
-        digitRows.forEach { row ->
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                row.forEach { d ->
-                    FilledTonalButton(
-                        onClick = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); onDigit(d) },
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.weight(1f).height(48.dp)
-                    ) {
-                        Text(d.toString(), style = MaterialTheme.typography.titleLarge)
-                    }
-                }
-            }
-        }
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(
-                onClick = onClear,
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.weight(1f).height(48.dp)
-            ) {
-                Text(stringResource(R.string.fast_clear), fontWeight = FontWeight.Bold)
-            }
-            FilledTonalButton(
-                onClick = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); onDigit(0) },
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.weight(1f).height(48.dp)
-            ) {
-                Text("0", style = MaterialTheme.typography.titleLarge)
-            }
-            FilledTonalButton(
-                onClick = onBackspace,
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.weight(0.75f).height(48.dp)
-            ) {
-                LammaIcon(R.drawable.ic_back, null)
-            }
-            Button(
-                onClick = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); onNext() },
-                shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = GoldPrimary),
-                modifier = Modifier.weight(1.1f).height(48.dp)
-            ) {
-                Text(stringResource(R.string.fast_next_player), color = Color.Black, fontWeight = FontWeight.Bold)
-            }
+            LammaIcon(R.drawable.ic_check, null, tint = Color.White)
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.score_save_round), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
         }
     }
 }

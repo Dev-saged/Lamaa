@@ -1,6 +1,11 @@
 package com.lamma.app.ui.screens
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.net.Uri
+import androidx.core.content.ContextCompat
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
@@ -54,6 +59,7 @@ import androidx.compose.ui.unit.sp
 import com.lamma.app.BuildConfig
 import com.lamma.app.R
 import com.lamma.app.audio.LammaAudioManager
+import com.lamma.app.audio.VoiceRecorderManager
 import com.lamma.app.audio.SoundEffect
 import com.lamma.app.data.backup.BackupManager
 import com.lamma.app.data.local.entity.PlayerEntity
@@ -82,6 +88,7 @@ fun SettingsScreen(
     preferences: UserPreferencesRepository,
     backupManager: BackupManager,
     audioManager: LammaAudioManager,
+    voiceRecorder: VoiceRecorderManager,
     commentaryEngine: PalestinianCommentaryEngine,
     updateManager: UpdateManager,
     onUpdateFound: (AppUpdateInfo) -> Unit,
@@ -96,6 +103,9 @@ fun SettingsScreen(
     var checkingUpdate by remember { mutableStateOf(false) }
     var customAudioCount by remember { mutableIntStateOf(audioManager.listCustomAudioCount()) }
     val bundledVoiceCount = remember { audioManager.bundledVoicePackCount() }
+    val activeVoiceEngine = remember { audioManager.bundledEngineName() }
+    var recordingPhraseKey by remember { mutableStateOf<String?>(null) }
+    var studioRefreshTick by remember { mutableIntStateOf(0) }
 
     // Progressive Disclosure Sheets (keeps main screen razor-clean!)
     var showThemeSheet by remember { mutableStateOf(false) }
@@ -109,6 +119,11 @@ fun SettingsScreen(
     val upToDateText = stringResource(R.string.update_up_to_date, BuildConfig.VERSION_NAME, BuildConfig.BUILD_NUMBER)
     val updateErrText = stringResource(R.string.update_error)
     val checkingText = stringResource(R.string.update_checking)
+    val micDeniedText = stringResource(R.string.voice_studio_mic_denied)
+    val micPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (!granted) statusBanner = micDeniedText
+    }
+
 
     val exportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json")
@@ -449,36 +464,155 @@ fun SettingsScreen(
         }
     }
 
-    // SHEET 4: Offline Voice Library & Custom Import
+    // SHEET 4: In-App Palestinian Voice Studio (Engine Diagnostics + Real Voice Recording + Import)
     if (showVoicePackSheet) {
-        ModalBottomSheet(onDismissRequest = { showVoicePackSheet = false }, containerColor = MaterialTheme.colorScheme.background) {
+        ModalBottomSheet(
+            onDismissRequest = {
+                if (recordingPhraseKey != null) {
+                    voiceRecorder.stopRecording()
+                    recordingPhraseKey = null
+                }
+                showVoicePackSheet = false
+            },
+            containerColor = MaterialTheme.colorScheme.background
+        ) {
+            val featuredStudioPhrases = remember {
+                listOf("lp_1", "lp_2", "tr_4", "bl_2", "kb_2", "wn_3", "id_1", "id_5")
+                    .mapNotNull { id -> commentaryEngine.catalog.firstOrNull { it.id == id } }
+            }
             Column(
-                modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 20.dp, vertical = 10.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text(stringResource(R.string.settings_voice_pack_row), style = MaterialTheme.typography.titleLarge)
+                Text(stringResource(R.string.voice_studio_title), style = MaterialTheme.typography.titleLarge)
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    color = ext.goldAccent.copy(alpha = 0.12f),
+                    border = BorderStroke(1.dp, ext.goldAccent.copy(alpha = 0.5f))
+                ) {
+                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(
+                            text = stringResource(R.string.voice_studio_engine, activeVoiceEngine),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = ext.goldAccent
+                        )
+                        Text(
+                            text = stringResource(R.string.settings_bundled_voices, bundledVoiceCount, customAudioCount),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+
                 Text(
-                    text = stringResource(R.string.settings_bundled_voices, bundledVoiceCount, customAudioCount),
-                    style = MaterialTheme.typography.bodyLarge,
+                    text = stringResource(R.string.voice_studio_record_hint),
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                Button(
-                    onClick = {
-                        val idle = commentaryEngine.pickIdlePhrase(settings.commentaryIntensity)
-                        statusBanner = idle.arabicText
-                        audioManager.playCommentary(idle, settings.volume, true)
-                    },
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.fillMaxWidth().height(50.dp)
-                ) {
-                    Text(stringResource(R.string.settings_test_idle_voice))
+
+                // Key studioRefreshTick ensures UI updates immediately after recording/deleting
+                val tick = studioRefreshTick
+                featuredStudioPhrases.forEach { itemPhrase ->
+                    val isRecThis = recordingPhraseKey == itemPhrase.audioKey
+                    val hasCustom = remember(tick, itemPhrase.audioKey) { voiceRecorder.hasCustomRecording(itemPhrase.audioKey) }
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                        border = BorderStroke(1.dp, if (isRecThis) CrimsonAccent else MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(
+                                    text = itemPhrase.arabicText.replace("{name}", "ساجد"),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                if (hasCustom) {
+                                    Text(
+                                        text = stringResource(R.string.voice_studio_custom_badge),
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = PositiveGreen
+                                    )
+                                }
+                            }
+                            IconButton(onClick = {
+                                val demo = itemPhrase.copy(
+                                    arabicText = itemPhrase.arabicText.replace("{name}", "ساجد"),
+                                    targetNames = if (itemPhrase.hasNameSlot) listOf("ساجد") else emptyList()
+                                )
+                                audioManager.playCommentary(demo, settings.volume, true)
+                            }) {
+                                LammaIcon(R.drawable.ic_play, null, tint = ext.goldAccent)
+                            }
+                            Button(
+                                onClick = {
+                                    if (isRecThis) {
+                                        voiceRecorder.stopRecording()
+                                        recordingPhraseKey = null
+                                        customAudioCount = audioManager.listCustomAudioCount()
+                                        studioRefreshTick++
+                                    } else {
+                                        val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+                                        if (!granted) {
+                                            micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                                        } else {
+                                            if (voiceRecorder.startRecording(itemPhrase.audioKey)) {
+                                                recordingPhraseKey = itemPhrase.audioKey
+                                            }
+                                        }
+                                    }
+                                },
+                                shape = RoundedCornerShape(10.dp),
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                            ) {
+                                Text(
+                                    text = if (isRecThis) stringResource(R.string.voice_studio_stop) else stringResource(R.string.voice_studio_rec),
+                                    fontSize = 12.sp
+                                )
+                            }
+                            if (hasCustom && !isRecThis) {
+                                IconButton(onClick = {
+                                    voiceRecorder.deleteCustomRecording(itemPhrase.audioKey)
+                                    customAudioCount = audioManager.listCustomAudioCount()
+                                    studioRefreshTick++
+                                }) {
+                                    LammaIcon(R.drawable.ic_delete, null, tint = CrimsonAccent)
+                                }
+                            }
+                        }
+                    }
                 }
-                OutlinedButton(
-                    onClick = { audioImportLauncher.launch(arrayOf("audio/*")) },
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.fillMaxWidth().height(50.dp)
-                ) {
-                    Text(stringResource(R.string.settings_import_audio))
+
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        onClick = {
+                            val idle = commentaryEngine.pickIdlePhrase(settings.commentaryIntensity)
+                            statusBanner = idle.arabicText
+                            audioManager.playCommentary(idle, settings.volume, true)
+                        },
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.weight(1f).height(48.dp)
+                    ) {
+                        Text(stringResource(R.string.settings_test_idle_voice), maxLines = 1)
+                    }
+                    OutlinedButton(
+                        onClick = { audioImportLauncher.launch(arrayOf("audio/*")) },
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.weight(1f).height(48.dp)
+                    ) {
+                        Text(stringResource(R.string.settings_import_audio), maxLines = 1)
+                    }
                 }
                 Spacer(Modifier.height(14.dp))
             }

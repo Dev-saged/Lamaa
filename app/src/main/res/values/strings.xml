@@ -221,4 +221,16 @@
     <string name="stats_hi_lo_short">Best %1$d  •  Low %2$d</string>
     <string name="home_pick_theme">Deck Theme</string>
     <string name="home_empty_hint">Tap any card below to deal a new session</string>
+    <string name="fast_tab_complex_short">Complex (-500)</string>
+    <string name="fast_tab_trix_short">Trix (+500)</string>
+    <string name="fast_ceiling_pill">Sum: %1$s</string>
+    <string name="fast_ceiling_free">Free</string>
+    <string name="fast_save_balanced">Save Round (%1$d)</string>
+    <string name="voice_studio_title">Palestinian Voice Studio</string>
+    <string name="voice_studio_engine">Active Engine: %1$s</string>
+    <string name="voice_studio_record_hint">Record any phrase with your real voice to replace the built-in clip:</string>
+    <string name="voice_studio_rec">Rec</string>
+    <string name="voice_studio_stop">Stop</string>
+    <string name="voice_studio_custom_badge">Your Voice</string>
+    <string name="voice_studio_mic_denied">Microphone permission is required to record your voice.</string>
 </resources>

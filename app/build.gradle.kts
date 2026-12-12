@@ -18,7 +18,7 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = ciRunNumber
-        versionName = "3.0.0"
+        versionName = "4.0.0"
 
         buildConfigField("String", "GITHUB_REPO", "\"$ciRepo\"")
         buildConfigField("int", "BUILD_NUMBER", "$ciRunNumber")
@@ -30,7 +30,7 @@ android {
     }
 
     androidResources {
-        noCompress += listOf("mp3", "wav", "ogg")
+        noCompress += listOf("mp3", "wav", "ogg", "m4a")
     }
 
     signingConfigs {

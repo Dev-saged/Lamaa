@@ -7,6 +7,7 @@ import android.os.Bundle
 import android.speech.tts.TextToSpeech
 import com.lamma.app.R
 import com.lamma.app.domain.commentary.ArabicNameNormalizer
+import com.lamma.app.domain.commentary.CommentaryCategory
 import com.lamma.app.domain.commentary.CommentaryPhrase
 import java.io.File
 import java.util.Locale
@@ -17,7 +18,10 @@ enum class SoundEffect(val rawResId: Int) {
     KABOOT(R.raw.sfx_kaboot),
     BIG_LOSS(R.raw.sfx_big_loss),
     ERROR(R.raw.sfx_error),
-    UNDO(R.raw.sfx_undo)
+    UNDO(R.raw.sfx_undo),
+    HYPE_BED(R.raw.sfx_hype_bed),
+    ROAST_STING(R.raw.sfx_roast_sting),
+    WAKE_UP(R.raw.sfx_wake_up)
 }
 
 private sealed class AudioSegment {
@@ -31,6 +35,7 @@ class LammaAudioManager(private val context: Context) {
     private var tts: TextToSpeech? = null
     private var ttsReady = false
     private var sfxPlayer: MediaPlayer? = null
+    private var stingerPlayer: MediaPlayer? = null
     private var activeVoicePlayers = mutableListOf<MediaPlayer>()
 
     val audioPacksDir: File by lazy {
@@ -81,6 +86,29 @@ class LammaAudioManager(private val context: Context) {
         }
     }
 
+    private fun playContextStinger(category: CommentaryCategory, volume: Float) {
+        val stinger = when (category) {
+            CommentaryCategory.LEADER_PRAISE,
+            CommentaryCategory.COMEBACK_FLIP,
+            CommentaryCategory.NEAR_WIN -> SoundEffect.HYPE_BED
+            CommentaryCategory.TRAILER_ROAST,
+            CommentaryCategory.BIG_LOSS -> SoundEffect.ROAST_STING
+            CommentaryCategory.IDLE_SLEEPY -> SoundEffect.WAKE_UP
+            CommentaryCategory.KABOOT -> SoundEffect.KABOOT
+            CommentaryCategory.WINNER_ANNOUNCE -> SoundEffect.CELEBRATION
+            CommentaryCategory.RANDOM_BANTER -> SoundEffect.HYPE_BED
+        }
+        val ducked = (volume * 0.36f).coerceIn(0.08f, 0.45f)
+        runCatching {
+            stingerPlayer?.release()
+            stingerPlayer = MediaPlayer.create(context, stinger.rawResId)?.apply {
+                setVolume(ducked, ducked)
+                setOnCompletionListener { mp -> mp.release() }
+                start()
+            }
+        }
+    }
+
     private fun assetExists(assetPath: String): Boolean {
         return runCatching {
             context.assets.openFd(assetPath).close()
@@ -94,25 +122,29 @@ class LammaAudioManager(private val context: Context) {
         activeVoicePlayers.clear()
     }
 
-    /**
-     * Plays authentic Levantine neural audio stitched seamlessly with the player's name
-     * in the exact natural slot (beginning, middle, or end of the sentence).
-     * Example: [lp_2_p1.mp3 "بشوف فاتحة معك اليوم يا"] -> [names/sajed.mp3 "ساجد"] -> [lp_2_p2.mp3 "اللهم صلّي عالنبي!"]
-     */
-    fun playCommentary(phrase: CommentaryPhrase, volume: Float, enabled: Boolean) {
+    fun playCommentary(
+        phrase: CommentaryPhrase,
+        volume: Float,
+        enabled: Boolean,
+        withStinger: Boolean = true
+    ) {
         if (!enabled) return
         stopCurrentVoice()
 
-        // 1) Check custom user imported audio clip first
-        val customFile = listOf("mp3", "wav", "ogg")
+        if (withStinger) {
+            playContextStinger(phrase.category, volume)
+        }
+
+        // 1) Custom recorded or imported real human voice clip (m4a / mp3 / wav / ogg)
+        val customFile = listOf("m4a", "mp3", "wav", "ogg")
             .map { File(audioPacksDir, "${phrase.audioKey}.$it") }
-            .firstOrNull { it.exists() && it.length() > 0 }
+            .firstOrNull { it.exists() && it.length() > 500 }
         if (customFile != null) {
             playSegmentsQueue(listOf(AudioSegment.LocalFileClip(customFile.absolutePath)), volume)
             return
         }
 
-        // 2) Build stitched offline Levantine neural segments
+        // 2) Bundled offline studio-mastered Levantine neural segments
         val p1Asset = "palestinian_voices/${phrase.audioKey}_p1.mp3"
         val p2Asset = "palestinian_voices/${phrase.audioKey}_p2.mp3"
         val legacyAsset = "palestinian_voices/${phrase.audioKey}.mp3"
@@ -147,7 +179,7 @@ class LammaAudioManager(private val context: Context) {
             return
         }
 
-        // 3) Fallback to offline Arabic TTS only if assets are missing
+        // 3) Offline TTS fallback only if assets were not bundled
         if (ttsReady) {
             val params = Bundle().apply { putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, volume) }
             tts?.speak(phrase.arabicText, TextToSpeech.QUEUE_FLUSH, params, phrase.id)
@@ -157,7 +189,6 @@ class LammaAudioManager(private val context: Context) {
     private fun playSegmentsQueue(segments: List<AudioSegment>, volume: Float) {
         if (segments.isEmpty()) return
 
-        // Fast path: if ALL segments are MediaPlayer audio clips (zero TTS), chain them GAPLESSLY with setNextMediaPlayer!
         if (segments.all { it is AudioSegment.AssetClip || it is AudioSegment.LocalFileClip }) {
             val players = mutableListOf<MediaPlayer>()
             for (seg in segments) {
@@ -181,7 +212,6 @@ class LammaAudioManager(private val context: Context) {
             return
         }
 
-        // Mixed path (rare player nickname not in 125+ bundled names): sequential playback
         fun playIndex(idx: Int) {
             if (idx >= segments.size) return
             when (val seg = segments[idx]) {
@@ -262,9 +292,18 @@ class LammaAudioManager(private val context: Context) {
         return phrases + names
     }
 
+    fun bundledEngineName(): String {
+        return runCatching {
+            val raw = context.assets.open("palestinian_voices/voice_pack_meta.json").bufferedReader().use { it.readText() }
+            org.json.JSONObject(raw).optString("engine", "Local TTS")
+        }.getOrDefault("Device TTS (Not Bundled)")
+    }
+
     fun release() {
         sfxPlayer?.release()
         sfxPlayer = null
+        stingerPlayer?.release()
+        stingerPlayer = null
         stopCurrentVoice()
         tts?.shutdown()
         tts = null
