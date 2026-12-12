@@ -4,7 +4,7 @@
 
 <!-- repomap:auto:start (tools/repomap.py — لا تعدّل يدوياً) -->
 ## Code index (auto)
-> 89 ملفاً · 9955 سطراً. للتفاصيل: Grep باسم الرمز ثم Read بنطاق أسطر، لا تقرأ الملفات الكبيرة كاملة.
+> 89 ملفاً · 9949 سطراً. للتفاصيل: Grep باسم الرمز ثم Read بنطاق أسطر، لا تقرأ الملفات الكبيرة كاملة.
 > الأكبر: FastEntrySheets.kt 951 · ScoreboardScreen.kt 803 · SettingsScreen.kt 592 · StatsScreen.kt 503 · LammaRepository.kt 356 · InteractiveComponents.kt 352 · PalestinianCommentaryEngine.kt 330 · generate_palestinian_voices.py 301
 
 ### ./
@@ -15,7 +15,7 @@
 - version.json (5)
 ### .github/workflows/
 - apply-to-all-repos.yml (106)
-- build.yml (141)
+- build.yml (135)
 - new-project.yml (95)
 - repomap.yml (41)
 - unpack-zip.yml (79)
