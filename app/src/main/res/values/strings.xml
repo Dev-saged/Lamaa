@@ -13,11 +13,11 @@
     <string name="game_trix_classic">Trix Classic</string>
     <string name="game_trix_classic_desc">4 kingdoms, 5 contracts per player, individual scoring</string>
     <string name="game_trix_complex">Trix Complex</string>
-    <string name="game_trix_complex_desc">Combined negative contracts (-500) and Trix (+500) with doubling</string>
+    <string name="game_trix_complex_desc">Palestinian Free Complex: all -500 rounds, open doubling, optional +500</string>
     <string name="game_trix_partnership">Trix Partnership</string>
     <string name="game_trix_partnership_desc">2 teams of 2 players across all 5 contracts</string>
     <string name="game_trix_complex_partnership">Trix Complex Partnership</string>
-    <string name="game_trix_complex_partnership_desc">2 teams with combined Complex rounds and doubling rules</string>
+    <string name="game_trix_complex_partnership_desc">2 teams, Palestinian Free Complex (-500) with open doubling</string>
     <string name="game_tarneeb_classic">Tarneeb Classic</string>
     <string name="game_tarneeb_classic_desc">Partnership bidding (7-13) with Kaboot bonus</string>
     <string name="game_tarneeb_syrian_41">Syrian Tarneeb 41</string>
@@ -186,4 +186,22 @@
     <string name="theme_night_felt">Night Table</string>
     <string name="home_theme_bar_label">Card Deck Style</string>
     <string name="settings_bundled_voices">Built-in Palestinian voice clips ready offline: %1$d | Custom: %2$d</string>
+    <string name="fast_palestinian_complex_hint">Palestinian Free Mode: Play -500 every round or pick +500 anytime</string>
+    <string name="fast_target_550">-550</string>
+    <string name="fast_target_600">-600</string>
+    <string name="score_finish_session">Finish Session</string>
+    <string name="score_finish_confirm">Finish this session now and crown the current leader?</string>
+    <string name="settings_idle_banter">Slow-Kingdom Banter (Auto Voice)</string>
+    <string name="settings_test_idle_voice">Test Idle Banter</string>
+    <string name="settings_updates">App Updates (GitHub Releases)</string>
+    <string name="update_check_now">Check for Updates</string>
+    <string name="update_checking">Checking GitHub Releases...</string>
+    <string name="update_up_to_date">You are on the latest version (v%1$s b%2$d).</string>
+    <string name="update_available_title">New Update Available</string>
+    <string name="update_available_msg">Version %1$s is ready to download and install.</string>
+    <string name="update_download_install">Download &amp; Install</string>
+    <string name="update_downloading">Downloading update... %1$d%%</string>
+    <string name="update_later">Later</string>
+    <string name="update_error">Could not check for updates right now (offline).</string>
+    <string name="update_current_build">Version %1$s (Build %2$d) - Offline First</string>
 </resources>

@@ -6,6 +6,9 @@ plugins {
     id("com.google.devtools.ksp")
 }
 
+val ciRunNumber = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 10
+val ciRepo = System.getenv("GITHUB_REPOSITORY") ?: "Dev-saged/Lamaa"
+
 android {
     namespace = "com.lamma.app"
     compileSdk = 35
@@ -14,8 +17,11 @@ android {
         applicationId = "com.lamma.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 3
-        versionName = "1.2.0"
+        versionCode = ciRunNumber
+        versionName = "2.0.0"
+
+        buildConfigField("String", "GITHUB_REPO", "\"$ciRepo\"")
+        buildConfigField("int", "BUILD_NUMBER", "$ciRunNumber")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -110,7 +116,7 @@ dependencies {
     // DataStore Preferences
     implementation("androidx.datastore:datastore-preferences:1.1.1")
 
-    // Serialization for Backup/Restore & Rules
+    // Serialization for Backup/Restore, Rules, and GitHub Releases API
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
 
     // Unit Testing

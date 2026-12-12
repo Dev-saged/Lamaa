@@ -1,14 +1,16 @@
 package com.lamma.app.ui
 
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavType
@@ -22,13 +24,16 @@ import com.lamma.app.R
 import com.lamma.app.data.preferences.UserSettings
 import com.lamma.app.data.repository.FullStatisticsReport
 import com.lamma.app.domain.model.GameType
-import com.lamma.app.ui.components.LammaIcon
+import com.lamma.app.ui.components.DockNavItem
+import com.lamma.app.ui.components.FloatingLuxuryNavBar
+import com.lamma.app.ui.components.UpdateAvailableDialog
 import com.lamma.app.ui.screens.HomeScreen
 import com.lamma.app.ui.screens.ScoreboardScreen
 import com.lamma.app.ui.screens.SessionSetupScreen
 import com.lamma.app.ui.screens.SessionsScreen
 import com.lamma.app.ui.screens.SettingsScreen
 import com.lamma.app.ui.screens.StatsScreen
+import com.lamma.app.update.AppUpdateInfo
 import kotlinx.coroutines.launch
 
 private object Routes {
@@ -56,57 +61,38 @@ fun LammaApp(
     val savedPlayers by container.repository.observePlayers().collectAsState(initial = emptyList())
     val statsReport by container.repository.observeStatistics().collectAsState(initial = FullStatisticsReport())
 
+    // Automatic silent update check against GitHub Releases on launch
+    var availableUpdate by remember { mutableStateOf<AppUpdateInfo?>(null) }
+    var isDownloadingUpdate by remember { mutableStateOf(false) }
+    var downloadProgress by remember { mutableFloatStateOf(0f) }
+
+    LaunchedEffect(Unit) {
+        container.updateManager.checkForUpdate().onSuccess { info ->
+            if (info != null) availableUpdate = info
+        }
+    }
+
     val topLevelRoutes = setOf(Routes.HOME, Routes.SESSIONS, Routes.STATS, Routes.SETTINGS)
+    val dockItems = listOf(
+        DockNavItem(Routes.HOME, stringResource(R.string.nav_games), R.drawable.ic_cards),
+        DockNavItem(Routes.SESSIONS, stringResource(R.string.nav_sessions), R.drawable.ic_history),
+        DockNavItem(Routes.STATS, stringResource(R.string.nav_stats), R.drawable.ic_stats),
+        DockNavItem(Routes.SETTINGS, stringResource(R.string.nav_settings), R.drawable.ic_settings)
+    )
 
     Scaffold(
         bottomBar = {
             if (currentRoute in topLevelRoutes) {
-                NavigationBar {
-                    NavigationBarItem(
-                        selected = currentRoute == Routes.HOME,
-                        onClick = {
-                            navController.navigate(Routes.HOME) {
-                                popUpTo(Routes.HOME) { inclusive = true }
-                                launchSingleTop = true
-                            }
-                        },
-                        icon = { LammaIcon(R.drawable.ic_cards, null) },
-                        label = { Text(stringResource(R.string.nav_games)) }
-                    )
-                    NavigationBarItem(
-                        selected = currentRoute == Routes.SESSIONS,
-                        onClick = {
-                            navController.navigate(Routes.SESSIONS) {
-                                popUpTo(Routes.HOME)
-                                launchSingleTop = true
-                            }
-                        },
-                        icon = { LammaIcon(R.drawable.ic_history, null) },
-                        label = { Text(stringResource(R.string.nav_sessions)) }
-                    )
-                    NavigationBarItem(
-                        selected = currentRoute == Routes.STATS,
-                        onClick = {
-                            navController.navigate(Routes.STATS) {
-                                popUpTo(Routes.HOME)
-                                launchSingleTop = true
-                            }
-                        },
-                        icon = { LammaIcon(R.drawable.ic_stats, null) },
-                        label = { Text(stringResource(R.string.nav_stats)) }
-                    )
-                    NavigationBarItem(
-                        selected = currentRoute == Routes.SETTINGS,
-                        onClick = {
-                            navController.navigate(Routes.SETTINGS) {
-                                popUpTo(Routes.HOME)
-                                launchSingleTop = true
-                            }
-                        },
-                        icon = { LammaIcon(R.drawable.ic_settings, null) },
-                        label = { Text(stringResource(R.string.nav_settings)) }
-                    )
-                }
+                FloatingLuxuryNavBar(
+                    items = dockItems,
+                    currentRoute = currentRoute,
+                    onNavigate = { route ->
+                        navController.navigate(route) {
+                            popUpTo(Routes.HOME) { inclusive = (route == Routes.HOME) }
+                            launchSingleTop = true
+                        }
+                    }
+                )
             }
         }
     ) { padding ->
@@ -144,6 +130,8 @@ fun LammaApp(
                     backupManager = container.backupManager,
                     audioManager = container.audioManager,
                     commentaryEngine = container.commentaryEngine,
+                    updateManager = container.updateManager,
+                    onUpdateFound = { info -> availableUpdate = info },
                     onDeletePlayer = { p -> scope.launch { container.repository.deletePlayer(p) } },
                     onLanguageChanged = onLanguageChanged
                 )
@@ -191,5 +179,28 @@ fun LammaApp(
                 )
             }
         }
+    }
+
+    availableUpdate?.let { info ->
+        UpdateAvailableDialog(
+            updateInfo = info,
+            isDownloading = isDownloadingUpdate,
+            progress = downloadProgress,
+            onDownloadAndInstall = {
+                isDownloadingUpdate = true
+                downloadProgress = 0f
+                scope.launch {
+                    val res = container.updateManager.downloadApk(info.apkDownloadUrl) { p ->
+                        downloadProgress = p
+                    }
+                    isDownloadingUpdate = false
+                    res.onSuccess { file ->
+                        container.updateManager.launchInstaller(file)
+                        availableUpdate = null
+                    }
+                }
+            },
+            onDismiss = { availableUpdate = null }
+        )
     }
 }

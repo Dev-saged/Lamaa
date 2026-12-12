@@ -1,11 +1,8 @@
 package com.lamma.app.ui.screens
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -21,10 +18,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -42,6 +37,8 @@ import com.lamma.app.ui.components.LammaIcon
 import com.lamma.app.ui.components.LuxuryPlayingCard
 import com.lamma.app.ui.components.PlayingCardHeroHeader
 import com.lamma.app.ui.components.PlayingCardSuit
+import com.lamma.app.ui.components.UniformSegmentedControl
+import com.lamma.app.ui.components.bouncyClickable
 import com.lamma.app.ui.components.descRes
 import com.lamma.app.ui.components.titleRes
 import com.lamma.app.ui.theme.LocalLammaColors
@@ -58,7 +55,6 @@ private fun GameType.cardSuit(): PlayingCardSuit = when (this) {
     GameType.TARNEEB_CUSTOM -> PlayingCardSuit("J", R.drawable.ic_diamond, isRed = true)
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun HomeScreen(
     activeSession: SessionEntity?,
@@ -69,10 +65,10 @@ fun HomeScreen(
 ) {
     val ext = LocalLammaColors.current
     val trixModes = listOf(
-        GameType.TRIX_CLASSIC,
         GameType.TRIX_COMPLEX,
-        GameType.TRIX_PARTNERSHIP,
-        GameType.TRIX_COMPLEX_PARTNERSHIP
+        GameType.TRIX_COMPLEX_PARTNERSHIP,
+        GameType.TRIX_CLASSIC,
+        GameType.TRIX_PARTNERSHIP
     )
     val tarneebModes = listOf(
         GameType.TARNEEB_CLASSIC,
@@ -87,7 +83,6 @@ fun HomeScreen(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // Luxury Playing-Card Fanned Hero Header
         item {
             PlayingCardHeroHeader(
                 appName = stringResource(R.string.app_name),
@@ -95,46 +90,28 @@ fun HomeScreen(
             )
         }
 
-        // Instant 3 Light Playing-Card Models Switcher
+        // Uniform Symmetrical 3-Light-Models Switcher
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    text = stringResource(R.string.home_theme_bar_label),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    FilterChip(
-                        selected = currentPreset == ThemePreset.ROYAL_IVORY,
-                        onClick = { onSelectThemePreset(ThemePreset.ROYAL_IVORY) },
-                        label = { Text(stringResource(R.string.theme_royal_ivory)) }
-                    )
-                    FilterChip(
-                        selected = currentPreset == ThemePreset.PEARL_CRIMSON,
-                        onClick = { onSelectThemePreset(ThemePreset.PEARL_CRIMSON) },
-                        label = { Text(stringResource(R.string.theme_pearl_crimson)) }
-                    )
-                    FilterChip(
-                        selected = currentPreset == ThemePreset.WARM_DIWAN,
-                        onClick = { onSelectThemePreset(ThemePreset.WARM_DIWAN) },
-                        label = { Text(stringResource(R.string.theme_warm_diwan)) }
-                    )
-                }
-            }
+            UniformSegmentedControl(
+                options = listOf(
+                    ThemePreset.ROYAL_IVORY to stringResource(R.string.theme_royal_ivory),
+                    ThemePreset.PEARL_CRIMSON to stringResource(R.string.theme_pearl_crimson),
+                    ThemePreset.WARM_DIWAN to stringResource(R.string.theme_warm_diwan)
+                ),
+                selected = currentPreset,
+                onSelect = onSelectThemePreset
+            )
         }
 
         if (activeSession != null) {
             item {
                 val activeType = runCatching { GameType.valueOf(activeSession.gameType) }
-                    .getOrDefault(GameType.TRIX_CLASSIC)
+                    .getOrDefault(GameType.TRIX_COMPLEX)
                 Card(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().bouncyClickable { onResumeSession(activeSession.id) },
                     shape = RoundedCornerShape(18.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
-                    border = BorderStroke(1.4.dp, ext.goldAccent)
+                    border = BorderStroke(1.5.dp, ext.goldAccent)
                 ) {
                     Row(
                         modifier = Modifier.padding(16.dp).fillMaxWidth(),
@@ -159,7 +136,7 @@ fun HomeScreen(
                             )
                         }
                         Spacer(Modifier.width(12.dp))
-                        Button(onClick = { onResumeSession(activeSession.id) }) {
+                        Button(onClick = { onResumeSession(activeSession.id) }, shape = RoundedCornerShape(12.dp)) {
                             LammaIcon(R.drawable.ic_play, null, tint = MaterialTheme.colorScheme.onPrimary)
                         }
                     }
@@ -207,7 +184,7 @@ private fun GameModePlayingCard(mode: GameType, onClick: () -> Unit) {
         borderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.75f),
         borderWidthDp = 1.1f,
         elevationDp = 3f,
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)
+        modifier = Modifier.fillMaxWidth().bouncyClickable(onClick = onClick)
     ) {
         Row(
             modifier = Modifier.padding(16.dp).fillMaxWidth(),

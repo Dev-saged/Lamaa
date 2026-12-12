@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 440" width="1200" height="440">
+  <defs>
+    <filter id="phoneShadow" x="-15%" y="-15%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#181A1F" flood-opacity="0.16"/>
+    </filter>
+  </defs>
+
+  <rect width="1200" height="440" rx="28" fill="#FAF7F0"/>
+  <rect x="14" y="14" width="1172" height="412" rx="20" fill="none" stroke="#E4D5B2" stroke-width="1.6"/>
+
+  <!-- Mockup 1: Luxury Playing Card Scoreboard (Royal Ivory) -->
+  <g transform="translate(55, 36)" filter="url(#phoneShadow)">
+    <rect width="330" height="368" rx="28" fill="#F6F2EA" stroke="#181A1F" stroke-width="3"/>
+    <text x="165" y="38" text-anchor="middle" font-family="Segoe UI, Tahoma, Arial, sans-serif" font-size="16" font-weight="bold" fill="#181A1F">الورق الملكي • لوحة النتائج</text>
+
+    <!-- 2x2 Playing Card Score Tiles -->
+    <rect x="18" y="54" width="140" height="106" rx="14" fill="#FFFFFF" stroke="#C59B27" stroke-width="2"/>
+    <text x="32" y="76" font-family="Segoe UI, Tahoma, Arial, sans-serif" font-size="12" font-weight="bold" fill="#181A1F">A ♠  محمد</text>
+    <text x="32" y="120" font-family="Segoe UI, Tahoma, Arial, sans-serif" font-size="30" font-weight="900" fill="#C59B27">+150</text>
+    <rect x="32" y="130" width="76" height="20" rx="6" fill="#E8F6EE"/>
+    <text x="70" y="144" text-anchor="middle" font-family="Segoe UI, Tahoma, Arial, sans-serif" font-size="10" font-weight="bold" fill="#1B8A5A">المتصدر</text>
+
+    <rect x="172" y="54" width="140" height="106" rx="14" fill="#FFFFFF" stroke="#D8CCB4" stroke-width="1.4"/>
+    <text x="186" y="76" font-family="Segoe UI, Tahoma, Arial, sans-serif" font-size="12" font-weight="bold" fill="#C62828">K ♥  شادي</text>
+    <text x="186" y="120" font-family="Segoe UI, Tahoma, Arial, sans-serif" font-size="30" font-weight="900" fill="#181A1F">-100</text>
+
+    <rect x="18" y="172" width="140" height="106" rx="14" fill="#FFFFFF" stroke="#D8CCB4" stroke-width="1.4"/>
+    <text x="32" y="194" font-family="Segoe UI, Tahoma, Arial, sans-serif" font-size="12" font-weight="bold" fill="#C62828">Q ♦  محمود</text>
+    <text x="32" y="238" font-family="Segoe UI, Tahoma, Arial, sans-serif" font-size="30" font-weight="900" fill="#181A1F">+25</text>
+
+    <rect x="172" y="172" width="140" height="106" rx="14" fill="#FFFFFF" stroke="#C62828" stroke-width="1.6"/>
+    <text x="186" y="194" font-family="Segoe UI, Tahoma, Arial, sans-serif" font-size="12" font-weight="bold" fill="#181A1F">J ♣  ساجد</text>
+    <text x="186" y="238" font-family="Segoe UI, Tahoma, Arial, sans-serif" font-size="30" font-weight="900" fill="#C62828">-375</text>
+
+    <!-- Floating Bottom Dock -->
+    <rect x="20" y="302" width="290" height="46" rx="22" fill="#FFFFFF" stroke="#C59B27" stroke-width="1.4"/>
+    <rect x="108" y="308" width="114" height="34" rx="16" fill="#181A1F"/>
+    <text x="165" y="330" text-anchor="middle" font-family="Segoe UI, Tahoma, Arial, sans-serif" font-size="13" font-weight="bold" fill="#FFFFFF">+ تسجيل جولة</text>
+  </g>
+
+  <!-- Mockup 2: Auto-Balance Smart Numpad (Pearl & Ruby) -->
+  <g transform="translate(435, 36)" filter="url(#phoneShadow)">
+    <rect width="330" height="368" rx="28" fill="#F4F5F7" stroke="#B71C1C" stroke-width="3"/>
+    <text x="165" y="38" text-anchor="middle" font-family="Segoe UI, Tahoma, Arial, sans-serif" font-size="16" font-weight="bold" fill="#B71C1C">اللؤلؤ والياقوت • حساب تلقائي</text>
+
+    <!-- Auto Balance Pill -->
+    <rect x="18" y="54" width="294" height="42" rx="12" fill="#E8F6EE" stroke="#1B8A5A" stroke-width="1.4"/>
+    <text x="165" y="80" text-anchor="middle" font-family="Segoe UI, Tahoma, Arial, sans-serif" font-size="14" font-weight="bold" fill="#1B8A5A">الحسبة موزونة تلقائياً  (-500)</text>
+
+    <!-- Open Doubling Pills -->
+    <g transform="translate(18, 108)">
+      <rect x="0" y="0" width="66" height="32" rx="10" fill="#B71C1C"/>
+      <text x="33" y="21" text-anchor="middle" font-family="Segoe UI, Tahoma, Arial, sans-serif" font-size="12" font-weight="bold" fill="#FFFFFF">-500</text>
+      <rect x="76" y="0" width="66" height="32" rx="10" fill="#FFFFFF" stroke="#D5D9E0"/>
+      <text x="109" y="21" text-anchor="middle" font-family="Segoe UI, Tahoma, Arial, sans-serif" font-size="12" font-weight="bold" fill="#181A1F">-525</text>
+      <rect x="152" y="0" width="66" height="32" rx="10" fill="#FFFFFF" stroke="#D5D9E0"/>
+      <text x="185" y="21" text-anchor="middle" font-family="Segoe UI, Tahoma, Arial, sans-serif" font-size="12" font-weight="bold" fill="#181A1F">-575</text>
+      <rect x="228" y="0" width="66" height="32" rx="10" fill="#FFFFFF" stroke="#D5D9E0"/>
+      <text x="261" y="21" text-anchor="middle" font-family="Segoe UI, Tahoma, Arial, sans-serif" font-size="12" font-weight="bold" fill="#181A1F">حر</text>
+    </g>
+
+    <!-- In-App Numpad Grid -->
+    <g transform="translate(18, 156)" fill="#FFFFFF" stroke="#D5D9E0" stroke-width="1.2">
+      <rect x="0" y="0" width="92" height="42" rx="10"/>
+      <rect x="101" y="0" width="92" height="42" rx="10"/>
+      <rect x="202" y="0" width="92" height="42" rx="10"/>
+      <rect x="0" y="50" width="92" height="42" rx="10"/>
+      <rect x="101" y="50" width="92" height="42" rx="10"/>
+      <rect x="202" y="50" width="92" height="42" rx="10"/>
+      <rect x="0" y="100" width="92" height="42" rx="10"/>
+      <rect x="101" y="100" width="92" height="42" rx="10"/>
+      <rect x="202" y="100" width="92" height="42" rx="10"/>
+    </g>
+    <g transform="translate(18, 156)" font-family="Segoe UI, Tahoma, Arial, sans-serif" font-size="18" font-weight="bold" fill="#111318" text-anchor="middle">
+      <text x="46" y="27">1</text><text x="147" y="27">2</text><text x="248" y="27">3</text>
+      <text x="46" y="77">4</text><text x="147" y="77">5</text><text x="248" y="77">6</text>
+      <text x="46" y="127">7</text><text x="147" y="127">8</text><text x="248" y="127">9</text>
+    </g>
+    <rect x="18" y="310" width="294" height="42" rx="14" fill="#B71C1C"/>
+    <text x="165" y="336" text-anchor="middle" font-family="Segoe UI, Tahoma, Arial, sans-serif" font-size="15" font-weight="bold" fill="#FFFFFF">حفظ الجولة</text>
+  </g>
+
+  <!-- Mockup 3: Palestinian Voices & Idle Banter (Warm Diwan) -->
+  <g transform="translate(815, 36)" filter="url(#phoneShadow)">
+    <rect width="330" height="368" rx="28" fill="#F3EFE6" stroke="#0F5132" stroke-width="3"/>
+    <text x="165" y="38" text-anchor="middle" font-family="Segoe UI, Tahoma, Arial, sans-serif" font-size="16" font-weight="bold" fill="#0F5132">الديوان الدافئ • أصوات فلسطينية</text>
+
+    <!-- Commentary Speech Cards -->
+    <rect x="18" y="60" width="294" height="68" rx="16" fill="#FFFFFF" stroke="#C59B27" stroke-width="1.6"/>
+    <text x="296" y="88" text-anchor="end" font-family="Segoe UI, Tahoma, Arial, sans-serif" font-size="13" font-weight="bold" fill="#0F5132">تعليق المتصدر</text>
+    <text x="296" y="112" text-anchor="end" font-family="Segoe UI, Tahoma, Arial, sans-serif" font-size="14" font-weight="bold" fill="#181A1F">"يا كبير الطاولة، أبدعت والله أبدعت!"</text>
+
+    <rect x="18" y="142" width="294" height="68" rx="16" fill="#FFFFFF" stroke="#C62828" stroke-width="1.6"/>
+    <text x="296" y="170" text-anchor="end" font-family="Segoe UI, Tahoma, Arial, sans-serif" font-size="13" font-weight="bold" fill="#C62828">طقطقة التأخير التلقائية</text>
+    <text x="296" y="194" text-anchor="end" font-family="Segoe UI, Tahoma, Arial, sans-serif" font-size="14" font-weight="bold" fill="#181A1F">"إيش ننام؟ مالكو نعسانين اليوم!"</text>
+
+    <rect x="18" y="224" width="294" height="68" rx="16" fill="#FFFFFF" stroke="#0F5132" stroke-width="1.6"/>
+    <text x="296" y="252" text-anchor="end" font-family="Segoe UI, Tahoma, Arial, sans-serif" font-size="13" font-weight="bold" fill="#C59B27">تحديث تلقائي مباشر</text>
+    <text x="296" y="276" text-anchor="end" font-family="Segoe UI, Tahoma, Arial, sans-serif" font-size="13" fill="#5A554C">60 مقطع صوتي متعدد الأصوات دون إنترنت</text>
+
+    <rect x="18" y="310" width="294" height="42" rx="14" fill="#0F5132"/>
+    <text x="165" y="336" text-anchor="middle" font-family="Segoe UI, Tahoma, Arial, sans-serif" font-size="14" font-weight="bold" fill="#FFFFFF">3 أصوات شامية حماسية • Offline</text>
+  </g>
+</svg>

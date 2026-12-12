@@ -183,7 +183,11 @@ class LammaRepository(private val db: LammaDatabase) {
         val teamB = rounds.sumOf { it.teamBDelta }
 
         val seatTotals = listOf(s0, s1, s2, s3)
-        val contractsPerKingdom = if (gameType.isTrix) TrixEngine.availableContractsForMode(gameType).size else 1
+        val contractsPerKingdom = when {
+            !gameType.isTrix -> 1
+            TrixEngine.isComplexMode(gameType) -> 4
+            else -> 5
+        }
         val nextKingdom = if (gameType.isTrix) {
             (rounds.size / contractsPerKingdom).coerceIn(0, 3)
         } else {
@@ -191,7 +195,7 @@ class LammaRepository(private val db: LammaDatabase) {
         }
 
         val winStatus = if (gameType.isTrix) {
-            TrixEngine.checkWinStatus(gameType, rounds.size, seatTotals, session.playerNames())
+            TrixEngine.checkWinStatus(gameType, rounds.size, seatTotals, session.playerNames(), teamA, teamB)
         } else {
             TarneebEngine.checkWinStatus(gameType, rules, seatTotals, teamA, teamB, session.playerNames())
         }
@@ -209,6 +213,28 @@ class LammaRepository(private val db: LammaDatabase) {
             updatedAt = System.currentTimeMillis()
         )
         db.sessionDao().update(updated)
+        return updated
+    }
+
+    suspend fun finishSessionManually(sessionId: Long): SessionEntity? {
+        val session = db.sessionDao().getById(sessionId) ?: return null
+        val gameType = runCatching { GameType.valueOf(session.gameType) }.getOrDefault(GameType.TRIX_CLASSIC)
+        val rules = runCatching { json.decodeFromString<GameRulesConfig>(session.rulesJson) }
+            .getOrDefault(GameRulesConfig.defaultFor(gameType))
+        val winStatus = if (gameType.isTrix) {
+            TrixEngine.evaluateWinner(gameType, session.seatTotals(), session.teamATotal, session.teamBTotal, session.playerNames())
+        } else {
+            TarneebEngine.checkWinStatus(gameType, rules.copy(targetScore = Int.MIN_VALUE), session.seatTotals(), session.teamATotal, session.teamBTotal, session.playerNames())
+        }
+        val updated = session.copy(
+            isFinished = true,
+            winnerLabel = winStatus.winnerLabel,
+            updatedAt = System.currentTimeMillis()
+        )
+        db.sessionDao().update(updated)
+        db.auditLogDao().insert(
+            AuditLogEntity(sessionId = sessionId, action = "SESSION_FINISHED", detail = "Winner: ${winStatus.winnerLabel}")
+        )
         return updated
     }
 

@@ -13,11 +13,11 @@
     <string name="game_trix_classic">تركس عادية</string>
     <string name="game_trix_classic_desc">4 ممالك، 5 عقود لكل لاعب، حساب فردي دقيق</string>
     <string name="game_trix_complex">تركس كمبلكس</string>
-    <string name="game_trix_complex_desc">عقود سالبة مدمجة (-500) وتركس (+500) مع التدبيل</string>
+    <string name="game_trix_complex_desc">النمط الفلسطيني الحر: كل الجولات -500 مع تتبيل مفتوح (+500 اختياري)</string>
     <string name="game_trix_partnership">تركس شراكة</string>
     <string name="game_trix_partnership_desc">فريقان من لاعبين عبر جميع العقود الخمسة</string>
     <string name="game_trix_complex_partnership">تركس كمبلكس شراكة</string>
-    <string name="game_trix_complex_partnership_desc">فريقان مع جولات الكمبلكس المدمجة وقواعد التدبيل</string>
+    <string name="game_trix_complex_partnership_desc">فريقان بالنمط الفلسطيني الحر (-500) وتتبيـل مفتوح بدون قيود</string>
     <string name="game_tarneeb_classic">طرنيب كلاسيكي</string>
     <string name="game_tarneeb_classic_desc">شراكة ومزايدة من 7 إلى 13 مع مكافأة الكبوت</string>
     <string name="game_tarneeb_syrian_41">طرنيب سوري 41</string>
@@ -186,4 +186,22 @@
     <string name="theme_night_felt">الوضع الليلي</string>
     <string name="home_theme_bar_label">اختر تصميم الشدّة</string>
     <string name="settings_bundled_voices">مقاطع الصوت الفلسطيني المدمجة (بدون إنترنت): %1$d | مخصصة: %2$d</string>
+    <string name="fast_palestinian_complex_hint">النمط الفلسطيني الحر: العب كل الجولات -500 وتتبيـل مفتوح أو اختر +500 بحريتك</string>
+    <string name="fast_target_550">-550</string>
+    <string name="fast_target_600">-600</string>
+    <string name="score_finish_session">إنهاء الجلسة</string>
+    <string name="score_finish_confirm">هل تريد إنهاء الجلسة الآن وإعلان الفائز الحالي؟</string>
+    <string name="settings_idle_banter">طقطقة تلقائية عند تأخر المملكة</string>
+    <string name="settings_test_idle_voice">تجربة طقطقة التأخير</string>
+    <string name="settings_updates">تحديثات التطبيق التلقائية</string>
+    <string name="update_check_now">فحص التحديثات الآن</string>
+    <string name="update_checking">جاري فحص أحدث إصدار على GitHub...</string>
+    <string name="update_up_to_date">أنت على أحدث إصدار حالياً (v%1$s بناء %2$d).</string>
+    <string name="update_available_title">يتوفر تحديث جديد لتطبيق لَمَّة</string>
+    <string name="update_available_msg">الإصدار %1$s جاهز للتحميل والتثبيت المباشر.</string>
+    <string name="update_download_install">تحميل وتثبيت الآن</string>
+    <string name="update_downloading">جاري تحميل التحديث... %1$d%%</string>
+    <string name="update_later">لاحقاً</string>
+    <string name="update_error">تعذر فحص التحديثات حالياً (تحقق من الاتصال).</string>
+    <string name="update_current_build">الإصدار %1$s (بناء %2$d) - يعمل دون إنترنت</string>
 </resources>

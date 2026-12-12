@@ -44,6 +44,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -209,7 +211,7 @@ private fun FastTrixEntryContent(
         availableContracts.forEach { contract ->
             FilterChip(
                 selected = selectedContract == contract,
-                enabled = contract !in usedContractsInKingdom,
+                enabled = TrixEngine.isComplexMode(gameType) || contract !in usedContractsInKingdom,
                 onClick = {
                     selectedContract = contract
                     issues = emptyList()
@@ -346,9 +348,19 @@ private fun FastTrixEntryContent(
                         label = { Text(stringResource(R.string.fast_target_queen_self)) }
                     )
                     FilterChip(
+                        selected = !balanceState.freeMode && balanceState.targetSum == baseTarget - 50,
+                        onClick = { balanceState = SmartScoreBalancer.setTargetSum(balanceState, baseTarget - 50, false) },
+                        label = { Text(stringResource(R.string.fast_target_550)) }
+                    )
+                    FilterChip(
                         selected = !balanceState.freeMode && balanceState.targetSum == baseTarget - 75,
                         onClick = { balanceState = SmartScoreBalancer.setTargetSum(balanceState, baseTarget - 75, false) },
                         label = { Text(stringResource(R.string.fast_target_king_self)) }
+                    )
+                    FilterChip(
+                        selected = !balanceState.freeMode && balanceState.targetSum == baseTarget - 100,
+                        onClick = { balanceState = SmartScoreBalancer.setTargetSum(balanceState, baseTarget - 100, false) },
+                        label = { Text(stringResource(R.string.fast_target_600)) }
                     )
                 }
                 FilterChip(
@@ -883,6 +895,7 @@ private fun CustomInAppNumpad(
     onClear: () -> Unit,
     onNext: () -> Unit
 ) {
+    val haptic = LocalHapticFeedback.current
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         val digitRows = listOf(
             listOf(1, 2, 3),
@@ -893,7 +906,7 @@ private fun CustomInAppNumpad(
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 row.forEach { d ->
                     FilledTonalButton(
-                        onClick = { onDigit(d) },
+                        onClick = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); onDigit(d) },
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.weight(1f).height(48.dp)
                     ) {
@@ -911,7 +924,7 @@ private fun CustomInAppNumpad(
                 Text(stringResource(R.string.fast_clear), fontWeight = FontWeight.Bold)
             }
             FilledTonalButton(
-                onClick = { onDigit(0) },
+                onClick = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); onDigit(0) },
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.weight(1f).height(48.dp)
             ) {
@@ -925,7 +938,7 @@ private fun CustomInAppNumpad(
                 LammaIcon(R.drawable.ic_back, null)
             }
             Button(
-                onClick = onNext,
+                onClick = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); onNext() },
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = GoldPrimary),
                 modifier = Modifier.weight(1.1f).height(48.dp)

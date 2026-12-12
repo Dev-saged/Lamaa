@@ -11,6 +11,10 @@ import com.lamma.app.domain.model.ValidationIssue
 
 object TrixEngine {
 
+    fun isComplexMode(gameType: GameType): Boolean {
+        return gameType == GameType.TRIX_COMPLEX || gameType == GameType.TRIX_COMPLEX_PARTNERSHIP
+    }
+
     fun validate(
         gameType: GameType,
         input: TrixRoundInput,
@@ -19,7 +23,9 @@ object TrixEngine {
     ): List<ValidationIssue> {
         val issues = mutableListOf<ValidationIssue>()
 
-        if (input.contract in usedContractsInKingdom) {
+        // Palestinian Complex Mode: Players are completely FREE to play Complex (-500 + open doubling)
+        // every single round without ever being locked or forced into +500 Trix.
+        if (!isComplexMode(gameType) && input.contract in usedContractsInKingdom) {
             issues += ValidationIssue(
                 code = ValidationErrorCode.CONTRACT_ALREADY_USED,
                 technicalDetail = "Contract ${input.contract} already played in kingdom ${input.kingdomIndex + 1}"
@@ -140,13 +146,11 @@ object TrixEngine {
         fun applyKing() {
             val holder = input.kingHolderSeat
             val doubler = if (rules.allowDoubling) input.kingDoublerSeat else -1
-            val base = rules.kingOfHeartsValue // -75
+            val base = rules.kingOfHeartsValue
             if (doubler in 0..3) {
                 if (doubler == holder) {
-                    // Self-doubled king: holder takes -150, no positive credit
                     deltas[holder] += base * 2
                 } else {
-                    // Doubled by opponent/partner: holder takes -150, doubler gets +75
                     deltas[holder] += base * 2
                     deltas[doubler] += -base
                 }
@@ -162,14 +166,12 @@ object TrixEngine {
         }
 
         fun applyQueens() {
-            val base = rules.queenValue // -25
+            val base = rules.queenValue
             for (seat in 0..3) {
                 val normalCount = input.queensBySeat[seat]
                 deltas[seat] += normalCount * base
                 if (rules.allowDoubling) {
-                    // Extra penalty for each doubled queen eaten (-25 extra)
                     deltas[seat] += input.doubledQueensTakenBySeat.getOrElse(seat) { 0 } * base
-                    // Bonus for each doubled queen successfully passed (+25)
                     deltas[seat] += input.doubledQueensCreditBySeat.getOrElse(seat) { 0 } * (-base)
                 }
             }
@@ -238,24 +240,19 @@ object TrixEngine {
     }
 
     fun requiredRoundsForCompleteGame(gameType: GameType): Int {
-        return availableContractsForMode(gameType).size * 4
+        return if (isComplexMode(gameType)) 16 else 20
     }
 
-    fun checkWinStatus(
+    fun evaluateWinner(
         gameType: GameType,
-        totalRoundsRecorded: Int,
         seatTotals: List<Int>,
+        teamATotal: Int,
+        teamBTotal: Int,
         playerNames: List<String>
     ): GameWinStatus {
-        val required = requiredRoundsForCompleteGame(gameType)
-        if (totalRoundsRecorded < required) {
-            return GameWinStatus(isFinished = false)
-        }
         val isPartnership = gameType == GameType.TRIX_PARTNERSHIP || gameType == GameType.TRIX_COMPLEX_PARTNERSHIP
         return if (isPartnership) {
-            val teamA = seatTotals[0] + seatTotals[2]
-            val teamB = seatTotals[1] + seatTotals[3]
-            if (teamA >= teamB) {
+            if (teamATotal >= teamBTotal) {
                 GameWinStatus(true, "${playerNames[0]} & ${playerNames[2]}", listOf(0, 2))
             } else {
                 GameWinStatus(true, "${playerNames[1]} & ${playerNames[3]}", listOf(1, 3))
@@ -265,5 +262,20 @@ object TrixEngine {
             val winners = seatTotals.mapIndexedNotNull { idx, score -> if (score == maxScore) idx else null }
             GameWinStatus(true, winners.joinToString(" & ") { playerNames[it] }, winners)
         }
+    }
+
+    fun checkWinStatus(
+        gameType: GameType,
+        totalRoundsRecorded: Int,
+        seatTotals: List<Int>,
+        playerNames: List<String>,
+        teamATotal: Int = seatTotals[0] + seatTotals[2],
+        teamBTotal: Int = seatTotals[1] + seatTotals[3]
+    ): GameWinStatus {
+        val required = requiredRoundsForCompleteGame(gameType)
+        if (totalRoundsRecorded < required) {
+            return GameWinStatus(isFinished = false)
+        }
+        return evaluateWinner(gameType, seatTotals, teamATotal, teamBTotal, playerNames)
     }
 }

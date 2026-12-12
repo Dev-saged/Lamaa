@@ -31,6 +31,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
@@ -40,6 +41,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -53,11 +56,14 @@ import com.lamma.app.data.local.entity.RoundEntity
 import com.lamma.app.data.local.entity.SessionEntity
 import com.lamma.app.data.preferences.UserSettings
 import com.lamma.app.data.repository.LammaRepository
+import com.lamma.app.domain.commentary.CommentaryCategory
 import com.lamma.app.domain.commentary.PalestinianCommentaryEngine
+import com.lamma.app.domain.engine.TrixEngine
 import com.lamma.app.domain.model.GameRulesConfig
 import com.lamma.app.domain.model.GameType
 import com.lamma.app.domain.model.RoundCalculationResult
 import com.lamma.app.domain.model.TrixContract
+import com.lamma.app.ui.components.AnimatedScoreText
 import com.lamma.app.ui.components.CardCornerPip
 import com.lamma.app.ui.components.CommentaryBanner
 import com.lamma.app.ui.components.FastRoundEntrySheet
@@ -66,10 +72,12 @@ import com.lamma.app.ui.components.LuxuryPlayingCard
 import com.lamma.app.ui.components.NumberStepperRow
 import com.lamma.app.ui.components.PlayingCardSuit
 import com.lamma.app.ui.components.SEAT_SUITS
+import com.lamma.app.ui.components.bouncyClickable
 import com.lamma.app.ui.components.titleRes
 import com.lamma.app.ui.theme.CrimsonAccent
 import com.lamma.app.ui.theme.LocalLammaColors
 import com.lamma.app.ui.theme.PositiveGreen
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 
@@ -88,10 +96,11 @@ fun ScoreboardScreen(
     if (session == null) return
 
     val ext = LocalLammaColors.current
+    val haptic = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
     val json = remember { Json { ignoreUnknownKeys = true } }
     val gameType = remember(session.gameType) {
-        runCatching { GameType.valueOf(session.gameType) }.getOrDefault(GameType.TRIX_CLASSIC)
+        runCatching { GameType.valueOf(session.gameType) }.getOrDefault(GameType.TRIX_COMPLEX)
     }
     val rules = remember(session.rulesJson) {
         runCatching { json.decodeFromString<GameRulesConfig>(session.rulesJson) }
@@ -100,11 +109,14 @@ fun ScoreboardScreen(
 
     val redoStack = remember { mutableStateListOf<RoundEntity>() }
     var showEntrySheet by remember { mutableStateOf(false) }
+    var showFinishDialog by remember { mutableStateOf(false) }
     var editingRound by remember { mutableStateOf<RoundEntity?>(null) }
     var lastCommentary by remember { mutableStateOf("") }
     var lastSubmitTime by remember { mutableStateOf(0L) }
 
     val names = session.playerNames()
+    val teamAName = "${names[0]} & ${names[2]}"
+    val teamBName = "${names[1]} & ${names[3]}"
     val totals = session.seatTotals()
     val lastRound = rounds.lastOrNull()
     val isTeamView = rules.isPartnership && gameType != GameType.TARNEEB_400
@@ -112,6 +124,21 @@ fun ScoreboardScreen(
     val rankedSeats = remember(totals) { (0..3).sortedByDescending { totals[it] } }
     val leaderSeat = rankedSeats.first()
     val trailerSeat = rankedSeats.last()
+
+    // Automatic Palestinian Idle / Slow-Kingdom Banter Timer
+    // Fires when a round/kingdom drags on without recording a score (95s initial, then every 115s)
+    LaunchedEffect(session.id, rounds.size, session.isFinished, settings.idleBanterEnabled, settings.commentaryEnabled) {
+        if (session.isFinished || !settings.idleBanterEnabled || !settings.commentaryEnabled) return@LaunchedEffect
+        delay(95_000L)
+        while (!session.isFinished) {
+            if (!showEntrySheet && editingRound == null) {
+                val idlePhrase = commentaryEngine.pickIdlePhrase(settings.commentaryIntensity)
+                lastCommentary = idlePhrase.arabicText
+                audioManager.playCommentary(idlePhrase, settings.volume, true)
+            }
+            delay(115_000L)
+        }
+    }
 
     fun triggerAudioAndCommentary(
         updated: SessionEntity,
@@ -122,8 +149,16 @@ fun ScoreboardScreen(
         val newTotals = updated.seatTotals()
         val newLeader = (0..3).maxByOrNull { newTotals[it] } ?: 0
         val newTrailer = (0..3).minByOrNull { newTotals[it] } ?: 0
-        val leadChanged = prevLeader != newLeader
-        val biggestNeg = result.seatDeltas.minOrNull() ?: 0
+        val leadChanged = if (rules.isPartnership) {
+            (session.teamATotal >= session.teamBTotal) != (updated.teamATotal >= updated.teamBTotal)
+        } else {
+            prevLeader != newLeader
+        }
+        val biggestNeg = if (rules.isPartnership) {
+            minOf(result.teamADelta, result.teamBDelta)
+        } else {
+            result.seatDeltas.minOrNull() ?: 0
+        }
         val isNearWin = !gameType.isTrix && !updated.isFinished && (
             maxOf(updated.teamATotal, updated.teamBTotal, newTotals.maxOrNull() ?: 0) >= (rules.targetScore * 0.8).toInt()
         )
@@ -145,10 +180,23 @@ fun ScoreboardScreen(
             isNearWin = isNearWin,
             roundNumber = roundCount
         )
+
+        // Partnership Awareness: ALWAYS mention BOTH partners' names together!
+        val leaderLabel = if (rules.isPartnership) {
+            if (updated.teamATotal >= updated.teamBTotal) teamAName else teamBName
+        } else {
+            names[newLeader]
+        }
+        val trailerLabel = if (rules.isPartnership) {
+            if (updated.teamATotal < updated.teamBTotal) teamAName else teamBName
+        } else {
+            names[newTrailer]
+        }
+
         val targetName = when {
             updated.isFinished -> updated.winnerLabel
-            biggestNeg <= (if (gameType.isTrix) -150 else -8) -> names[newTrailer]
-            else -> names[newLeader]
+            category == CommentaryCategory.BIG_LOSS || category == CommentaryCategory.TRAILER_ROAST -> trailerLabel
+            else -> leaderLabel
         }
         val phrase = commentaryEngine.pickPhrase(category, settings.commentaryIntensity, targetName)
         lastCommentary = phrase.arabicText
@@ -162,7 +210,11 @@ fun ScoreboardScreen(
                     Column {
                         Text(stringResource(gameType.titleRes()), style = MaterialTheme.typography.titleMedium)
                         val subtitle = if (gameType.isTrix) {
-                            val kingOwner = names[(session.startingSeat + session.currentKingdom) % 4]
+                            val kingOwner = if (rules.isPartnership) {
+                                if (session.currentKingdom % 2 == 0) teamAName else teamBName
+                            } else {
+                                names[(session.startingSeat + session.currentKingdom) % 4]
+                            }
                             stringResource(R.string.score_kingdom_label, session.currentKingdom + 1, kingOwner)
                         } else {
                             stringResource(R.string.score_round_label, rounds.size + 1)
@@ -174,6 +226,13 @@ fun ScoreboardScreen(
                     IconButton(onClick = onBack) {
                         LammaIcon(R.drawable.ic_back, null)
                     }
+                },
+                actions = {
+                    if (!session.isFinished && rounds.isNotEmpty()) {
+                        IconButton(onClick = { showFinishDialog = true }) {
+                            LammaIcon(R.drawable.ic_finish, stringResource(R.string.score_finish_session), tint = ext.goldAccent)
+                        }
+                    }
                 }
             )
         },
@@ -181,8 +240,9 @@ fun ScoreboardScreen(
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 tonalElevation = 8.dp,
-                shadowElevation = 10.dp,
-                color = MaterialTheme.colorScheme.surface
+                shadowElevation = 12.dp,
+                color = ext.cardFace,
+                border = BorderStroke(0.8.dp, ext.goldAccent.copy(alpha = 0.3f))
             ) {
                 Row(
                     modifier = Modifier
@@ -195,6 +255,7 @@ fun ScoreboardScreen(
                     FilledTonalIconButton(
                         enabled = rounds.isNotEmpty(),
                         onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             val toRemove = rounds.lastOrNull() ?: return@FilledTonalIconButton
                             scope.launch {
                                 redoStack.add(toRemove)
@@ -209,9 +270,12 @@ fun ScoreboardScreen(
 
                     Button(
                         enabled = !session.isFinished,
-                        onClick = { showEntrySheet = true },
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            showEntrySheet = true
+                        },
                         modifier = Modifier.weight(1f).height(52.dp),
-                        shape = RoundedCornerShape(14.dp)
+                        shape = RoundedCornerShape(16.dp)
                     ) {
                         LammaIcon(R.drawable.ic_add, null, tint = MaterialTheme.colorScheme.onPrimary)
                         Spacer(Modifier.width(8.dp))
@@ -224,6 +288,7 @@ fun ScoreboardScreen(
                     FilledTonalIconButton(
                         enabled = redoStack.isNotEmpty(),
                         onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             val toRestore = redoStack.removeAt(redoStack.lastIndex)
                             scope.launch {
                                 repository.recordRound(
@@ -265,7 +330,7 @@ fun ScoreboardScreen(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(18.dp),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
-                        border = BorderStroke(1.6.dp, ext.goldAccent)
+                        border = BorderStroke(1.8.dp, ext.goldAccent)
                     ) {
                         Column(
                             modifier = Modifier.padding(16.dp).fillMaxWidth(),
@@ -282,7 +347,7 @@ fun ScoreboardScreen(
                                 text = stringResource(R.string.score_winner, session.winnerLabel),
                                 style = MaterialTheme.typography.titleMedium
                             )
-                            Button(onClick = { onStartNewSession(gameType) }) {
+                            Button(onClick = { onStartNewSession(gameType) }, shape = RoundedCornerShape(12.dp)) {
                                 Text(stringResource(R.string.score_new_session))
                             }
                         }
@@ -290,7 +355,7 @@ fun ScoreboardScreen(
                 }
             }
 
-            // PLAYING-CARD SCORE DECK
+            // LUXURY PLAYING-CARD SCORE DECK
             item {
                 if (isTeamView) {
                     Row(
@@ -298,7 +363,7 @@ fun ScoreboardScreen(
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         PlayingCardScoreTile(
-                            name = "${names[0]} & ${names[2]}",
+                            name = teamAName,
                             suit = SEAT_SUITS[0],
                             total = session.teamATotal,
                             lastDelta = lastRound?.teamADelta,
@@ -307,7 +372,7 @@ fun ScoreboardScreen(
                             modifier = Modifier.weight(1f)
                         )
                         PlayingCardScoreTile(
-                            name = "${names[1]} & ${names[3]}",
+                            name = teamBName,
                             suit = SEAT_SUITS[1],
                             total = session.teamBTotal,
                             lastDelta = lastRound?.teamBDelta,
@@ -324,12 +389,12 @@ fun ScoreboardScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Text(
-                                    text = "${names[0]} & ${names[2]}: ${session.teamATotal}",
+                                    text = "$teamAName: ${session.teamATotal}",
                                     style = MaterialTheme.typography.labelLarge,
                                     color = ext.goldAccent
                                 )
                                 Text(
-                                    text = "${names[1]} & ${names[3]}: ${session.teamBTotal}",
+                                    text = "$teamBName: ${session.teamBTotal}",
                                     style = MaterialTheme.typography.labelLarge,
                                     color = ext.goldAccent
                                 )
@@ -400,10 +465,14 @@ fun ScoreboardScreen(
     }
 
     if (showEntrySheet) {
-        val usedContractsInKingdom = remember(rounds, session.currentKingdom) {
-            rounds.filter { it.kingdomIndex == session.currentKingdom }
-                .mapNotNull { runCatching { TrixContract.valueOf(it.contractOrBidLabel) }.getOrNull() }
-                .toSet()
+        val usedContractsInKingdom = remember(rounds, session.currentKingdom, gameType) {
+            if (TrixEngine.isComplexMode(gameType)) {
+                emptySet() // Palestinian Complex Free Mode: never lock contracts!
+            } else {
+                rounds.filter { it.kingdomIndex == session.currentKingdom }
+                    .mapNotNull { runCatching { TrixContract.valueOf(it.contractOrBidLabel) }.getOrNull() }
+                    .toSet()
+            }
         }
         FastRoundEntrySheet(
             gameType = gameType,
@@ -434,6 +503,39 @@ fun ScoreboardScreen(
                     if (updated != null) {
                         triggerAudioAndCommentary(updated, result, leaderSeat, rounds.size + 1)
                     }
+                }
+            }
+        )
+    }
+
+    if (showFinishDialog) {
+        AlertDialog(
+            onDismissRequest = { showFinishDialog = false },
+            title = { Text(stringResource(R.string.score_finish_session)) },
+            text = { Text(stringResource(R.string.score_finish_confirm)) },
+            confirmButton = {
+                Button(onClick = {
+                    showFinishDialog = false
+                    scope.launch {
+                        val updated = repository.finishSessionManually(session.id)
+                        if (updated != null) {
+                            audioManager.playSfx(SoundEffect.CELEBRATION, settings.volume, settings.sfxEnabled)
+                            val phrase = commentaryEngine.pickPhrase(
+                                CommentaryCategory.WINNER_ANNOUNCE,
+                                settings.commentaryIntensity,
+                                updated.winnerLabel
+                            )
+                            lastCommentary = phrase.arabicText
+                            audioManager.playCommentary(phrase, settings.volume, settings.commentaryEnabled)
+                        }
+                    }
+                }) {
+                    Text(stringResource(R.string.score_confirm))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showFinishDialog = false }) {
+                    Text(stringResource(R.string.score_cancel))
                 }
             }
         )
@@ -502,10 +604,8 @@ private fun PlayingCardScoreTile(
                 color = MaterialTheme.colorScheme.onSurface
             )
 
-            Text(
-                text = total.toString(),
-                fontSize = 30.sp,
-                fontWeight = FontWeight.ExtraBold,
+            AnimatedScoreText(
+                score = total,
                 color = if (isLeader) ext.goldAccent else MaterialTheme.colorScheme.onSurface
             )
 
@@ -652,11 +752,11 @@ private fun EditRoundDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (isTeamView) {
-                    NumberStepperRow("${playerNames[0]} & ${playerNames[2]}", teamA, -500, 500, { teamA = it })
-                    NumberStepperRow("${playerNames[1]} & ${playerNames[3]}", teamB, -500, 500, { teamB = it })
+                    NumberStepperRow("${playerNames[0]} & ${playerNames[2]}", teamA, -800, 800, { teamA = it })
+                    NumberStepperRow("${playerNames[1]} & ${playerNames[3]}", teamB, -800, 800, { teamB = it })
                 } else {
                     for (i in 0..3) {
-                        NumberStepperRow(playerNames[i], deltas[i], -500, 500, { deltas[i] = it })
+                        NumberStepperRow(playerNames[i], deltas[i], -800, 800, { deltas[i] = it })
                     }
                 }
             }

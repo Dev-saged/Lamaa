@@ -1,7 +1,8 @@
-# Keep Lamma domain, data, and serialization models intact in Release builds
+# Keep Lamma domain, data, backup, and update serialization models intact in Release builds
 -keep class com.lamma.app.domain.model.** { *; }
 -keep class com.lamma.app.data.local.entity.** { *; }
 -keep class com.lamma.app.data.backup.** { *; }
+-keep class com.lamma.app.update.** { *; }
 
 # Kotlinx Serialization
 -keepattributes *Annotation*, InnerClasses

@@ -1,43 +1,64 @@
-# Lamma (لَمَّة) - Android Scorekeeper for Trix & Tarneeb
+<div align="center">
 
-Lamma is an offline-first native Android application built with **Kotlin**, **Jetpack Compose**, and **Room** for managing real-world **Trix** and **Tarneeb** card game sessions.
+![LAMMA Hero Banner](docs/assets/lamma-hero.svg)
 
-## Key Features
+<br/>
 
-- **Independent Rule Engines**
-  - **Trix:** Classic, Complex, Partnership, Complex Partnership (all 5 contracts, 4 kingdoms, doubling & self-doubling rules, customizable house rules).
-  - **Tarneeb:** Classic, Syrian 41, Egyptian (Double/Redouble), Tarneeb 400 (tiered bid multipliers & partner non-negative win condition), and Custom Ruleset.
-- **Strict Mathematical Validation**
-  - Validates trick sums (= 13), diamond counts (= 13), queen counts (= 4), unique Trix finish orders, bid ranges, and escalating minimum bid totals.
-  - Prevents silent invalid entries while allowing logged manual overrides.
-- **Palestinian Commentary & Offline Audio**
-  - Built-in Palestinian Arabic commentary engine across 8 contextual categories and 3 intensity levels with anti-repetition queuing.
-  - Bundled offline WAV sound effects + offline Arabic voice playback + local MP3/WAV voice pack import.
-- **Offline-First Persistence & Backup**
-  - Room SQLite database with instant auto-save, Undo/Redo stack, full audit log, and JSON export/import for transferring data across devices.
-- **Statistics & Reports**
-  - Player leaderboard with custom Canvas chart, win/loss records, highest/lowest scores, per-game breakdown, head-to-head rivalries, and partnership statistics.
-- **Bilingual & Luxury Visual Identity**
-  - Full Arabic (RTL, default) and English (LTR) support with instant in-app switching.
-  - Original SVG / Android Vector Drawables and Adaptive Launcher Icon (zero emojis).
+[![Latest Release](https://img.shields.io/github/v/release/Dev-saged/Lamaa?style=for-the-badge&color=C59B27&label=Download%20APK&logo=android)](https://github.com/Dev-saged/Lamaa/releases/latest)
+[![Platform](https://img.shields.io/badge/Android-8.0%2B-181A1F?style=for-the-badge&logo=android&logoColor=E2BC56)](https://github.com/Dev-saged/Lamaa/releases/latest)
+[![Offline First](https://img.shields.io/badge/Offline%20First-100%25-C62828?style=for-the-badge)](https://github.com/Dev-saged/Lamaa/releases/latest)
+[![Languages](https://img.shields.io/badge/Arabic%20%7C%20English-RTL%20%26%20LTR-0F5132?style=for-the-badge)](https://github.com/Dev-saged/Lamaa/releases/latest)
 
-## Building Release APK via GitHub Actions
+</div>
 
-1. Upload and extract the contents of `Lamma.zip` into the root of your `Lamma` GitHub repository so that `.github/workflows/release-apk.yml`, `settings.gradle.kts`, and `app/` are at the repository root.
-2. Push to `main` (or trigger **Build & Publish Lamma Release APK** manually from the **Actions** tab).
-3. GitHub Actions automatically runs:
-   - `gradle testReleaseUnitTest` (Trix, Tarneeb, and Commentary unit tests)
-   - `gradle lintRelease`
-   - `gradle assembleRelease`
-4. Download `Lamma-v1.0.0-release.apk` directly from the workflow **Artifacts** or **GitHub Releases**.
+---
 
-### Configuring Your Own Release Signing Key (Recommended for Production)
+<div dir="rtl" align="right">
 
-Never commit `.jks` keystores or passwords to the repository. Add these four encrypted secrets in **Settings -> Secrets and variables -> Actions**:
+# لَمَّة (LAMMA) — السهرة أحلى والحسبة أسرع!
 
-- `KEYSTORE_BASE64`: Base64-encoded `.jks` keystore file
-- `KEYSTORE_PASSWORD`: Keystore password
-- `KEY_ALIAS`: Signing key alias
-- `KEY_PASSWORD`: Signing key password
+**لَمَّة** هو التطبيق العربي الفاخر الأول من نوعه لإدارة وحساب جلسات **التركس** و**الطرنيب** الواقعية بأسلوب يليق بطاولات الشدّة الحقيقية — بلا ورقة وقلم، بلا أخطاء حسابية، وبأجواء فلسطينية حماسية تشعل السهرة!
 
-If these secrets are not yet configured, the workflow generates a temporary signing key in memory so you immediately receive an installable Release APK.
+### لماذا يختار لاعبو الشدّة تطبيق لَمَّة؟
+
+* **النمط الفلسطيني الحر للكمبلكس:** العب كل الجولات `-500` مع تتبيل مفتوح (`-525`، `-550`، `-575`، `-600`، أو حر) دون أي قيود، مع خيار `+500` متى شئت.
+* **توزيع تلقائي ذكي خلال 3 ثوانٍ:** اكتب نتائج 3 لاعبين فقط (مثلاً: `-50`، `-100`، `+25`) ليحسب التطبيق اللاعب الرابع (`-375`) تلقائياً بلوحة أرقام مدمجة سريعة بدون كيبورد الهاتف.
+* **جميع أنظمة التركس والطرنيب:** تركس كمبلكس، تركس عادية، شراكة، طرنيب كلاسيكي، سوري 41، مصري (دبل وريدبل)، طرنيب 400، ونظام قواعد مخصص.
+* **أصوات فلسطينية حماسية متنوعة (بدون إنترنت):** مكتبة مدمجة من **60 تعليقاً** بـ **3 أصوات مختلفة** للمدح، الطقطقة الثقيلة، الكبوت، الانقلاب، بالإضافة إلى **20 عبارة طقطقة تلقائية** عندما تطول المملكة!
+* **3 تصاميم فاتحة فاخرة مستوحاة من كروت الشدّة:** *الورق الملكي*، *اللؤلؤ والياقوت*، و*الديوان الدافئ* (إلى جانب الوضع الليلي) بألوان الكبة والسباتي الحقيقية.
+* **تحديثات فورية وإحصائيات شاملة:** فحص وتحميل التحديثات من داخل التطبيق مباشرة، وترتيب اللاعبين، والمواجهات المباشرة، والنسخ الاحتياطي الكامل.
+
+</div>
+
+---
+
+<div align="center">
+
+![LAMMA Visual Showcase](docs/assets/lamma-screens.svg)
+
+</div>
+
+---
+
+# LAMMA — Luxury Trix & Tarneeb Scorekeeper
+
+**LAMMA** is the ultimate offline-first Android companion for real-world **Trix** and **Tarneeb** nights — crafted with authentic playing-card elegance, instant auto-balancing math, and lively Palestinian table commentary.
+
+### Highlights
+
+* **Palestinian Free Complex Mode:** Play unlimited `-500` rounds with open doubling (`-500`, `-525`, `-550`, `-575`, `-600`, or Free) and optional `+500` Trix whenever you choose.
+* **3-Second Smart Auto-Balance:** Enter 3 players' numbers on the built-in tactile numpad and LAMMA calculates the 4th player automatically in real time — or enter 1 team in Partnership mode to auto-balance the other.
+* **Every Trix & Tarneeb Variant:** Trix Classic, Complex, Partnership, Classic Tarneeb, Syrian 41, Egyptian (Double/Redouble), Tarneeb 400, and Custom Rulesets.
+* **Multi-Voice Offline Palestinian Commentary:** 60 built-in energetic phrases across 3 distinct voices — including 20 automatic slow-kingdom banter lines when the table takes too long!
+* **3 Luxury Light Playing-Card Themes:** Switch instantly between *Royal Ivory*, *Pearl & Ruby*, and *Warm Diwan* (plus *Night Table*) featuring authentic crimson and onyx card suits.
+* **Analytics, Offline Backup & In-App Updates:** Full player leaderboards, partnership & head-to-head stats, JSON backup/restore, and direct in-app update notifications from GitHub Releases.
+
+---
+
+<div align="center">
+
+### Download Latest Release / تحميل أحدث نسخة مباشرة
+
+[**Download LAMMA APK (Latest Release)**](https://github.com/Dev-saged/Lamaa/releases/latest)
+
+</div>

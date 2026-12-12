@@ -7,6 +7,7 @@ import com.lamma.app.data.local.LammaDatabase
 import com.lamma.app.data.preferences.UserPreferencesRepository
 import com.lamma.app.data.repository.LammaRepository
 import com.lamma.app.domain.commentary.PalestinianCommentaryEngine
+import com.lamma.app.update.UpdateManager
 
 class AppContainer(context: Context) {
     val database: LammaDatabase = LammaDatabase.getInstance(context)
@@ -15,4 +16,5 @@ class AppContainer(context: Context) {
     val backupManager: BackupManager = BackupManager(database)
     val audioManager: LammaAudioManager = LammaAudioManager(context)
     val commentaryEngine: PalestinianCommentaryEngine = PalestinianCommentaryEngine()
+    val updateManager: UpdateManager = UpdateManager(context)
 }
