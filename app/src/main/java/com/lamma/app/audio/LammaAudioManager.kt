@@ -6,6 +6,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.speech.tts.TextToSpeech
 import com.lamma.app.R
+import com.lamma.app.domain.commentary.ArabicNameNormalizer
 import com.lamma.app.domain.commentary.CommentaryPhrase
 import java.io.File
 import java.util.Locale
@@ -19,12 +20,18 @@ enum class SoundEffect(val rawResId: Int) {
     UNDO(R.raw.sfx_undo)
 }
 
+private sealed class AudioSegment {
+    data class AssetClip(val assetPath: String) : AudioSegment()
+    data class LocalFileClip(val filePath: String) : AudioSegment()
+    data class TtsSpokenText(val text: String) : AudioSegment()
+}
+
 class LammaAudioManager(private val context: Context) {
 
     private var tts: TextToSpeech? = null
     private var ttsReady = false
     private var sfxPlayer: MediaPlayer? = null
-    private var voicePlayer: MediaPlayer? = null
+    private var activeVoicePlayers = mutableListOf<MediaPlayer>()
 
     val audioPacksDir: File by lazy {
         File(context.filesDir, "audio_packs").apply { mkdirs() }
@@ -34,8 +41,8 @@ class LammaAudioManager(private val context: Context) {
         tts = TextToSpeech(context.applicationContext) { status ->
             if (status == TextToSpeech.SUCCESS) {
                 val preferredLocales = listOf(
-                    Locale("ar", "PS"),
                     Locale("ar", "JO"),
+                    Locale("ar", "PS"),
                     Locale("ar", "LB"),
                     Locale("ar", "SY"),
                     Locale("ar")
@@ -55,8 +62,8 @@ class LammaAudioManager(private val context: Context) {
                         tts?.voice = bestVoice
                     }
                 }
-                tts?.setSpeechRate(1.08f)
-                tts?.setPitch(1.04f)
+                tts?.setSpeechRate(1.06f)
+                tts?.setPitch(1.02f)
                 ttsReady = true
             }
         }
@@ -74,52 +81,160 @@ class LammaAudioManager(private val context: Context) {
         }
     }
 
+    private fun assetExists(assetPath: String): Boolean {
+        return runCatching {
+            context.assets.openFd(assetPath).close()
+            true
+        }.getOrDefault(false)
+    }
+
+    private fun stopCurrentVoice() {
+        tts?.stop()
+        activeVoicePlayers.forEach { runCatching { it.release() } }
+        activeVoicePlayers.clear()
+    }
+
+    /**
+     * Plays authentic Levantine neural audio stitched seamlessly with the player's name
+     * in the exact natural slot (beginning, middle, or end of the sentence).
+     * Example: [lp_2_p1.mp3 "بشوف فاتحة معك اليوم يا"] -> [names/sajed.mp3 "ساجد"] -> [lp_2_p2.mp3 "اللهم صلّي عالنبي!"]
+     */
     fun playCommentary(phrase: CommentaryPhrase, volume: Float, enabled: Boolean) {
         if (!enabled) return
+        stopCurrentVoice()
 
-        // 1) Custom imported user audio clip in local storage
-        val localFile = listOf("mp3", "wav", "ogg")
+        // 1) Check custom user imported audio clip first
+        val customFile = listOf("mp3", "wav", "ogg")
             .map { File(audioPacksDir, "${phrase.audioKey}.$it") }
             .firstOrNull { it.exists() && it.length() > 0 }
-
-        if (localFile != null) {
-            runCatching {
-                voicePlayer?.release()
-                voicePlayer = MediaPlayer().apply {
-                    setDataSource(localFile.absolutePath)
-                    setVolume(volume, volume)
-                    prepare()
-                    setOnCompletionListener { mp -> mp.release() }
-                    start()
-                }
-            }
+        if (customFile != null) {
+            playSegmentsQueue(listOf(AudioSegment.LocalFileClip(customFile.absolutePath)), volume)
             return
         }
 
-        // 2) Bundled offline Palestinian/Levantine MP3 voice pack inside assets/palestinian_voices/
-        val assetPlayed = runCatching {
-            val afd = context.assets.openFd("palestinian_voices/${phrase.audioKey}.mp3")
-            voicePlayer?.release()
-            voicePlayer = MediaPlayer().apply {
-                setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
-                afd.close()
-                setVolume(volume, volume)
-                prepare()
-                setOnCompletionListener { mp -> mp.release() }
-                start()
+        // 2) Build stitched offline Levantine neural segments
+        val p1Asset = "palestinian_voices/${phrase.audioKey}_p1.mp3"
+        val p2Asset = "palestinian_voices/${phrase.audioKey}_p2.mp3"
+        val legacyAsset = "palestinian_voices/${phrase.audioKey}.mp3"
+
+        val segments = mutableListOf<AudioSegment>()
+        if (assetExists(p1Asset)) {
+            segments += AudioSegment.AssetClip(p1Asset)
+            if (phrase.hasNameSlot && phrase.targetNames.isNotEmpty()) {
+                phrase.targetNames.forEachIndexed { idx, rawName ->
+                    if (idx > 0) {
+                        val waAsset = "palestinian_voices/names/connector_wa.mp3"
+                        if (assetExists(waAsset)) segments += AudioSegment.AssetClip(waAsset)
+                    }
+                    val bundledKey = ArabicNameNormalizer.resolveBundledNameKey(rawName)
+                    val nameAsset = bundledKey?.let { "palestinian_voices/names/$it.mp3" }
+                    if (nameAsset != null && assetExists(nameAsset)) {
+                        segments += AudioSegment.AssetClip(nameAsset)
+                    } else {
+                        segments += AudioSegment.TtsSpokenText(rawName)
+                    }
+                }
             }
-            true
-        }.getOrDefault(false)
+            if (phrase.hasPart2 && assetExists(p2Asset)) {
+                segments += AudioSegment.AssetClip(p2Asset)
+            }
+        } else if (assetExists(legacyAsset)) {
+            segments += AudioSegment.AssetClip(legacyAsset)
+        }
 
-        if (assetPlayed) return
+        if (segments.isNotEmpty()) {
+            playSegmentsQueue(segments, volume)
+            return
+        }
 
-        // 3) Offline device Arabic TTS fallback
+        // 3) Fallback to offline Arabic TTS only if assets are missing
         if (ttsReady) {
-            val params = Bundle().apply {
-                putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, volume)
-            }
+            val params = Bundle().apply { putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, volume) }
             tts?.speak(phrase.arabicText, TextToSpeech.QUEUE_FLUSH, params, phrase.id)
         }
+    }
+
+    private fun playSegmentsQueue(segments: List<AudioSegment>, volume: Float) {
+        if (segments.isEmpty()) return
+
+        // Fast path: if ALL segments are MediaPlayer audio clips (zero TTS), chain them GAPLESSLY with setNextMediaPlayer!
+        if (segments.all { it is AudioSegment.AssetClip || it is AudioSegment.LocalFileClip }) {
+            val players = mutableListOf<MediaPlayer>()
+            for (seg in segments) {
+                val mp = createPreparedPlayer(seg, volume) ?: continue
+                players += mp
+            }
+            if (players.isEmpty()) return
+            activeVoicePlayers.addAll(players)
+            for (i in 0 until players.size - 1) {
+                players[i].setNextMediaPlayer(players[i + 1])
+                players[i].setOnCompletionListener { finished ->
+                    runCatching { finished.release() }
+                    activeVoicePlayers.remove(finished)
+                }
+            }
+            players.last().setOnCompletionListener { finished ->
+                runCatching { finished.release() }
+                activeVoicePlayers.remove(finished)
+            }
+            runCatching { players.first().start() }
+            return
+        }
+
+        // Mixed path (rare player nickname not in 125+ bundled names): sequential playback
+        fun playIndex(idx: Int) {
+            if (idx >= segments.size) return
+            when (val seg = segments[idx]) {
+                is AudioSegment.AssetClip, is AudioSegment.LocalFileClip -> {
+                    val mp = createPreparedPlayer(seg, volume)
+                    if (mp == null) {
+                        playIndex(idx + 1)
+                        return
+                    }
+                    activeVoicePlayers.add(mp)
+                    mp.setOnCompletionListener { finished ->
+                        runCatching { finished.release() }
+                        activeVoicePlayers.remove(finished)
+                        playIndex(idx + 1)
+                    }
+                    runCatching { mp.start() }.onFailure { playIndex(idx + 1) }
+                }
+                is AudioSegment.TtsSpokenText -> {
+                    if (ttsReady) {
+                        val uttId = "name_${System.nanoTime()}"
+                        tts?.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
+                            override fun onStart(utteranceId: String?) {}
+                            override fun onDone(utteranceId: String?) { playIndex(idx + 1) }
+                            @Deprecated("Deprecated in Java")
+                            override fun onError(utteranceId: String?) { playIndex(idx + 1) }
+                        })
+                        val params = Bundle().apply { putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, volume) }
+                        tts?.speak(seg.text, TextToSpeech.QUEUE_FLUSH, params, uttId)
+                    } else {
+                        playIndex(idx + 1)
+                    }
+                }
+            }
+        }
+        playIndex(0)
+    }
+
+    private fun createPreparedPlayer(segment: AudioSegment, volume: Float): MediaPlayer? {
+        return runCatching {
+            MediaPlayer().apply {
+                when (segment) {
+                    is AudioSegment.AssetClip -> {
+                        val afd = context.assets.openFd(segment.assetPath)
+                        setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
+                        afd.close()
+                    }
+                    is AudioSegment.LocalFileClip -> setDataSource(segment.filePath)
+                    is AudioSegment.TtsSpokenText -> error("Not a MediaPlayer segment")
+                }
+                setVolume(volume, volume)
+                prepare()
+            }
+        }.getOrNull()
     }
 
     fun importLocalAudioClip(uri: Uri, targetFilename: String): Boolean {
@@ -138,17 +253,19 @@ class LammaAudioManager(private val context: Context) {
     }
 
     fun bundledVoicePackCount(): Int {
-        return runCatching {
+        val phrases = runCatching {
             context.assets.list("palestinian_voices")?.count { it.endsWith(".mp3") } ?: 0
         }.getOrDefault(0)
+        val names = runCatching {
+            context.assets.list("palestinian_voices/names")?.count { it.endsWith(".mp3") } ?: 0
+        }.getOrDefault(0)
+        return phrases + names
     }
 
     fun release() {
         sfxPlayer?.release()
         sfxPlayer = null
-        voicePlayer?.release()
-        voicePlayer = null
-        tts?.stop()
+        stopCurrentVoice()
         tts?.shutdown()
         tts = null
     }

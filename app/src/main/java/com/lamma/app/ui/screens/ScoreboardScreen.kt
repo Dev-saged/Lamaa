@@ -181,26 +181,30 @@ fun ScoreboardScreen(
             roundNumber = roundCount
         )
 
-        // Partnership Awareness: ALWAYS mention BOTH partners' names together!
-        val leaderLabel = if (rules.isPartnership) {
-            if (updated.teamATotal >= updated.teamBTotal) teamAName else teamBName
+        // Partnership & Name-Aware Voice Injection (middle/end of phrase)
+        val leaderNames = if (rules.isPartnership) {
+            if (updated.teamATotal >= updated.teamBTotal) listOf(names[0], names[2]) else listOf(names[1], names[3])
         } else {
-            names[newLeader]
+            listOf(names[newLeader])
         }
-        val trailerLabel = if (rules.isPartnership) {
-            if (updated.teamATotal < updated.teamBTotal) teamAName else teamBName
+        val trailerNames = if (rules.isPartnership) {
+            if (updated.teamATotal < updated.teamBTotal) listOf(names[0], names[2]) else listOf(names[1], names[3])
         } else {
-            names[newTrailer]
+            listOf(names[newTrailer])
         }
 
-        val targetName = when {
-            updated.isFinished -> updated.winnerLabel
-            category == CommentaryCategory.BIG_LOSS || category == CommentaryCategory.TRAILER_ROAST -> trailerLabel
-            else -> leaderLabel
+        val targetNamesList = when {
+            updated.isFinished -> updated.winnerLabel.split("&", " و ").map { it.trim() }.filter { it.isNotEmpty() }
+            category == CommentaryCategory.BIG_LOSS || category == CommentaryCategory.TRAILER_ROAST -> trailerNames
+            else -> leaderNames
         }
-        val phrase = commentaryEngine.pickPhrase(category, settings.commentaryIntensity, targetName)
-        lastCommentary = phrase.arabicText
-        audioManager.playCommentary(phrase, settings.volume, settings.commentaryEnabled)
+        val phrase = commentaryEngine.pickPhrase(category, settings.commentaryIntensity, targetNamesList)
+        // Dramatic 1.2s delay after round-saved SFX so commentary hits cleanly as phone rests on table
+        scope.launch {
+            delay(1200L)
+            lastCommentary = phrase.arabicText
+            audioManager.playCommentary(phrase, settings.volume, settings.commentaryEnabled)
+        }
     }
 
     Scaffold(

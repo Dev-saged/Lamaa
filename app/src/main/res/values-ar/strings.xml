@@ -204,4 +204,21 @@
     <string name="update_later">لاحقاً</string>
     <string name="update_error">تعذر فحص التحديثات حالياً (تحقق من الاتصال).</string>
     <string name="update_current_build">الإصدار %1$s (بناء %2$d) - يعمل دون إنترنت</string>
+    <string name="settings_group_appearance">المظهر واللغة</string>
+    <string name="settings_group_voice">المعلّق الفلسطيني والأصوات</string>
+    <string name="settings_group_data">البيانات والتحديثات</string>
+    <string name="settings_deck_style">تصميم أوراق الشدّة</string>
+    <string name="settings_voice_pack_row">مكتبة الأصوات المحلية</string>
+    <string name="settings_players_count">%1$d لاعب محفوظ</string>
+    <string name="settings_test_voice_sample">جرّب الصوت (ساجد)</string>
+    <string name="stats_tab_leaders">المتصدرون</string>
+    <string name="stats_tab_games">الألعاب</string>
+    <string name="stats_tab_rivalries">المواجهات</string>
+    <string name="stats_win_rate">نسبة الفوز %1$d%%</string>
+    <string name="stats_podium_title">منصّة الأبطال</string>
+    <string name="stats_games_breakdown">توزيع الجلسات حسب اللعبة</string>
+    <string name="stats_total_badge">%1$d جلسة</string>
+    <string name="stats_hi_lo_short">أعلى %1$d  •  أقل %2$d</string>
+    <string name="home_pick_theme">تصميم الشدّة</string>
+    <string name="home_empty_hint">اختر نوع اللعبة للبدء فوراً</string>
 </resources>

@@ -204,4 +204,21 @@
     <string name="update_later">Later</string>
     <string name="update_error">Could not check for updates right now (offline).</string>
     <string name="update_current_build">Version %1$s (Build %2$d) - Offline First</string>
+    <string name="settings_group_appearance">Appearance &amp; Language</string>
+    <string name="settings_group_voice">Palestinian Commentator</string>
+    <string name="settings_group_data">Data &amp; System</string>
+    <string name="settings_deck_style">Card Deck Theme</string>
+    <string name="settings_voice_pack_row">Offline Voice Library</string>
+    <string name="settings_players_count">%1$d saved players</string>
+    <string name="settings_test_voice_sample">Hear Voice (Sajed)</string>
+    <string name="stats_tab_leaders">Leaders</string>
+    <string name="stats_tab_games">Games</string>
+    <string name="stats_tab_rivalries">Rivalries</string>
+    <string name="stats_win_rate">%1$d%% Win Rate</string>
+    <string name="stats_podium_title">Champions Podium</string>
+    <string name="stats_games_breakdown">Sessions by Game</string>
+    <string name="stats_total_badge">%1$d Total</string>
+    <string name="stats_hi_lo_short">Best %1$d  •  Low %2$d</string>
+    <string name="home_pick_theme">Deck Theme</string>
+    <string name="home_empty_hint">Tap any card below to deal a new session</string>
 </resources>

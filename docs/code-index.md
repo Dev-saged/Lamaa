@@ -4,8 +4,8 @@
 
 <!-- repomap:auto:start (tools/repomap.py — لا تعدّل يدوياً) -->
 ## Code index (auto)
-> 85 ملفاً · 8881 سطراً. للتفاصيل: Grep باسم الرمز ثم Read بنطاق أسطر، لا تقرأ الملفات الكبيرة كاملة.
-> الأكبر: FastEntrySheets.kt 951 · ScoreboardScreen.kt 799 · SettingsScreen.kt 428 · LammaRepository.kt 356 · InteractiveComponents.kt 352 · SessionSetupScreen.kt 300 · TarneebEngine.kt 294 · PlayingCardVisuals.kt 285
+> 89 ملفاً · 9955 سطراً. للتفاصيل: Grep باسم الرمز ثم Read بنطاق أسطر، لا تقرأ الملفات الكبيرة كاملة.
+> الأكبر: FastEntrySheets.kt 951 · ScoreboardScreen.kt 803 · SettingsScreen.kt 592 · StatsScreen.kt 503 · LammaRepository.kt 356 · InteractiveComponents.kt 352 · PalestinianCommentaryEngine.kt 330 · generate_palestinian_voices.py 301
 
 ### ./
 - CLAUDE.md (44)
@@ -28,7 +28,7 @@
 - LammaApplication.kt (14): LammaApplication
 - MainActivity.kt (68): MainActivity
 ### app/src/main/java/com/lamma/app/audio/
-- LammaAudioManager.kt (156): SoundEffect, LammaAudioManager
+- LammaAudioManager.kt (273): SoundEffect, LammaAudioManager
 ### app/src/main/java/com/lamma/app/data/backup/
 - BackupManager.kt (56): LammaBackupPayload, BackupManager
 ### app/src/main/java/com/lamma/app/data/local/
@@ -42,7 +42,7 @@
 ### app/src/main/java/com/lamma/app/data/repository/
 - LammaRepository.kt (356): PlayerStatsSummary, HeadToHeadSummary, PartnershipStatsSummary, GameStatsSummary, FullStatisticsReport, LammaRepository
 ### app/src/main/java/com/lamma/app/domain/commentary/
-- PalestinianCommentaryEngine.kt (154): CommentaryCategory, CommentaryIntensity, CommentaryPhrase, PalestinianCommentaryEngine
+- PalestinianCommentaryEngine.kt (330): CommentaryCategory, CommentaryIntensity, CommentaryPhrase, ArabicNameNormalizer, PalestinianCommentaryEngine
 ### app/src/main/java/com/lamma/app/domain/engine/
 - SmartScoreBalancer.kt (117): SlotState, BalanceSlot, SmartBalanceState, SmartScoreBalancer
 - TarneebEngine.kt (294): TarneebEngine
@@ -57,12 +57,12 @@
 - InteractiveComponents.kt (352): Modifier.bouncyClickable, DockNavItem, FloatingLuxuryNavBar, UniformSegmentedControl, AnimatedScoreText, ThemeSwatchCard, UpdateAvailableDialog
 - PlayingCardVisuals.kt (285): PlayingCardSuit, suitTintColor, LuxuryPlayingCard, CardCornerPip, PlayingCardHeroHeader
 ### app/src/main/java/com/lamma/app/ui/screens/
-- HomeScreen.kt (211): HomeScreen
-- ScoreboardScreen.kt (799): ScoreboardScreen
+- HomeScreen.kt (293): HomeScreen
+- ScoreboardScreen.kt (803): ScoreboardScreen
 - SessionSetupScreen.kt (300): SessionSetupScreen
 - SessionsScreen.kt (138): SessionsScreen
-- SettingsScreen.kt (428): SettingsScreen
-- StatsScreen.kt (241): StatsScreen
+- SettingsScreen.kt (592): SettingsScreen
+- StatsScreen.kt (503): StatsScreen
 ### app/src/main/java/com/lamma/app/ui/theme/
 - Theme.kt (198): LammaExtendedColors, LammaTheme
 ### app/src/main/java/com/lamma/app/update/
@@ -73,6 +73,7 @@
 - ic_backup.xml (11)
 - ic_cards.xml (11)
 - ic_check.xml (11)
+- ic_chevron.xml (11)
 - ic_club.xml (11)
 - ic_crown.xml (11)
 - ic_delete.xml (11)
@@ -80,10 +81,13 @@
 - ic_double.xml (11)
 - ic_edit.xml (11)
 - ic_finish.xml (11)
+- ic_globe.xml (11)
 - ic_heart.xml (11)
 - ic_history.xml (11)
 - ic_launcher_background.xml (18)
 - ic_launcher_foreground.xml (33)
+- ic_mic.xml (11)
+- ic_palette.xml (11)
 - ic_play.xml (11)
 - ic_players.xml (11)
 - ic_redo.xml (11)
@@ -102,15 +106,15 @@
 - ic_launcher.xml (6)
 - ic_launcher_round.xml (6)
 ### app/src/main/res/values/
-- strings.xml (208)
+- strings.xml (225)
 - themes.xml (9)
 ### app/src/main/res/values-ar/
-- strings.xml (208)
+- strings.xml (225)
 ### app/src/main/res/xml/
 - file_paths.xml (5)
 - locales_config.xml (6)
 ### app/src/test/java/com/lamma/app/domain/
-- PalestinianCommentaryTest.kt (37): PalestinianCommentaryTest
+- PalestinianCommentaryTest.kt (50): PalestinianCommentaryTest
 - PalestinianFeaturesTest.kt (58): PalestinianFeaturesTest
 - SmartScoreBalancerTest.kt (82): SmartScoreBalancerTest
 - TarneebEngineTest.kt (157): TarneebEngineTest
@@ -118,7 +122,7 @@
 ### docs/
 - repo-map.md (17)
 ### scripts/
-- generate_palestinian_voices.py (123): synth_one, main
+- generate_palestinian_voices.py (301): ensure_piper_model, synth_piper_to_mp3, main
 ### tools/
 - repomap.py (146): files, symbols, build, main
 <!-- repomap:auto:end -->
