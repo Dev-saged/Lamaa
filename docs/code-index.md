@@ -4,18 +4,18 @@
 
 <!-- repomap:auto:start (tools/repomap.py — لا تعدّل يدوياً) -->
 ## Code index (auto)
-> 91 ملفاً · 10856 سطراً. للتفاصيل: Grep باسم الرمز ثم Read بنطاق أسطر، لا تقرأ الملفات الكبيرة كاملة.
+> 91 ملفاً · 10871 سطراً. للتفاصيل: Grep باسم الرمز ثم Read بنطاق أسطر، لا تقرأ الملفات الكبيرة كاملة.
 > الأكبر: FastEntrySheets.kt 1276 · ScoreboardScreen.kt 803 · SettingsScreen.kt 726 · StatsScreen.kt 503 · generate_palestinian_voices.py 473 · LammaRepository.kt 356 · InteractiveComponents.kt 352 · PalestinianCommentaryEngine.kt 330
 
 ### ./
-- CLAUDE.md (48)
+- CLAUDE.md (59)
 - README.md (65)
 - build.gradle.kts (8)
 - settings.gradle.kts (17)
 - version.json (5)
 ### .github/workflows/
 - apply-to-all-repos.yml (106)
-- build.yml (150)
+- build.yml (151)
 - new-project.yml (95)
 - repomap.yml (41)
 - unpack-zip.yml (79)
@@ -126,5 +126,5 @@
 - generate_palestinian_voices.py (473): master_audio, synth_openai, synth_elevenlabs, synth_edge, ensure_piper_model, synth_piper_clean, main
 ### tools/
 - repomap.py (151): files, symbols, build, main
-- ui_audit.py (107): kt_files, audit, top, render, main
+- ui_audit.py (110): kt_files, audit, top, render, main
 <!-- repomap:auto:end -->
