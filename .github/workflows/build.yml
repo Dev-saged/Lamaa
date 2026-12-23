@@ -125,7 +125,8 @@ jobs:
           if-no-files-found: error
 
       - name: Publish Direct GitHub Release (Latest)
-        if: steps.check.outputs.ready == 'true'
+        # الفروع تبني وتختبر فقط؛ التحديث يصل للمستخدمين من main وحده
+        if: steps.check.outputs.ready == 'true' && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
