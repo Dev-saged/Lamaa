@@ -96,12 +96,18 @@ def generate(args):
     tts = ChatterboxMultilingualTTS.from_local(args.model, "cpu")
     out, report = pathlib.Path(args.out), []
     for kind, key, text in list(items())[index::count]:
+        if args.only and key not in args.only.split(","):
+            continue
         target, best = norm(text), None
         for attempt, (exaggeration, cfg, temperature) in enumerate(SETTINGS):
             tts.prepare_conditionals(str(REFERENCE), exaggeration=exaggeration)
             torch.manual_seed(1000 + attempt)
-            wav = tts.generate(text, DIALECT, exaggeration=exaggeration, cfg_weight=cfg,
-                               temperature=temperature).squeeze().numpy()
+            try:
+                wav = tts.generate(text, DIALECT, exaggeration=exaggeration, cfg_weight=cfg,
+                                   temperature=temperature).squeeze().numpy()
+            except (IndexError, RuntimeError) as error:  # بعض البذور تعطي رموزاً خارج القاموس
+                print(f"{key} attempt {attempt + 1}: {error}", file=sys.stderr)
+                continue
             segments, _ = asr.transcribe(librosa.resample(wav, orig_sr=tts.sr, target_sr=16000), language="ar",
                                          beam_size=5, word_timestamps=True, condition_on_previous_text=False)
             score, end, heard = best_prefix([w for s in segments for w in s.words], target)
@@ -113,6 +119,8 @@ def generate(args):
                 best = (score, wav, heard, attempt + 1)
             if score >= GOOD:
                 break
+        if best is None:
+            sys.exit(f"no usable take for {kind}/{key}")
         seconds = master(best[1].astype(np.float32), tts.sr, out / kind / f"{key}.mp3")
         row = {"kind": kind, "key": key, "text": text, "heard": best[2], "score": round(best[0], 3),
                "tries": best[3], "seconds": round(seconds, 2)}
@@ -142,6 +150,7 @@ if __name__ == "__main__":
     sub = parser.add_subparsers(required=True)
     g = sub.add_parser("generate")
     g.add_argument("--shard", default="0/1")
+    g.add_argument("--only", default="", help="مفاتيح محددة مفصولة بفاصلة لإعادة توليدها")
     g.add_argument("--model", required=True)
     g.add_argument("--out", required=True)
     g.set_defaults(run=generate)
