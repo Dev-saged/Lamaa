@@ -618,8 +618,8 @@
    "key": "kb_6",
    "category": "KABOOT",
    "intensity": "BALANCED",
-   "text": "ولا لمّة! ولا لمّة وحدة تركتلهم!",
-   "since": 2
+   "text": "ما تركت لهم ولا لمّة وحدة، كبوت على الأصول!",
+   "since": 3
   },
   {
    "key": "kb_7",
@@ -695,8 +695,8 @@
    "key": "lp_8",
    "category": "LEADER_PRAISE",
    "intensity": "MILD",
-   "text": "الكرسي هاد إلك، ما حدا يقرّب عليه!",
-   "since": 2
+   "text": "الكرسي هاد إلك لحالك، ما حدا يقرّب عليه!",
+   "since": 3
   },
   {
    "key": "lp_9",
@@ -704,6 +704,300 @@
    "intensity": "MILD",
    "text": "شو هالهدوء وشو هاللعب! معلّم!",
    "since": 2
+  },
+  {
+   "key": "fk_1",
+   "category": "FIRST_KINGDOM",
+   "intensity": "MILD",
+   "text": "البداية من عندك، المملكة الأولى مملكتك!",
+   "since": 3
+  },
+  {
+   "key": "fk_2",
+   "category": "FIRST_KINGDOM",
+   "intensity": "MILD",
+   "text": "إنت اللي بتفتح السهرة، والمملكة الأولى إلك!",
+   "since": 3
+  },
+  {
+   "key": "nk_1",
+   "category": "NEXT_KINGDOM",
+   "intensity": "MILD",
+   "text": "خلصت المملكة! والمملكة التالية مملكتك!",
+   "since": 3
+  },
+  {
+   "key": "nk_2",
+   "category": "NEXT_KINGDOM",
+   "intensity": "MILD",
+   "text": "المملكة التالية إلك، ورجينا شطارتك!",
+   "since": 3
+  },
+  {
+   "key": "nk_3",
+   "category": "NEXT_KINGDOM",
+   "intensity": "MILD",
+   "text": "انقلب الدور، والمملكة التالية عندك!",
+   "since": 3
+  },
+  {
+   "key": "nk_4",
+   "category": "NEXT_KINGDOM",
+   "intensity": "MILD",
+   "text": "سكّرنا المملكة، والمملكة التالية من عندك!",
+   "since": 3
+  },
+  {
+   "key": "nk_5",
+   "category": "NEXT_KINGDOM",
+   "intensity": "BALANCED",
+   "text": "إجا دورك! المملكة التالية بإيدك، لا تفضحنا!",
+   "since": 3
+  },
+  {
+   "key": "hot_nk_1",
+   "category": "NEXT_KINGDOM",
+   "intensity": "NO_LIMITS",
+   "text": "المملكة التالية مملكتك، يا بتفرجينا شطارتك يا بتنفضح!",
+   "since": 3
+  },
+  {
+   "key": "hot_lk_1",
+   "category": "LAST_KINGDOM",
+   "intensity": "NO_LIMITS",
+   "text": "آخر مملكة، وآخر فرصة قبل ما تنفضحوا رسمي!",
+   "since": 3
+  },
+  {
+   "key": "hot_gs_1",
+   "category": "GAME_START",
+   "intensity": "NO_LIMITS",
+   "text": "الليلة ما في رحمة، واللي قلبه ضعيف يقوم من هسّا!",
+   "since": 3
+  },
+  {
+   "key": "hot_gs_2",
+   "category": "GAME_START",
+   "intensity": "NO_LIMITS",
+   "text": "ولّعوا السهرة! اليوم في ناس بدها تروّح مكسورة العين!",
+   "since": 3
+  },
+  {
+   "key": "hot_lp_1",
+   "category": "LEADER_PRAISE",
+   "intensity": "NO_LIMITS",
+   "text": "ولّعت الطاولة تحتهم، وإنت قاعد مبسوط!",
+   "since": 3
+  },
+  {
+   "key": "hot_lp_2",
+   "category": "LEADER_PRAISE",
+   "intensity": "NO_LIMITS",
+   "text": "إنت بتلعب، وهم بيتعذّبوا قدامك!",
+   "since": 3
+  },
+  {
+   "key": "hot_lp_3",
+   "category": "LEADER_PRAISE",
+   "intensity": "NO_LIMITS",
+   "text": "دعست عليهم دعسة، والأثر باين على وجوههم!",
+   "since": 3
+  },
+  {
+   "key": "hot_st_1",
+   "category": "STREAK",
+   "intensity": "NO_LIMITS",
+   "text": "ماسح فيهم الأرض من أول السهرة، مسحة وتلميع!",
+   "since": 3
+  },
+  {
+   "key": "hot_st_2",
+   "category": "STREAK",
+   "intensity": "NO_LIMITS",
+   "text": "كل ما رفعوا راسهم، رجّعتهم على مقاعدهم!",
+   "since": 3
+  },
+  {
+   "key": "hot_tr_1",
+   "category": "TRAILER_ROAST",
+   "intensity": "NO_LIMITS",
+   "text": "يا زلمة لعبك بيوجع العين، اقلب وجهك عن الطاولة!",
+   "since": 3
+  },
+  {
+   "key": "hot_tr_2",
+   "category": "TRAILER_ROAST",
+   "intensity": "NO_LIMITS",
+   "text": "إنت مش خسران، إنت فضيحة ماشية على رجلين!",
+   "since": 3
+  },
+  {
+   "key": "hot_tr_3",
+   "category": "TRAILER_ROAST",
+   "intensity": "NO_LIMITS",
+   "text": "لو الغباء بينحسب نقاط، كان كسبت من أول جولة!",
+   "since": 3
+  },
+  {
+   "key": "hot_tr_4",
+   "category": "TRAILER_ROAST",
+   "intensity": "NO_LIMITS",
+   "text": "ضبّ ورقك وانضبّ معه، وخلّي الزلام تلعب!",
+   "since": 3
+  },
+  {
+   "key": "hot_tr_5",
+   "category": "TRAILER_ROAST",
+   "intensity": "NO_LIMITS",
+   "text": "والله الكرسي اللي قاعد عليه بيلعب أحسن منك!",
+   "since": 3
+  },
+  {
+   "key": "hot_tr_6",
+   "category": "TRAILER_ROAST",
+   "intensity": "NO_LIMITS",
+   "text": "شو هالمسخرة؟ حتى الورق مستحي يضل بإيدك!",
+   "since": 3
+  },
+  {
+   "key": "hot_bl_1",
+   "category": "BIG_LOSS",
+   "intensity": "NO_LIMITS",
+   "text": "أكلتها كاملة، ومسحت الصحن وراها!",
+   "since": 3
+  },
+  {
+   "key": "hot_bl_2",
+   "category": "BIG_LOSS",
+   "intensity": "NO_LIMITS",
+   "text": "هاي مش خسارة، هاي بهدلة قدام العالم كله!",
+   "since": 3
+  },
+  {
+   "key": "hot_bl_3",
+   "category": "BIG_LOSS",
+   "intensity": "NO_LIMITS",
+   "text": "نشّفوا ريقك وضحكوا عليك، وإنت لسا بتعدّ ورقك!",
+   "since": 3
+  },
+  {
+   "key": "hot_bf_1",
+   "category": "BID_FAIL",
+   "intensity": "NO_LIMITS",
+   "text": "نافخ حالك على الفاضي، وفشّيت من أول لفّة!",
+   "since": 3
+  },
+  {
+   "key": "hot_bf_2",
+   "category": "BID_FAIL",
+   "intensity": "NO_LIMITS",
+   "text": "لسانك أطول من لعبك، انضبّ وزاود على قدّك!",
+   "since": 3
+  },
+  {
+   "key": "hot_kb_1",
+   "category": "KABOOT",
+   "intensity": "NO_LIMITS",
+   "text": "كبوت على المكشوف! خلّيتهم يدوّروا على وجوههم!",
+   "since": 3
+  },
+  {
+   "key": "hot_kb_2",
+   "category": "KABOOT",
+   "intensity": "NO_LIMITS",
+   "text": "شلّحتهم الورق ورقة ورقة، وطلعوا بإيدين فاضية!",
+   "since": 3
+  },
+  {
+   "key": "hot_cf_1",
+   "category": "COMEBACK_FLIP",
+   "intensity": "NO_LIMITS",
+   "text": "كانوا يتمسخروا عليك، هسّا مين اللي بينضحك عليه؟",
+   "since": 3
+  },
+  {
+   "key": "hot_cf_2",
+   "category": "COMEBACK_FLIP",
+   "intensity": "NO_LIMITS",
+   "text": "رجعت وسكّرت ثمّهم واحد واحد!",
+   "since": 3
+  },
+  {
+   "key": "hot_nw_1",
+   "category": "NEAR_WIN",
+   "intensity": "NO_LIMITS",
+   "text": "جهّزوا المناديل، ريحة الخسارة طالعة من هون!",
+   "since": 3
+  },
+  {
+   "key": "hot_wn_1",
+   "category": "WINNER_ANNOUNCE",
+   "intensity": "NO_LIMITS",
+   "text": "خلصت! الكبير كبير، والباقي يروّح ينام مقهور!",
+   "since": 3
+  },
+  {
+   "key": "hot_wn_2",
+   "category": "WINNER_ANNOUNCE",
+   "intensity": "NO_LIMITS",
+   "text": "مسحت فيهم الطاولة والكراسي، وخلّيتهم عبرة للحارة!",
+   "since": 3
+  },
+  {
+   "key": "hot_rb_1",
+   "category": "RANDOM_BANTER",
+   "intensity": "NO_LIMITS",
+   "text": "شو هاللعب البارد؟ فش فيكم واحد دمه حامي؟",
+   "since": 3
+  },
+  {
+   "key": "hot_rb_2",
+   "category": "RANDOM_BANTER",
+   "intensity": "NO_LIMITS",
+   "text": "اللي بيزعل بسرعة يروّح من هسّا، الليلة ما في مجاملات!",
+   "since": 3
+  },
+  {
+   "key": "hot_rb_3",
+   "category": "RANDOM_BANTER",
+   "intensity": "NO_LIMITS",
+   "text": "شايفين وجهه؟ صار أحمر من القهر وبيقول عادي!",
+   "since": 3
+  },
+  {
+   "key": "hot_id_1",
+   "category": "IDLE_SLEEPY",
+   "intensity": "NO_LIMITS",
+   "text": "العب يا زلمة! حتى السلحفاة ملّت منك وروّحت!",
+   "since": 3
+  },
+  {
+   "key": "hot_id_2",
+   "category": "IDLE_SLEEPY",
+   "intensity": "NO_LIMITS",
+   "text": "ارمي الورقة وخلّصنا، إنت مش عم تختار عروس!",
+   "since": 3
+  },
+  {
+   "key": "hot_cr_1",
+   "category": "CLOSE_RACE",
+   "intensity": "NO_LIMITS",
+   "text": "واحد فيكم بده ينفضح هسّا، مين راح يرتجف أول؟",
+   "since": 3
+  },
+  {
+   "key": "hot_tx_1",
+   "category": "TRIX_FIRST",
+   "intensity": "NO_LIMITS",
+   "text": "خلّصت وقاعد تتفرّج عليهم، وهم غرقانين بورقهم!",
+   "since": 3
+  },
+  {
+   "key": "hot_bw_1",
+   "category": "BIG_BID",
+   "intensity": "NO_LIMITS",
+   "text": "طلبت الكبيرة وأخذتها، وهم بلعوا لسانهم!",
+   "since": 3
   }
  ],
  "names": [

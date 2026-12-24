@@ -12,7 +12,7 @@ on:
 
 env:
   # رقم الحزمة الجاري بناؤها، وتُبنى فوق السابقة
-  PACK: 2
+  PACK: 3
 
 permissions:
   contents: read
@@ -48,7 +48,7 @@ jobs:
             curl -fsSL --retry 5 -o "$f" "https://huggingface.co/oddadmix/lahgtna-chatterbox-v1/resolve/main/$f"
           done
       - name: Generate
-        run: python scripts/voice_pack.py generate --since $PACK --seed 5000 --shard ${{ matrix.shard }}/12 --model model --out clips 2> >(grep -v Sampling >&2)
+        run: python scripts/voice_pack.py generate --since $PACK --seed 9000 --shard ${{ matrix.shard }}/12 --model model --out clips 2> >(grep -v Sampling >&2)
       - uses: actions/upload-artifact@v4
         with:
           name: clips-${{ matrix.shard }}
