@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -24,6 +25,23 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.lamma.app.ui.theme.SuitOnyx
+import com.lamma.app.ui.theme.SuitCrimson
+import com.lamma.app.ui.theme.GoldPrimary
+import com.lamma.app.ui.theme.GoldLight
+import com.lamma.app.ui.theme.CardPaperIvory
+import com.lamma.app.ui.components.suitTintColor
+import com.lamma.app.ui.components.felt
+import com.lamma.app.ui.components.SEAT_SUITS
+import com.lamma.app.ui.components.Emblem
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.draw.shadow
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -42,7 +60,6 @@ import com.lamma.app.data.local.entity.SessionEntity
 import com.lamma.app.data.preferences.ThemePreset
 import com.lamma.app.data.repository.rules
 import com.lamma.app.domain.model.GameType
-import com.lamma.app.ui.components.CardCornerPip
 import com.lamma.app.ui.components.LammaIcon
 import com.lamma.app.ui.components.PlayingCardSuit
 import com.lamma.app.ui.components.ThemePickerSheet
@@ -69,7 +86,7 @@ private val TARNEEB_MODES = listOf(
     GameType.TARNEEB_CUSTOM
 )
 
-private fun GameType.cardSuit(): PlayingCardSuit = when (this) {
+internal fun GameType.cardSuit(): PlayingCardSuit = when (this) {
     GameType.TRIX_CLASSIC -> PlayingCardSuit("K", R.drawable.ic_heart, isRed = true)
     GameType.TRIX_COMPLEX -> PlayingCardSuit("Q", R.drawable.ic_diamond, isRed = true)
     GameType.TRIX_PARTNERSHIP -> PlayingCardSuit("A", R.drawable.ic_spade, isRed = false)
@@ -111,6 +128,7 @@ fun HomeScreen(
                     )
                     Text(
                         text = stringResource(R.string.app_subtitle),
+                        modifier = Modifier.offset(y = (-6).dp),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -130,13 +148,15 @@ fun HomeScreen(
             item(key = "voice") { VoicePackStatus(voicePackState, onRetryVoicePack) }
         }
 
-        if (activeSession != null) {
-            item(key = "active") {
+        item(key = "active") {
+            if (activeSession != null) {
                 ActiveSessionCard(
                     session = activeSession,
                     onResume = { onResumeSession(activeSession.id) },
                     modifier = Modifier.staggeredEntrance(0)
                 )
+            } else {
+                EmptyTableHero(Modifier.staggeredEntrance(0))
             }
         }
 
@@ -199,48 +219,93 @@ private fun ActiveSessionCard(session: SessionEntity, onResume: () -> Unit, modi
     val best = entries.maxOf { it.second }
     val anyScore = entries.any { it.second != 0 }
 
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        color = LocalLammaColors.current.cardFace,
-        shadowElevation = 3.dp
+    val ext = LocalLammaColors.current
+    Column(
+        modifier = modifier.fillMaxWidth().felt(ext, RoundedCornerShape(28.dp)).padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            LammaIcon(R.drawable.ic_cards, null, tint = GoldLight, modifier = Modifier.size(24.dp))
             Text(
-                text = stringResource(R.string.home_active_title, stringResource(type.titleRes())),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface
+                text = stringResource(type.titleRes()),
+                style = MaterialTheme.typography.titleLarge,
+                color = ext.onFelt,
+                modifier = Modifier.weight(1f)
             )
-            entries.chunked(if (LocalDensity.current.fontScale > 1.25f) 2 else 4).forEach { row ->
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    row.forEach { (name, total) ->
-                        Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(
-                                text = number(total),
-                                style = MaterialTheme.typography.headlineSmall,
-                                maxLines = 1,
-                                color = if (anyScore && total == best) LocalLammaColors.current.goldAccent
-                                else MaterialTheme.colorScheme.onSurface
-                            )
-                            Text(
-                                text = name,
-                                style = MaterialTheme.typography.bodyMedium,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+            Text(
+                text = stringResource(R.string.sessions_active),
+                style = MaterialTheme.typography.labelMedium,
+                color = GoldLight
+            )
+        }
+        entries.chunked(if (LocalDensity.current.fontScale > 1.25f) 2 else 4).forEach { row ->
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                row.forEach { (name, total) ->
+                    val leads = anyScore && total == best
+                    Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Box(modifier = Modifier.height(20.dp)) {
+                            if (leads) LammaIcon(R.drawable.ic_crown, null, tint = GoldLight, modifier = Modifier.size(18.dp))
                         }
+                        Text(
+                            text = number(total),
+                            style = MaterialTheme.typography.headlineSmall,
+                            maxLines = 1,
+                            color = if (leads) GoldLight else ext.onFelt
+                        )
+                        Text(
+                            text = name,
+                            style = MaterialTheme.typography.bodyMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            color = ext.onFelt
+                        )
                     }
                 }
             }
-            Button(
-                onClick = onResume,
-                shape = RoundedCornerShape(16.dp),
-                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
-            ) {
-                LammaIcon(R.drawable.ic_play, null, tint = MaterialTheme.colorScheme.onPrimary)
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.home_resume_active), style = MaterialTheme.typography.titleMedium)
+        }
+        Button(
+            onClick = onResume,
+            shape = RoundedCornerShape(18.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = GoldLight, contentColor = SuitOnyx),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
+        ) {
+            LammaIcon(R.drawable.ic_play, null, tint = SuitOnyx)
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.home_resume_active), style = MaterialTheme.typography.titleMedium)
+        }
+    }
+}
+
+/** قبل أول جلسة: يد من أربع أوراق على الجوخ. */
+@Composable
+private fun EmptyTableHero(modifier: Modifier = Modifier) {
+    val ext = LocalLammaColors.current
+    Row(
+        modifier = modifier.fillMaxWidth().felt(ext, RoundedCornerShape(28.dp)).padding(horizontal = 20.dp, vertical = 22.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(stringResource(R.string.home_hero_title), style = MaterialTheme.typography.headlineSmall, color = ext.onFelt)
+            Text(stringResource(R.string.home_hero_body), style = MaterialTheme.typography.bodyMedium, color = ext.onFelt)
+        }
+        Box(modifier = Modifier.size(width = 148.dp, height = 100.dp), contentAlignment = Alignment.BottomCenter) {
+            SEAT_SUITS.forEachIndexed { index, suit ->
+                Column(
+                    modifier = Modifier
+                        .graphicsLayer {
+                            transformOrigin = TransformOrigin(0.5f, 1.25f)
+                            rotationZ = -36f + index * 24f
+                        }
+                        .size(width = 46.dp, height = 70.dp)
+                        .shadow(4.dp, RoundedCornerShape(9.dp))
+                        .background(CardPaperIvory, RoundedCornerShape(9.dp))
+                        .border(1.dp, GoldPrimary.copy(alpha = 0.5f), RoundedCornerShape(9.dp))
+                        .padding(5.dp)
+                ) {
+                    val ink = if (suit.isRed) SuitCrimson else SuitOnyx
+                    Text(suit.rankSymbol, style = MaterialTheme.typography.labelMedium, color = ink)
+                    LammaIcon(suit.iconRes, null, tint = ink, modifier = Modifier.align(Alignment.CenterHorizontally).size(26.dp))
+                }
             }
         }
     }
@@ -251,16 +316,17 @@ private fun GameModeCard(mode: GameType, onClick: () -> Unit, modifier: Modifier
     val suit = mode.cardSuit()
     Surface(
         modifier = modifier.bouncyClickable(onClick = onClick),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(24.dp),
         color = LocalLammaColors.current.cardFace,
-        shadowElevation = 1.dp
+        border = BorderStroke(1.dp, LocalLammaColors.current.cardInnerBorder),
+        shadowElevation = 3.dp
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            CardCornerPip(suit = suit)
-            Spacer(Modifier.height(4.dp))
+            Emblem(suit.iconRes, suitTintColor(suit.isRed), size = 48.dp)
+            Spacer(Modifier.height(6.dp))
             Text(
                 text = stringResource(mode.titleRes()),
                 style = MaterialTheme.typography.titleMedium,

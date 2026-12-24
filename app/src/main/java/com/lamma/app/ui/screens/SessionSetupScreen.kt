@@ -33,6 +33,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import com.lamma.app.ui.components.Emblem
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -308,7 +310,12 @@ private fun rulesSummary(gameType: GameType, rules: GameRulesConfig): String {
 @Composable
 private fun RulesCard(summary: String, expanded: Boolean, onToggle: () -> Unit, content: @Composable () -> Unit) {
     val ext = LocalLammaColors.current
-    Surface(shape = RoundedCornerShape(20.dp), color = ext.cardFace, shadowElevation = 1.dp) {
+    Surface(
+        shape = RoundedCornerShape(24.dp),
+        color = ext.cardFace,
+        border = BorderStroke(1.dp, ext.cardInnerBorder),
+        shadowElevation = 3.dp
+    ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Row(
                 modifier = Modifier
@@ -318,6 +325,8 @@ private fun RulesCard(summary: String, expanded: Boolean, onToggle: () -> Unit, 
                     .padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                Emblem(R.drawable.ic_settings, ext.goldAccent)
+                Spacer(Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(stringResource(R.string.setup_rules), style = MaterialTheme.typography.titleMedium)
                     Text(

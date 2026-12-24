@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -17,6 +16,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.background
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
@@ -49,23 +52,22 @@ fun SeatTable(
         AbsoluteAlignment.CenterLeft
     )
     Box(modifier = modifier.fillMaxWidth().heightIn(min = 252.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.6f))) {
-        Surface(
+        Box(
             modifier = Modifier
                 .matchParentSize()
-                .padding(horizontal = 44.dp, vertical = 30.dp),
-            shape = RoundedCornerShape(64.dp),
-            color = ext.felt,
-            border = BorderStroke(5.dp, ext.feltEdge)
+                .padding(horizontal = 40.dp, vertical = 28.dp)
+                .background(Brush.verticalGradient(listOf(ext.feltEdge, lerp(ext.feltEdge, Color.Black, 0.35f))), RoundedCornerShape(72.dp))
+                .padding(8.dp)
+                .felt(ext, RoundedCornerShape(64.dp), elevation = 0.dp),
+            contentAlignment = Alignment.Center
         ) {
-            Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxHeight()) {
-                Text(
-                    text = stringResource(if (isPartnership) R.string.setup_table_partners else R.string.setup_table_solo),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = ext.onFelt,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.width(104.dp)
-                )
-            }
+            Text(
+                text = stringResource(if (isPartnership) R.string.setup_table_partners else R.string.setup_table_solo),
+                style = MaterialTheme.typography.bodyMedium,
+                color = ext.onFelt,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.width(100.dp)
+            )
         }
         names.forEachIndexed { seat, name ->
             Seat(
@@ -115,7 +117,7 @@ private fun Seat(
                     SEAT_SUITS[seat].iconRes,
                     null,
                     tint = suitTintColor(SEAT_SUITS[seat].isRed),
-                    modifier = Modifier.size(14.dp)
+                    modifier = Modifier.size(16.dp)
                 )
                 if (starts) {
                     Text(

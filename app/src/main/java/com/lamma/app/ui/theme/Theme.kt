@@ -250,7 +250,7 @@ fun lammaPalette(themePreset: ThemePreset): Pair<ColorScheme, LammaExtendedColor
             goldAccent = GoldLight,
             positive = Color(0xFF6FDCA4),
             negative = Color(0xFFFF9A94),
-            felt = Color(0xFF1F7A5C),
+            felt = Color(0xFF155A45),
             feltEdge = Color(0xFFB08A3E),
             onFelt = Color(0xFFF3EAD6),
             isDark = true

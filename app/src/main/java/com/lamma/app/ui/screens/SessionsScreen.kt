@@ -23,6 +23,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import com.lamma.app.ui.components.suitTintColor
+import com.lamma.app.ui.components.Emblem
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -109,7 +114,7 @@ private fun EmptySessions(onStart: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        LammaIcon(R.drawable.ic_cards, null, tint = LocalLammaColors.current.goldAccent, modifier = Modifier.size(48.dp))
+        Emblem(R.drawable.ic_history, LocalLammaColors.current.goldAccent, size = 80.dp)
         Text(
             text = stringResource(R.string.sessions_empty),
             style = MaterialTheme.typography.bodyLarge,
@@ -135,14 +140,18 @@ private fun SessionRow(session: SessionEntity, onOpen: () -> Unit, onDelete: () 
     }
     Surface(
         modifier = modifier.fillMaxWidth().bouncyClickable(onClick = onOpen),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(24.dp),
         color = ext.cardFace,
-        shadowElevation = 1.dp
+        border = BorderStroke(1.dp, ext.cardInnerBorder),
+        shadowElevation = 3.dp
     ) {
         Row(
             modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 12.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            val suit = gameType.cardSuit()
+            Emblem(suit.iconRes, suitTintColor(suit.isRed), size = 48.dp)
+            Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 if (session.isFinished && session.winnerLabel.isNotBlank()) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {

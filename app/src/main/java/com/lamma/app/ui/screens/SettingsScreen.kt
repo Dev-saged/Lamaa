@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -36,10 +35,11 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.lamma.app.ui.components.Emblem
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -210,7 +210,7 @@ fun SettingsScreen(
                         }
                         SettingsDivider()
                         SettingsToggleRow(
-                            iconRes = R.drawable.ic_spark,
+                            iconRes = R.drawable.ic_clock,
                             iconTint = ext.goldAccent,
                             title = stringResource(R.string.settings_idle_banter),
                             checked = settings.idleBanterEnabled,
@@ -257,7 +257,7 @@ fun SettingsScreen(
             SettingsGroup(title = stringResource(R.string.settings_group_appearance)) {
                 Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        IconBadge(R.drawable.ic_globe, ext.goldAccent)
+                        Emblem(R.drawable.ic_globe, ext.goldAccent)
                         Text(stringResource(R.string.settings_language), style = MaterialTheme.typography.bodyLarge)
                     }
                     UniformSegmentedControl(
@@ -422,9 +422,10 @@ private fun SettingsGroup(title: String, content: @Composable () -> Unit) {
         )
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
+            shape = RoundedCornerShape(24.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+            elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
+            border = BorderStroke(1.dp, LocalLammaColors.current.cardInnerBorder)
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
                 content()
@@ -443,24 +444,6 @@ private fun SettingsDivider() {
 }
 
 @Composable
-private fun IconBadge(@DrawableRes iconRes: Int, tint: Color) {
-    Surface(
-        shape = CircleShape,
-        color = tint.copy(alpha = 0.13f),
-        modifier = Modifier.size(36.dp)
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(
-                painter = painterResource(id = iconRes),
-                contentDescription = null,
-                tint = tint,
-                modifier = Modifier.size(18.dp)
-            )
-        }
-    }
-}
-
-@Composable
 private fun SettingsToggleRow(
     @DrawableRes iconRes: Int,
     iconTint: Color,
@@ -473,7 +456,7 @@ private fun SettingsToggleRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        IconBadge(iconRes, iconTint)
+        Emblem(iconRes, iconTint)
         Text(
             text = title,
             style = MaterialTheme.typography.bodyLarge,
@@ -499,7 +482,7 @@ private fun SettingsActionRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        IconBadge(iconRes, iconTint)
+        Emblem(iconRes, iconTint)
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(text = title, style = MaterialTheme.typography.bodyLarge)
             Text(text = subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)

@@ -176,7 +176,6 @@
     <string name="voice_studio_stop">Stop</string>
     <string name="voice_studio_custom_badge">Your Voice</string>
     <string name="voice_studio_mic_denied">Microphone permission is required to record your voice.</string>
-    <string name="home_active_title">%1$s, in progress</string>
     <string name="home_new_session">New session</string>
     <string name="setup_table_partners">Facing players are partners</string>
     <string name="setup_table_solo">Everyone plays solo</string>
@@ -220,4 +219,6 @@
     <string name="update_download_failed">The update did not finish downloading. Check your connection and try again.</string>
     <string name="time_now">Just now</string>
     <string name="voice_pack_download">Download</string>
+    <string name="home_hero_title">Who is at the table?</string>
+    <string name="home_hero_body">Pick a game, we keep the score.</string>
 </resources>

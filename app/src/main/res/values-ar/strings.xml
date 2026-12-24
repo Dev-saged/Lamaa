@@ -176,7 +176,6 @@
     <string name="voice_studio_stop">إيقاف</string>
     <string name="voice_studio_custom_badge">بصوتك</string>
     <string name="voice_studio_mic_denied">يلزم السماح بصلاحية الميكروفون لتسجيل صوتك.</string>
-    <string name="home_active_title">%1$s، الجلسة الجارية</string>
     <string name="home_new_session">جلسة جديدة</string>
     <string name="setup_table_partners">كل لاعبَين متقابلَين فريق</string>
     <string name="setup_table_solo">كل لاعب لحاله</string>
@@ -220,4 +219,6 @@
     <string name="update_download_failed">لم يكتمل تحميل التحديث. تحقق من الاتصال وحاول مرة أخرى.</string>
     <string name="time_now">الآن</string>
     <string name="voice_pack_download">نزّل الصوت</string>
+    <string name="home_hero_title">مين على الطاولة؟</string>
+    <string name="home_hero_body">اختر اللعبة، والحسبة علينا.</string>
 </resources>

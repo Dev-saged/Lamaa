@@ -36,6 +36,11 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import com.lamma.app.ui.components.felt
+import androidx.compose.ui.draw.shadow
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -570,13 +575,13 @@ fun ScoreboardScreen(
 @Composable
 private fun WinnerCard(winner: String) {
     val ext = LocalLammaColors.current
-    Surface(shape = RoundedCornerShape(24.dp), color = ext.felt) {
+    Box(modifier = Modifier.fillMaxWidth().felt(ext, RoundedCornerShape(28.dp), elevation = 8.dp)) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(20.dp),
+            modifier = Modifier.fillMaxWidth().padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            LammaIcon(R.drawable.ic_trophy, null, modifier = Modifier.size(40.dp), tint = GoldLight)
+            LammaIcon(R.drawable.ic_trophy, null, modifier = Modifier.size(56.dp), tint = GoldLight)
             Text(stringResource(R.string.score_winner_caption), style = MaterialTheme.typography.bodyLarge, color = ext.onFelt)
             Text(winner, style = MaterialTheme.typography.headlineMedium, color = ext.onFelt, textAlign = TextAlign.Center)
         }
@@ -593,18 +598,21 @@ private fun ScoreTile(
     modifier: Modifier = Modifier
 ) {
     val ext = LocalLammaColors.current
-    val container by animateColorAsState(if (isLeader) ext.felt else ext.cardFace, label = "tile")
     val content by animateColorAsState(
         if (isLeader) ext.onFelt else MaterialTheme.colorScheme.onSurface,
         label = "tile_content"
     )
-    Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(20.dp),
-        color = container,
-        shadowElevation = if (isLeader) 4.dp else 1.dp
-    ) {
-        Column(modifier = Modifier.fillMaxWidth().padding(14.dp)) {
+    val shape = RoundedCornerShape(24.dp)
+    val surface = if (isLeader) {
+        Modifier.felt(ext, shape)
+    } else {
+        Modifier
+            .shadow(3.dp, shape)
+            .background(ext.cardFace, shape)
+            .border(1.dp, ext.cardInnerBorder, shape)
+    }
+    Box(modifier = modifier.then(surface)) {
+        Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 LammaIcon(
                     if (isLeader) R.drawable.ic_crown else suit.iconRes,
@@ -639,7 +647,12 @@ private fun ScoreTile(
 private fun Ledger(rounds: List<RoundEntity>, names: List<String>, isTeamView: Boolean, onEdit: (RoundEntity) -> Unit) {
     val ext = LocalLammaColors.current
     val columns = if (isTeamView) listOf("${names[0]} & ${names[2]}", "${names[1]} & ${names[3]}") else names
-    Surface(shape = RoundedCornerShape(20.dp), color = ext.cardFace, shadowElevation = 1.dp) {
+    Surface(
+        shape = RoundedCornerShape(24.dp),
+        color = ext.cardFace,
+        border = BorderStroke(1.dp, ext.cardInnerBorder),
+        shadowElevation = 3.dp
+    ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp)) {
                 Text(

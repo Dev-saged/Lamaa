@@ -25,13 +25,24 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import com.lamma.app.ui.theme.SuitOnyx
+import com.lamma.app.ui.theme.GoldPrimary
+import com.lamma.app.ui.theme.GoldLight
+import com.lamma.app.ui.motion.rememberMotionEnabled
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -39,7 +50,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -82,9 +92,7 @@ data class DockNavItem(
     @DrawableRes val iconRes: Int
 )
 
-/**
- * Custom Floating Luxury Bottom Dock replacing stock Material NavigationBar.
- */
+/** الشريط السفلي: جوخ الطاولة، ومؤشر ذهبي ينزلق إلى القسم المختار. */
 @Composable
 fun FloatingLuxuryNavBar(
     items: List<DockNavItem>,
@@ -92,61 +100,53 @@ fun FloatingLuxuryNavBar(
     onNavigate: (String) -> Unit
 ) {
     val ext = LocalLammaColors.current
-    Box(
+    val motion = rememberMotionEnabled()
+    val selectedIndex = items.indexOfFirst { it.route == currentRoute }.coerceAtLeast(0)
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-        contentAlignment = Alignment.Center
+            .padding(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 10.dp)
+            .felt(ext, RoundedCornerShape(28.dp), elevation = 12.dp)
+            .padding(horizontal = 6.dp, vertical = 8.dp)
     ) {
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(26.dp),
-            color = ext.cardFace,
-            shadowElevation = 10.dp,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                items.forEach { item ->
-                    val selected = currentRoute == item.route
-                    val pillBg by animateColorAsState(
-                        targetValue = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
-                        label = "dock_bg"
-                    )
-                    val contentColor by animateColorAsState(
-                        targetValue = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                        label = "dock_fg"
-                    )
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(18.dp))
-                            .background(pillBg)
-                            .bouncyClickable { onNavigate(item.route) }
-                            .padding(vertical = 8.dp, horizontal = 4.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(3.dp)
-                    ) {
-                        Icon(
-                            painter = painterResource(id = item.iconRes),
-                            contentDescription = item.label,
-                            tint = contentColor,
-                            modifier = Modifier.size(21.dp)
-                        )
-                        Text(
-                            text = item.label,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = contentColor,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+        val slot = maxWidth / items.size
+        val pillWidth = 60.dp
+        val target = slot * selectedIndex + (slot - pillWidth) / 2
+        val pillX by animateDpAsState(
+            targetValue = target,
+            animationSpec = if (motion) spring(dampingRatio = 0.78f, stiffness = 380f) else snap(),
+            label = "dock_pill"
+        )
+        Box(
+            modifier = Modifier
+                .offset(x = pillX)
+                .size(width = pillWidth, height = 36.dp)
+                .background(Brush.verticalGradient(listOf(GoldLight, GoldPrimary)), CircleShape)
+        )
+        Row(modifier = Modifier.fillMaxWidth()) {
+            items.forEachIndexed { index, item ->
+                val selected = index == selectedIndex
+                val iconTint by animateColorAsState(if (selected) SuitOnyx else ext.onFelt, label = "dock_icon")
+                val labelTint by animateColorAsState(if (selected) GoldLight else ext.onFelt, label = "dock_label")
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .semantics { this.selected = selected }
+                        .bouncyClickable { onNavigate(item.route) },
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Box(modifier = Modifier.height(36.dp), contentAlignment = Alignment.Center) {
+                        LammaIcon(item.iconRes, null, tint = iconTint, modifier = Modifier.size(25.dp))
                     }
+                    Text(
+                        text = item.label,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = labelTint,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 3.dp)
+                    )
                 }
             }
         }
