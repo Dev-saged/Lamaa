@@ -100,7 +100,8 @@
    "key": "bl_3",
    "category": "BIG_LOSS",
    "intensity": "BALANCED",
-   "text": "شو اللي صار معك؟ نزل عليك السقف مرّة وحدة!"
+   "text": "شو صار معك؟ نزل عليك السقف مرّة وحدة!",
+   "since": 2
   },
   {
    "key": "bl_4",
@@ -130,7 +131,8 @@
    "key": "cf_2",
    "category": "COMEBACK_FLIP",
    "intensity": "BALANCED",
-   "text": "قلبت الطاولة عليهم كلهم، يا عيني عالريمونتادا!"
+   "text": "قلبت الطاولة عليهم كلهم، شو هالريمونتادا!",
+   "since": 2
   },
   {
    "key": "cf_3",
@@ -359,6 +361,349 @@
    "category": "IDLE_SLEEPY",
    "intensity": "HEAVY_ROAST",
    "text": "خلص يا عمي! إذا ما لعبتوا هسّا رح أحسبكم كلكم خسرانين!"
+  },
+  {
+   "key": "gs_1",
+   "category": "GAME_START",
+   "intensity": "MILD",
+   "text": "يلا يا شباب، ولّعنا السهرة! وزّع الورق وخلّينا نشوف!",
+   "since": 2
+  },
+  {
+   "key": "gs_2",
+   "category": "GAME_START",
+   "intensity": "MILD",
+   "text": "أهلاً وسهلاً بالأبطال! الليلة الطاولة إلها كبير واحد!",
+   "since": 2
+  },
+  {
+   "key": "gs_3",
+   "category": "GAME_START",
+   "intensity": "MILD",
+   "text": "شدّوا حيلكم يا جماعة، بلّشت المعركة!",
+   "since": 2
+  },
+  {
+   "key": "gs_4",
+   "category": "GAME_START",
+   "intensity": "MILD",
+   "text": "الشاي جاهز والورق جاهز، مين اللي مش جاهز؟",
+   "since": 2
+  },
+  {
+   "key": "gs_5",
+   "category": "GAME_START",
+   "intensity": "BALANCED",
+   "text": "يا هلا بهاللمّة! اللي بده يخسر، يخسر وهو مبسوط!",
+   "since": 2
+  },
+  {
+   "key": "gs_6",
+   "category": "GAME_START",
+   "intensity": "MILD",
+   "text": "يلا نبدا، والشاطر اللي بضحك بالآخر!",
+   "since": 2
+  },
+  {
+   "key": "st_1",
+   "category": "STREAK",
+   "intensity": "MILD",
+   "text": "ما حدا قادر يوقّفك الليلة!",
+   "since": 2
+  },
+  {
+   "key": "st_2",
+   "category": "STREAK",
+   "intensity": "MILD",
+   "text": "جولة ورا جولة، ولا كأنه في حدا قبالك!",
+   "since": 2
+  },
+  {
+   "key": "st_3",
+   "category": "STREAK",
+   "intensity": "BALANCED",
+   "text": "ماشي زي القطار، ما بتوقف ولا محطة!",
+   "since": 2
+  },
+  {
+   "key": "st_4",
+   "category": "STREAK",
+   "intensity": "HEAVY_ROAST",
+   "text": "خلص يا جماعة، سلّموه المفتاح وروّحوا!",
+   "since": 2
+  },
+  {
+   "key": "st_5",
+   "category": "STREAK",
+   "intensity": "MILD",
+   "text": "إيدك اليوم مولّعة، حدا يطفيها!",
+   "since": 2
+  },
+  {
+   "key": "st_6",
+   "category": "STREAK",
+   "intensity": "BALANCED",
+   "text": "هيك اللعب ولا بلاش! كمّل وما ترحم حدا!",
+   "since": 2
+  },
+  {
+   "key": "cr_1",
+   "category": "CLOSE_RACE",
+   "intensity": "MILD",
+   "text": "ولا أحلى من هيك! النتيجة على الشعرة!",
+   "since": 2
+  },
+  {
+   "key": "cr_2",
+   "category": "CLOSE_RACE",
+   "intensity": "MILD",
+   "text": "الفرق ورقة وحدة بس، احبسوا أنفاسكم!",
+   "since": 2
+  },
+  {
+   "key": "cr_3",
+   "category": "CLOSE_RACE",
+   "intensity": "MILD",
+   "text": "كتف بكتف يا شباب، مين فيكم بصمد؟",
+   "since": 2
+  },
+  {
+   "key": "cr_4",
+   "category": "CLOSE_RACE",
+   "intensity": "MILD",
+   "text": "هاي الجولة بتقلب كل شي، ركّزوا منيح!",
+   "since": 2
+  },
+  {
+   "key": "cr_5",
+   "category": "CLOSE_RACE",
+   "intensity": "BALANCED",
+   "text": "قلبي مش متحمّل، مين راح يكسرها؟",
+   "since": 2
+  },
+  {
+   "key": "tx_1",
+   "category": "TRIX_FIRST",
+   "intensity": "MILD",
+   "text": "أول واحد خلّص ورقه! هيك التركس ولا بلاش!",
+   "since": 2
+  },
+  {
+   "key": "tx_2",
+   "category": "TRIX_FIRST",
+   "intensity": "MILD",
+   "text": "ميتين نقطة بضربة وحدة، صحتين وعافية!",
+   "since": 2
+  },
+  {
+   "key": "tx_3",
+   "category": "TRIX_FIRST",
+   "intensity": "MILD",
+   "text": "فتحت ورقك متل الوردة، والكل قاعد بستنى!",
+   "since": 2
+  },
+  {
+   "key": "tx_4",
+   "category": "TRIX_FIRST",
+   "intensity": "BALANCED",
+   "text": "سكّرتها قبل ما يفهموا شو صار!",
+   "since": 2
+  },
+  {
+   "key": "tx_5",
+   "category": "TRIX_FIRST",
+   "intensity": "BALANCED",
+   "text": "طلعت الأول، والباقي لسا بيدوّر على ورقه!",
+   "since": 2
+  },
+  {
+   "key": "lk_1",
+   "category": "LAST_KINGDOM",
+   "intensity": "MILD",
+   "text": "آخر مملكة يا شباب! هون ببيّن المعدن!",
+   "since": 2
+  },
+  {
+   "key": "lk_2",
+   "category": "LAST_KINGDOM",
+   "intensity": "MILD",
+   "text": "وصلنا للآخر، اللي عنده إشي يطلّعه هسّا!",
+   "since": 2
+  },
+  {
+   "key": "lk_3",
+   "category": "LAST_KINGDOM",
+   "intensity": "BALANCED",
+   "text": "هاي المملكة الأخيرة، يا بتكسب يا بتعمل القهوة!",
+   "since": 2
+  },
+  {
+   "key": "lk_4",
+   "category": "LAST_KINGDOM",
+   "intensity": "MILD",
+   "text": "انتهى المزح! المملكة الأخيرة بلّشت!",
+   "since": 2
+  },
+  {
+   "key": "bw_1",
+   "category": "BIG_BID",
+   "intensity": "MILD",
+   "text": "طلبتها وجبتها، هيك الزلام!",
+   "since": 2
+  },
+  {
+   "key": "bw_2",
+   "category": "BIG_BID",
+   "intensity": "MILD",
+   "text": "قلت كلمتك ووفّيت فيها، الله يعطيك العافية!",
+   "since": 2
+  },
+  {
+   "key": "bw_3",
+   "category": "BIG_BID",
+   "intensity": "MILD",
+   "text": "طلب تقيل وجبته وإنت مبتسم!",
+   "since": 2
+  },
+  {
+   "key": "bw_4",
+   "category": "BIG_BID",
+   "intensity": "MILD",
+   "text": "يا سلام على الثقة، طلبت ولعبت وكسبت!",
+   "since": 2
+  },
+  {
+   "key": "bf_1",
+   "category": "BID_FAIL",
+   "intensity": "MILD",
+   "text": "طلبت كتير يا غالي، والورق ما ساعدك!",
+   "since": 2
+  },
+  {
+   "key": "bf_2",
+   "category": "BID_FAIL",
+   "intensity": "HEAVY_ROAST",
+   "text": "كبّرت اللقمة، وعلقت بالزور!",
+   "since": 2
+  },
+  {
+   "key": "bf_3",
+   "category": "BID_FAIL",
+   "intensity": "MILD",
+   "text": "الطلب شي، واللعب شي تاني!",
+   "since": 2
+  },
+  {
+   "key": "bf_4",
+   "category": "BID_FAIL",
+   "intensity": "MILD",
+   "text": "راح الطلب وراحت النقاط، عوّضها بالجاي!",
+   "since": 2
+  },
+  {
+   "key": "bf_5",
+   "category": "BID_FAIL",
+   "intensity": "BALANCED",
+   "text": "مين اللي قلّك تزاود؟ هيك بصير!",
+   "since": 2
+  },
+  {
+   "key": "kb_5",
+   "category": "KABOOT",
+   "intensity": "MILD",
+   "text": "كبوت! كبوت! قوموا وقّفوا على حيلكم!",
+   "since": 2
+  },
+  {
+   "key": "kb_6",
+   "category": "KABOOT",
+   "intensity": "BALANCED",
+   "text": "ولا لمّة! ولا لمّة وحدة تركتلهم!",
+   "since": 2
+  },
+  {
+   "key": "kb_7",
+   "category": "KABOOT",
+   "intensity": "MILD",
+   "text": "سجّل عندك يا تاريخ، هاي الليلة فيها كبوت!",
+   "since": 2
+  },
+  {
+   "key": "wn_5",
+   "category": "WINNER_ANNOUNCE",
+   "intensity": "MILD",
+   "text": "وعندنا بطل! صفّقوا يا جماعة صفّقوا!",
+   "since": 2
+  },
+  {
+   "key": "wn_6",
+   "category": "WINNER_ANNOUNCE",
+   "intensity": "MILD",
+   "text": "زفّوه يا شباب، هاد كبير السهرة!",
+   "since": 2
+  },
+  {
+   "key": "wn_7",
+   "category": "WINNER_ANNOUNCE",
+   "intensity": "MILD",
+   "text": "خلصت الحكاية، وانكتب اسمك على الطاولة!",
+   "since": 2
+  },
+  {
+   "key": "wn_8",
+   "category": "WINNER_ANNOUNCE",
+   "intensity": "MILD",
+   "text": "مبروك عليك الليلة، وبكرا في سهرة تانية!",
+   "since": 2
+  },
+  {
+   "key": "cf_5",
+   "category": "COMEBACK_FLIP",
+   "intensity": "MILD",
+   "text": "من الآخر للأول! مين كان يصدّق؟",
+   "since": 2
+  },
+  {
+   "key": "cf_6",
+   "category": "COMEBACK_FLIP",
+   "intensity": "MILD",
+   "text": "رجعت من بعيد وسرقت الصدارة!",
+   "since": 2
+  },
+  {
+   "key": "cf_7",
+   "category": "COMEBACK_FLIP",
+   "intensity": "BALANCED",
+   "text": "لا تقولوا خلصت قبل ما تخلص! شايفين شو صار؟",
+   "since": 2
+  },
+  {
+   "key": "bl_7",
+   "category": "BIG_LOSS",
+   "intensity": "MILD",
+   "text": "يا ويلي على هالجولة، كنت ماشي منيح!",
+   "since": 2
+  },
+  {
+   "key": "bl_8",
+   "category": "BIG_LOSS",
+   "intensity": "MILD",
+   "text": "امسح هالجولة من ذاكرتك وكمّل!",
+   "since": 2
+  },
+  {
+   "key": "lp_8",
+   "category": "LEADER_PRAISE",
+   "intensity": "MILD",
+   "text": "الكرسي هاد إلك، ما حدا يقرّب عليه!",
+   "since": 2
+  },
+  {
+   "key": "lp_9",
+   "category": "LEADER_PRAISE",
+   "intensity": "MILD",
+   "text": "شو هالهدوء وشو هاللعب! معلّم!",
+   "since": 2
   }
  ],
  "names": [
@@ -552,7 +897,8 @@
   {
    "key": "diyaa",
    "text": "ضياء",
-   "say": "يا ضِياء!"
+   "say": "يا ضياء!",
+   "since": 2
   },
   {
    "key": "waleed",
@@ -694,7 +1040,8 @@
   {
    "key": "laith",
    "text": "ليث",
-   "say": "يا لَيث!"
+   "say": "يا لِيث!",
+   "since": 2
   },
   {
    "key": "ghaith",

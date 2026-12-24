@@ -10,6 +10,10 @@ on:
       - 'scripts/voice_pack.py'
       - '.github/workflows/voice-pack.yml'
 
+env:
+  # رقم الحزمة الجاري بناؤها، وتُبنى فوق السابقة
+  PACK: 2
+
 permissions:
   contents: read
 
@@ -44,7 +48,7 @@ jobs:
             curl -fsSL --retry 5 -o "$f" "https://huggingface.co/oddadmix/lahgtna-chatterbox-v1/resolve/main/$f"
           done
       - name: Generate
-        run: python scripts/voice_pack.py generate --shard ${{ matrix.shard }}/12 --model model --out clips 2> >(grep -v Sampling >&2)
+        run: python scripts/voice_pack.py generate --since $PACK --seed 5000 --shard ${{ matrix.shard }}/12 --model model --out clips 2> >(grep -v Sampling >&2)
       - uses: actions/upload-artifact@v4
         with:
           name: clips-${{ matrix.shard }}
@@ -60,7 +64,7 @@ jobs:
           pattern: clips-*
           path: clips
           merge-multiple: true
-      - run: python3 scripts/voice_pack.py assemble --clips clips --out lamma-voice.zip
+      - run: python3 scripts/voice_pack.py assemble --clips clips --since $PACK --base voice/dist/lamma-voice-ps-v$((PACK - 1)).zip --out lamma-voice.zip
       - uses: actions/upload-artifact@v4
         with:
           name: voice-pack
