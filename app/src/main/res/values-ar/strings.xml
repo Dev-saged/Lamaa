@@ -216,9 +216,23 @@
     <string name="voice_cat_winner">إعلان الفائز</string>
     <string name="voice_cat_banter">كلام عام للطاولة</string>
     <string name="voice_cat_idle">لما تطوّل الجولة</string>
+    <string name="voice_cat_start">بداية السهرة</string>
+    <string name="voice_cat_streak">سلسلة انتصارات</string>
+    <string name="voice_cat_close">نتيجة على الشعرة</string>
+    <string name="voice_cat_trix">الأول في التركس</string>
+    <string name="voice_cat_last_kingdom">المملكة الأخيرة</string>
+    <string name="voice_cat_big_bid">طلب كبير ناجح</string>
+    <string name="voice_cat_bid_fail">طلب فاشل</string>
     <string name="update_download_failed">لم يكتمل تحميل التحديث. تحقق من الاتصال وحاول مرة أخرى.</string>
     <string name="time_now">الآن</string>
     <string name="voice_pack_download">نزّل الصوت</string>
     <string name="home_hero_title">مين على الطاولة؟</string>
     <string name="home_hero_body">اختر اللعبة، والحسبة علينا.</string>
+    <string name="moment_kaboot">كبوت!</string>
+    <string name="moment_comeback">انقلبت الطاولة!</string>
+    <string name="moment_streak">على نار!</string>
+    <string name="moment_trix">أول واحد!</string>
+    <string name="moment_last_kingdom">المملكة الأخيرة</string>
+    <string name="moment_big_bid">طلبها وجابها!</string>
+    <string name="moment_near_win">على باب الفوز</string>
 </resources>

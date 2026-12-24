@@ -70,6 +70,11 @@ import com.lamma.app.data.preferences.UserSettings
 import com.lamma.app.data.repository.LammaRepository
 import com.lamma.app.domain.commentary.CommentaryCategory
 import com.lamma.app.domain.commentary.PalestinianCommentaryEngine
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.lamma.app.ui.components.StampMoment
+import com.lamma.app.ui.components.MomentStamp
+import com.lamma.app.domain.commentary.RoundScene
+import com.lamma.app.domain.commentary.MatchDirector
 import com.lamma.app.domain.engine.TrixEngine
 import com.lamma.app.domain.model.GameRulesConfig
 import com.lamma.app.domain.model.GameType
@@ -125,6 +130,8 @@ fun ScoreboardScreen(
     var editingRound by remember { mutableStateOf<RoundEntity?>(null) }
     val lifecycleOwner = LocalLifecycleOwner.current
     var lastCommentary by remember { mutableStateOf("") }
+    var stamp by remember { mutableStateOf<StampMoment?>(null) }
+    val director = remember(session.id) { MatchDirector() }
     var lastSubmitTime by remember { mutableStateOf(0L) }
 
     val names = session.playerNames()
@@ -143,9 +150,11 @@ fun ScoreboardScreen(
             delay(95_000L)
             while (true) {
                 if (!showEntrySheet && editingRound == null && !showFinishDialog) {
-                    val idlePhrase = commentaryEngine.pickIdlePhrase(settings.commentaryIntensity)
+                    val idlePhrase = commentaryEngine.pickIdlePhrase(settings.commentaryIntensity, audioManager::hasClip)
+                    audioManager.playSfx(SoundEffect.WAKE_UP, settings.volume, settings.sfxEnabled)
+                    if (settings.sfxEnabled) delay(SoundEffect.WAKE_UP.voiceCueMs)
                     lastCommentary = idlePhrase.arabicText
-                    audioManager.playCommentary(idlePhrase, settings.volume, true)
+                    audioManager.playCommentary(idlePhrase, settings.volume, true, withMusic = settings.sfxEnabled)
                 }
                 delay(115_000L)
             }
@@ -153,7 +162,7 @@ fun ScoreboardScreen(
     }
 
     // صوت المعلّق لا يلاحق المستخدم خارج الشاشة
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { audioManager.stopVoice() }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { audioManager.stopAll() }
 
     // يبقى النص ظاهراً أثناء حركة الاختفاء
     var shownCommentary by remember { mutableStateOf("") }
@@ -165,86 +174,80 @@ fun ScoreboardScreen(
         }
     }
 
-    fun triggerAudioAndCommentary(
-        updated: SessionEntity,
-        result: RoundCalculationResult,
-        prevLeader: Int,
-        roundCount: Int
-    ) {
-        val newTotals = updated.seatTotals()
-        val newLeader = (0..3).maxByOrNull { newTotals[it] } ?: 0
-        val newTrailer = (0..3).minByOrNull { newTotals[it] } ?: 0
-        val leadChanged = if (rules.isPartnership) {
-            (session.teamATotal >= session.teamBTotal) != (updated.teamATotal >= updated.teamBTotal)
-        } else {
-            prevLeader != newLeader
-        }
-        val biggestNeg = if (rules.isPartnership) {
-            minOf(result.teamADelta, result.teamBDelta)
-        } else {
-            result.seatDeltas.minOrNull() ?: 0
-        }
-        val isNearWin = !gameType.isTrix && !updated.isFinished && (
-            maxOf(updated.teamATotal, updated.teamBTotal, newTotals.maxOrNull() ?: 0) >= (rules.targetScore * 0.8).toInt()
+    fun sideNames(side: Int): List<String> =
+        if (rules.isPartnership) listOf(names[side], names[side + 2]) else listOf(names[side])
+
+    fun speak(category: CommentaryCategory, calledNames: List<String>, cueMs: Long) {
+        val phrase = commentaryEngine.pickPhrase(
+            category, settings.commentaryIntensity, calledNames, audioManager::hasClip
         )
-
-        val sfx = when {
-            updated.isFinished -> SoundEffect.CELEBRATION
-            result.isKaboot -> SoundEffect.KABOOT
-            biggestNeg <= (if (gameType.isTrix) -150 else -8) -> SoundEffect.BIG_LOSS
-            else -> SoundEffect.ROUND_SAVED
-        }
-        audioManager.playSfx(sfx, settings.volume, settings.sfxEnabled)
-
-        val category = commentaryEngine.selectContextCategory(
-            isFinished = updated.isFinished,
-            isKaboot = result.isKaboot,
-            leadChanged = leadChanged,
-            biggestNegativeDelta = biggestNeg,
-            isTrix = gameType.isTrix,
-            isNearWin = isNearWin,
-            roundNumber = roundCount
-        )
-
-        // Partnership & Name-Aware Voice Injection (middle/end of phrase)
-        val leaderNames = if (rules.isPartnership) {
-            if (updated.teamATotal >= updated.teamBTotal) listOf(names[0], names[2]) else listOf(names[1], names[3])
-        } else {
-            listOf(names[newLeader])
-        }
-        val trailerNames = if (rules.isPartnership) {
-            if (updated.teamATotal < updated.teamBTotal) listOf(names[0], names[2]) else listOf(names[1], names[3])
-        } else {
-            listOf(names[newTrailer])
-        }
-
-        // خسارة الجولة وكبوتها لصاحبها، لا للمتصدر أو الأخير في المجموع
-        fun roundNames(pick: (List<Int>) -> Int): List<String> = if (rules.isPartnership) {
-            val teams = listOf(result.teamADelta, result.teamBDelta)
-            val team = teams.indexOf(pick(teams))
-            listOf(names[team], names[team + 2])
-        } else {
-            listOf(names[result.seatDeltas.indexOf(pick(result.seatDeltas))])
-        }
-
-        val targetNamesList = when {
-            updated.isFinished -> updated.winnerLabel.split("&", " و ").map { it.trim() }.filter { it.isNotEmpty() }
-            category == CommentaryCategory.BIG_LOSS -> roundNames { deltas -> deltas.min() }
-            category == CommentaryCategory.KABOOT -> roundNames { deltas -> deltas.max() }
-            category == CommentaryCategory.TRAILER_ROAST -> trailerNames
-            else -> leaderNames
-        }
-        val phrase = commentaryEngine.pickPhrase(category, settings.commentaryIntensity, targetNamesList)
-        // Dramatic 1.2s delay after round-saved SFX so commentary hits cleanly as phone rests on table
         scope.launch {
-            delay(1200L)
+            delay(cueMs)
             if (settings.commentaryEnabled && lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
                 lastCommentary = phrase.arabicText
-                audioManager.playCommentary(phrase, settings.volume, true)
+                audioManager.playCommentary(phrase, settings.volume, true, withMusic = settings.sfxEnabled)
             }
         }
     }
 
+    fun triggerAudioAndCommentary(updated: SessionEntity, result: RoundCalculationResult, label: String) {
+        val firstKingdom = rounds.firstOrNull()?.kingdomIndex ?: session.currentKingdom
+        val lastKingdom = (firstKingdom + 3) % 4
+        val moment = director.read(
+            RoundScene(
+                isTrix = gameType.isTrix,
+                targetScore = rules.targetScore,
+                totalsBefore = if (rules.isPartnership) listOf(session.teamATotal, session.teamBTotal) else totals,
+                deltas = if (rules.isPartnership) listOf(result.teamADelta, result.teamBDelta) else result.seatDeltas,
+                earlierDeltas = rounds.map { if (rules.isPartnership) listOf(it.teamADelta, it.teamBDelta) else it.seatDeltas() },
+                isKaboot = result.isKaboot,
+                isFinished = updated.isFinished,
+                isTrixLayout = label == TrixContract.TRIX.name,
+                entersLastKingdom = gameType.isTrix && session.currentKingdom != lastKingdom &&
+                    updated.currentKingdom == lastKingdom
+            )
+        )
+        val calledNames = when {
+            updated.isFinished -> updated.winnerNames()
+            // الأول في التركس لاعب واحد حتى في الشراكة
+            moment.category == CommentaryCategory.TRIX_FIRST ->
+                listOf(names[result.seatDeltas.indexOf(result.seatDeltas.max())])
+            else -> sideNames(moment.side)
+        }
+        val effect = when (moment.category) {
+            CommentaryCategory.WINNER_ANNOUNCE -> SoundEffect.CELEBRATION
+            CommentaryCategory.KABOOT -> SoundEffect.KABOOT
+            CommentaryCategory.COMEBACK_FLIP,
+            CommentaryCategory.TRIX_FIRST,
+            CommentaryCategory.STREAK,
+            CommentaryCategory.LAST_KINGDOM -> SoundEffect.COMEBACK
+            CommentaryCategory.BIG_LOSS -> SoundEffect.BIG_LOSS
+            else -> SoundEffect.ROUND_SAVED
+        }
+        audioManager.playSfx(effect, settings.volume, settings.sfxEnabled)
+        stamp = StampMoment(
+            moment.category,
+            if (moment.category == CommentaryCategory.LAST_KINGDOM) "" else calledNames.joinToString(" و ")
+        )
+        speak(moment.category, calledNames, if (settings.sfxEnabled) effect.voiceCueMs else QUIET_CUE_MS)
+    }
+
+    // افتتاح السهرة: مرة واحدة للجلسة الجديدة، لا عند الرجوع إليها
+    var opened by rememberSaveable(session.id) { mutableStateOf(false) }
+    LaunchedEffect(session.id) {
+        val isNew = rounds.isEmpty() && !session.isFinished &&
+            System.currentTimeMillis() - session.createdAt < NEW_SESSION_MS
+        if (opened || !isNew) return@LaunchedEffect
+        opened = true
+        audioManager.playSfx(SoundEffect.GAME_START, settings.volume, settings.sfxEnabled)
+        speak(
+            CommentaryCategory.GAME_START,
+            emptyList(),
+            if (settings.sfxEnabled) SoundEffect.GAME_START.voiceCueMs else QUIET_CUE_MS
+        )
+    }
+
+    Box {
     Scaffold(
         topBar = {
             TopAppBar(
@@ -475,6 +478,8 @@ fun ScoreboardScreen(
             }
         }
     }
+    MomentStamp(stamp)
+    }
 
     if (showEntrySheet) {
         val usedContractsInKingdom = remember(rounds, session.currentKingdom, gameType) {
@@ -513,7 +518,7 @@ fun ScoreboardScreen(
                         isManualOverride = isManualOverride
                     )
                     if (updated != null) {
-                        triggerAudioAndCommentary(updated, result, leaderSeat, rounds.size + 1)
+                        triggerAudioAndCommentary(updated, result, label)
                     }
                 }
             }
@@ -532,15 +537,11 @@ fun ScoreboardScreen(
                         val updated = repository.finishSessionManually(session.id)
                         if (updated != null) {
                             audioManager.playSfx(SoundEffect.CELEBRATION, settings.volume, settings.sfxEnabled)
-                            val phrase = commentaryEngine.pickPhrase(
+                            speak(
                                 CommentaryCategory.WINNER_ANNOUNCE,
-                                settings.commentaryIntensity,
-                                updated.winnerLabel
+                                updated.winnerNames(),
+                                if (settings.sfxEnabled) SoundEffect.CELEBRATION.voiceCueMs else QUIET_CUE_MS
                             )
-                            if (settings.commentaryEnabled) {
-                                lastCommentary = phrase.arabicText
-                                audioManager.playCommentary(phrase, settings.volume, true)
-                            }
                         }
                     }
                 }) {
@@ -571,6 +572,12 @@ fun ScoreboardScreen(
         )
     }
 }
+
+private const val QUIET_CUE_MS = 400L
+private const val NEW_SESSION_MS = 60_000L
+
+private fun SessionEntity.winnerNames(): List<String> =
+    winnerLabel.split("&", " و ").map { it.trim() }.filter { it.isNotEmpty() }
 
 @Composable
 private fun WinnerCard(winner: String) {

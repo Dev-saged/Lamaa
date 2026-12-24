@@ -61,17 +61,4 @@ class PalestinianCommentaryTest {
         assertEquals(lines("phrases"), PalestinianCommentaryEngine().catalog.associate { it.audioKey to it.arabicText })
         assertEquals(lines("names").keys, ArabicNameNormalizer.bundledNameKeys.values.toSet())
     }
-
-    @Test
-    fun contextCategoryPrioritizesWinAndKaboot() {
-        val engine = PalestinianCommentaryEngine()
-        assertEquals(
-            CommentaryCategory.WINNER_ANNOUNCE,
-            engine.selectContextCategory(true, true, true, -200, true, true, 5)
-        )
-        assertEquals(
-            CommentaryCategory.KABOOT,
-            engine.selectContextCategory(false, true, false, 0, false, false, 3)
-        )
-    }
 }

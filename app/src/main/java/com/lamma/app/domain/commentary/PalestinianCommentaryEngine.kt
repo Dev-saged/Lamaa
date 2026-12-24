@@ -12,7 +12,14 @@ enum class CommentaryCategory {
     KABOOT,
     WINNER_ANNOUNCE,
     RANDOM_BANTER,
-    IDLE_SLEEPY
+    IDLE_SLEEPY,
+    GAME_START,
+    STREAK,
+    CLOSE_RACE,
+    TRIX_FIRST,
+    LAST_KINGDOM,
+    BIG_BID,
+    BID_FAIL
 }
 
 @Serializable
@@ -31,9 +38,18 @@ data class CommentaryPhrase(
 ) {
     val audioKey: String get() = id
 
-    /** الطقطقة العامة موجّهة للطاولة كلها فلا يُنادى فيها لاعب. */
-    val callsPlayer: Boolean
-        get() = category != CommentaryCategory.RANDOM_BANTER && category != CommentaryCategory.IDLE_SLEEPY
+    val callsPlayer: Boolean get() = category !in TABLE_TALK
+
+    private companion object {
+        /** كلام موجّه للطاولة كلها فلا يُنادى فيه لاعب. */
+        val TABLE_TALK = setOf(
+            CommentaryCategory.RANDOM_BANTER,
+            CommentaryCategory.IDLE_SLEEPY,
+            CommentaryCategory.GAME_START,
+            CommentaryCategory.CLOSE_RACE,
+            CommentaryCategory.LAST_KINGDOM
+        )
+    }
 }
 
 object ArabicNameNormalizer {
@@ -210,6 +226,9 @@ class PalestinianCommentaryEngine {
         CommentaryPhrase("lp_5", CommentaryCategory.LEADER_PRAISE, CommentaryIntensity.BALANCED, "الليلة طاولتك ولعبتك، والباقي بيتفرجوا!"),
         CommentaryPhrase("lp_6", CommentaryCategory.LEADER_PRAISE, CommentaryIntensity.HEAVY_ROAST, "ارحمهم شوي، قاعد تدرّسهم أصول الشدّة!"),
         CommentaryPhrase("lp_7", CommentaryCategory.LEADER_PRAISE, CommentaryIntensity.HEAVY_ROAST, "ولّعها، الصدارة إلك عن جدارة!"),
+        CommentaryPhrase("lp_8", CommentaryCategory.LEADER_PRAISE, CommentaryIntensity.MILD, "الكرسي هاد إلك، ما حدا يقرّب عليه!"),
+        CommentaryPhrase("lp_9", CommentaryCategory.LEADER_PRAISE, CommentaryIntensity.MILD, "شو هالهدوء وشو هاللعب! معلّم!"),
+
         CommentaryPhrase("tr_1", CommentaryCategory.TRAILER_ROAST, CommentaryIntensity.MILD, "ولا يهمّك، الجولات الجاية إلك!"),
         CommentaryPhrase("tr_2", CommentaryCategory.TRAILER_ROAST, CommentaryIntensity.BALANCED, "شكلها الليلة مش ليلتك بالمرّة!"),
         CommentaryPhrase("tr_3", CommentaryCategory.TRAILER_ROAST, CommentaryIntensity.BALANCED, "قوم اشربلك كاسة شاي وراجع حساباتك!"),
@@ -217,32 +236,51 @@ class PalestinianCommentaryEngine {
         CommentaryPhrase("tr_5", CommentaryCategory.TRAILER_ROAST, CommentaryIntensity.HEAVY_ROAST, "جاي تلعب شدّة ولا جاي تتبرّع بالنقاط؟"),
         CommentaryPhrase("tr_6", CommentaryCategory.TRAILER_ROAST, CommentaryIntensity.HEAVY_ROAST, "الظاهر إنك بتلعب مع الفريق التاني!"),
         CommentaryPhrase("tr_7", CommentaryCategory.TRAILER_ROAST, CommentaryIntensity.HEAVY_ROAST, "فوق معنا، ورقك مسحور ولا إنت مش مركّز؟"),
+
         CommentaryPhrase("bl_1", CommentaryCategory.BIG_LOSS, CommentaryIntensity.MILD, "الله يعينك على هالنتيجة، بتتعوّض!"),
         CommentaryPhrase("bl_2", CommentaryCategory.BIG_LOSS, CommentaryIntensity.BALANCED, "أوف أوف أوف، هالجولة كسرت الظهر كسر!"),
-        CommentaryPhrase("bl_3", CommentaryCategory.BIG_LOSS, CommentaryIntensity.BALANCED, "شو اللي صار معك؟ نزل عليك السقف مرّة وحدة!"),
+        CommentaryPhrase("bl_3", CommentaryCategory.BIG_LOSS, CommentaryIntensity.BALANCED, "شو صار معك؟ نزل عليك السقف مرّة وحدة!"),
         CommentaryPhrase("bl_4", CommentaryCategory.BIG_LOSS, CommentaryIntensity.HEAVY_ROAST, "خسارة من العيار التقيل، بدها قهوة سادة!"),
         CommentaryPhrase("bl_5", CommentaryCategory.BIG_LOSS, CommentaryIntensity.HEAVY_ROAST, "لو سكتت وما دبّلت كان أسترلك!"),
         CommentaryPhrase("bl_6", CommentaryCategory.BIG_LOSS, CommentaryIntensity.HEAVY_ROAST, "يا ساتر، هاد زلزال عالطاولة مش سكور!"),
+        CommentaryPhrase("bl_7", CommentaryCategory.BIG_LOSS, CommentaryIntensity.MILD, "يا ويلي على هالجولة، كنت ماشي منيح!"),
+        CommentaryPhrase("bl_8", CommentaryCategory.BIG_LOSS, CommentaryIntensity.MILD, "امسح هالجولة من ذاكرتك وكمّل!"),
+
         CommentaryPhrase("cf_1", CommentaryCategory.COMEBACK_FLIP, CommentaryIntensity.MILD, "يا سلام على هالقلبة، رجعت بقوّة!"),
-        CommentaryPhrase("cf_2", CommentaryCategory.COMEBACK_FLIP, CommentaryIntensity.BALANCED, "قلبت الطاولة عليهم كلهم، يا عيني عالريمونتادا!"),
+        CommentaryPhrase("cf_2", CommentaryCategory.COMEBACK_FLIP, CommentaryIntensity.BALANCED, "قلبت الطاولة عليهم كلهم، شو هالريمونتادا!"),
         CommentaryPhrase("cf_3", CommentaryCategory.COMEBACK_FLIP, CommentaryIntensity.HEAVY_ROAST, "شوف شوف، اللي كان يضحك قبل شوي بلّش يتعرّق!"),
         CommentaryPhrase("cf_4", CommentaryCategory.COMEBACK_FLIP, CommentaryIntensity.BALANCED, "انقلبت الموازين لصالحك، الطاولة ولعت نار!"),
+        CommentaryPhrase("cf_5", CommentaryCategory.COMEBACK_FLIP, CommentaryIntensity.MILD, "من الآخر للأول! مين كان يصدّق؟"),
+        CommentaryPhrase("cf_6", CommentaryCategory.COMEBACK_FLIP, CommentaryIntensity.MILD, "رجعت من بعيد وسرقت الصدارة!"),
+        CommentaryPhrase("cf_7", CommentaryCategory.COMEBACK_FLIP, CommentaryIntensity.BALANCED, "لا تقولوا خلصت قبل ما تخلص! شايفين شو صار؟"),
+
         CommentaryPhrase("nw_1", CommentaryCategory.NEAR_WIN, CommentaryIntensity.MILD, "ضايل تكّة وحدة وتخلص السهرة إلك!"),
         CommentaryPhrase("nw_2", CommentaryCategory.NEAR_WIN, CommentaryIntensity.BALANCED, "عالباب، خطوة وحدة وبتسكّر الطاولة!"),
         CommentaryPhrase("nw_3", CommentaryCategory.NEAR_WIN, CommentaryIntensity.HEAVY_ROAST, "جهّزوا الكاس يا شباب، شكله بده ينهيها بدري!"),
         CommentaryPhrase("nw_4", CommentaryCategory.NEAR_WIN, CommentaryIntensity.BALANCED, "دقّت ساعة الحسم، جولة وحدة وبتصير بطل اللمّة!"),
+
         CommentaryPhrase("kb_1", CommentaryCategory.KABOOT, CommentaryIntensity.MILD, "كبوت عالمي، ما خلّيتلهم ولا لطش!"),
         CommentaryPhrase("kb_2", CommentaryCategory.KABOOT, CommentaryIntensity.BALANCED, "كبوت ناري، مسحت فيهم الطاولة مسح!"),
         CommentaryPhrase("kb_3", CommentaryCategory.KABOOT, CommentaryIntensity.HEAVY_ROAST, "كبوت من الآخر، خلص لمّوا الورق وروحوا ناموا!"),
         CommentaryPhrase("kb_4", CommentaryCategory.KABOOT, CommentaryIntensity.HEAVY_ROAST, "الله محيّيك، هاد كبوت للتاريخ!"),
+        CommentaryPhrase("kb_5", CommentaryCategory.KABOOT, CommentaryIntensity.MILD, "كبوت! كبوت! قوموا وقّفوا على حيلكم!"),
+        CommentaryPhrase("kb_6", CommentaryCategory.KABOOT, CommentaryIntensity.BALANCED, "ولا لمّة! ولا لمّة وحدة تركتلهم!"),
+        CommentaryPhrase("kb_7", CommentaryCategory.KABOOT, CommentaryIntensity.MILD, "سجّل عندك يا تاريخ، هاي الليلة فيها كبوت!"),
+
         CommentaryPhrase("wn_1", CommentaryCategory.WINNER_ANNOUNCE, CommentaryIntensity.MILD, "ألف مبروك الفوز يا أبطال الطاولة!"),
         CommentaryPhrase("wn_2", CommentaryCategory.WINNER_ANNOUNCE, CommentaryIntensity.BALANCED, "انتهت السهرة رسمي، والكبير بضلّه كبير!"),
         CommentaryPhrase("wn_3", CommentaryCategory.WINNER_ANNOUNCE, CommentaryIntensity.HEAVY_ROAST, "فوز ساحق، والخسران عليه الشاي والكنافة!"),
         CommentaryPhrase("wn_4", CommentaryCategory.WINNER_ANNOUNCE, CommentaryIntensity.BALANCED, "ارفع الكاس، الليلة ليلتك والكل بشهدلك!"),
+        CommentaryPhrase("wn_5", CommentaryCategory.WINNER_ANNOUNCE, CommentaryIntensity.MILD, "وعندنا بطل! صفّقوا يا جماعة صفّقوا!"),
+        CommentaryPhrase("wn_6", CommentaryCategory.WINNER_ANNOUNCE, CommentaryIntensity.MILD, "زفّوه يا شباب، هاد كبير السهرة!"),
+        CommentaryPhrase("wn_7", CommentaryCategory.WINNER_ANNOUNCE, CommentaryIntensity.MILD, "خلصت الحكاية، وانكتب اسمك على الطاولة!"),
+        CommentaryPhrase("wn_8", CommentaryCategory.WINNER_ANNOUNCE, CommentaryIntensity.MILD, "مبروك عليك الليلة، وبكرا في سهرة تانية!"),
+
         CommentaryPhrase("rb_1", CommentaryCategory.RANDOM_BANTER, CommentaryIntensity.MILD, "خلّوا اللعب حامي يا شباب، السهرة لسا بأوّلها!"),
         CommentaryPhrase("rb_2", CommentaryCategory.RANDOM_BANTER, CommentaryIntensity.BALANCED, "ركّز بورقك وسيبك من الكلام، الطاولة ما بترحم!"),
         CommentaryPhrase("rb_3", CommentaryCategory.RANDOM_BANTER, CommentaryIntensity.HEAVY_ROAST, "بلا حركات من تحت الطاولة، كل شي مسجّل ومحسوب!"),
         CommentaryPhrase("rb_4", CommentaryCategory.RANDOM_BANTER, CommentaryIntensity.HEAVY_ROAST, "يا شباب هدّوا اللعب شوي، الجيران سمعوا صراخكم!"),
+
         CommentaryPhrase("id_1", CommentaryCategory.IDLE_SLEEPY, CommentaryIntensity.MILD, "إيش ننام؟ مالكو نعسانين اليوم!"),
         CommentaryPhrase("id_2", CommentaryCategory.IDLE_SLEEPY, CommentaryIntensity.MILD, "يا شباب الورق نشف بإيديكو، إرمي الورقة وخلّصنا!"),
         CommentaryPhrase("id_3", CommentaryCategory.IDLE_SLEEPY, CommentaryIntensity.MILD, "ألو؟ حدا صاحي عالطاولة ولا أروح أجيب مخدّات؟"),
@@ -262,17 +300,60 @@ class PalestinianCommentaryEngine {
         CommentaryPhrase("id_17", CommentaryCategory.IDLE_SLEEPY, CommentaryIntensity.HEAVY_ROAST, "يا ساتر! أبطأ طاولة شدّة شفتها بحياتي!"),
         CommentaryPhrase("id_18", CommentaryCategory.IDLE_SLEEPY, CommentaryIntensity.MILD, "يا شباب شدّوا الهمّة، الليل طويل واللعب حلاوته بالحماس!"),
         CommentaryPhrase("id_19", CommentaryCategory.IDLE_SLEEPY, CommentaryIntensity.BALANCED, "مين اللي ماسك الدور ونايم؟ صحّوه يا جماعة!"),
-        CommentaryPhrase("id_20", CommentaryCategory.IDLE_SLEEPY, CommentaryIntensity.HEAVY_ROAST, "خلص يا عمي! إذا ما لعبتوا هسّا رح أحسبكم كلكم خسرانين!")
+        CommentaryPhrase("id_20", CommentaryCategory.IDLE_SLEEPY, CommentaryIntensity.HEAVY_ROAST, "خلص يا عمي! إذا ما لعبتوا هسّا رح أحسبكم كلكم خسرانين!"),
+
+        CommentaryPhrase("gs_1", CommentaryCategory.GAME_START, CommentaryIntensity.MILD, "يلا يا شباب، ولّعنا السهرة! وزّع الورق وخلّينا نشوف!"),
+        CommentaryPhrase("gs_2", CommentaryCategory.GAME_START, CommentaryIntensity.MILD, "أهلاً وسهلاً بالأبطال! الليلة الطاولة إلها كبير واحد!"),
+        CommentaryPhrase("gs_3", CommentaryCategory.GAME_START, CommentaryIntensity.MILD, "شدّوا حيلكم يا جماعة، بلّشت المعركة!"),
+        CommentaryPhrase("gs_4", CommentaryCategory.GAME_START, CommentaryIntensity.MILD, "الشاي جاهز والورق جاهز، مين اللي مش جاهز؟"),
+        CommentaryPhrase("gs_5", CommentaryCategory.GAME_START, CommentaryIntensity.BALANCED, "يا هلا بهاللمّة! اللي بده يخسر، يخسر وهو مبسوط!"),
+        CommentaryPhrase("gs_6", CommentaryCategory.GAME_START, CommentaryIntensity.MILD, "يلا نبدا، والشاطر اللي بضحك بالآخر!"),
+
+        CommentaryPhrase("st_1", CommentaryCategory.STREAK, CommentaryIntensity.MILD, "ما حدا قادر يوقّفك الليلة!"),
+        CommentaryPhrase("st_2", CommentaryCategory.STREAK, CommentaryIntensity.MILD, "جولة ورا جولة، ولا كأنه في حدا قبالك!"),
+        CommentaryPhrase("st_3", CommentaryCategory.STREAK, CommentaryIntensity.BALANCED, "ماشي زي القطار، ما بتوقف ولا محطة!"),
+        CommentaryPhrase("st_4", CommentaryCategory.STREAK, CommentaryIntensity.HEAVY_ROAST, "خلص يا جماعة، سلّموه المفتاح وروّحوا!"),
+        CommentaryPhrase("st_5", CommentaryCategory.STREAK, CommentaryIntensity.MILD, "إيدك اليوم مولّعة، حدا يطفيها!"),
+        CommentaryPhrase("st_6", CommentaryCategory.STREAK, CommentaryIntensity.BALANCED, "هيك اللعب ولا بلاش! كمّل وما ترحم حدا!"),
+
+        CommentaryPhrase("cr_1", CommentaryCategory.CLOSE_RACE, CommentaryIntensity.MILD, "ولا أحلى من هيك! النتيجة على الشعرة!"),
+        CommentaryPhrase("cr_2", CommentaryCategory.CLOSE_RACE, CommentaryIntensity.MILD, "الفرق ورقة وحدة بس، احبسوا أنفاسكم!"),
+        CommentaryPhrase("cr_3", CommentaryCategory.CLOSE_RACE, CommentaryIntensity.MILD, "كتف بكتف يا شباب، مين فيكم بصمد؟"),
+        CommentaryPhrase("cr_4", CommentaryCategory.CLOSE_RACE, CommentaryIntensity.MILD, "هاي الجولة بتقلب كل شي، ركّزوا منيح!"),
+        CommentaryPhrase("cr_5", CommentaryCategory.CLOSE_RACE, CommentaryIntensity.BALANCED, "قلبي مش متحمّل، مين راح يكسرها؟"),
+
+        CommentaryPhrase("tx_1", CommentaryCategory.TRIX_FIRST, CommentaryIntensity.MILD, "أول واحد خلّص ورقه! هيك التركس ولا بلاش!"),
+        CommentaryPhrase("tx_2", CommentaryCategory.TRIX_FIRST, CommentaryIntensity.MILD, "ميتين نقطة بضربة وحدة، صحتين وعافية!"),
+        CommentaryPhrase("tx_3", CommentaryCategory.TRIX_FIRST, CommentaryIntensity.MILD, "فتحت ورقك متل الوردة، والكل قاعد بستنى!"),
+        CommentaryPhrase("tx_4", CommentaryCategory.TRIX_FIRST, CommentaryIntensity.BALANCED, "سكّرتها قبل ما يفهموا شو صار!"),
+        CommentaryPhrase("tx_5", CommentaryCategory.TRIX_FIRST, CommentaryIntensity.BALANCED, "طلعت الأول، والباقي لسا بيدوّر على ورقه!"),
+
+        CommentaryPhrase("lk_1", CommentaryCategory.LAST_KINGDOM, CommentaryIntensity.MILD, "آخر مملكة يا شباب! هون ببيّن المعدن!"),
+        CommentaryPhrase("lk_2", CommentaryCategory.LAST_KINGDOM, CommentaryIntensity.MILD, "وصلنا للآخر، اللي عنده إشي يطلّعه هسّا!"),
+        CommentaryPhrase("lk_3", CommentaryCategory.LAST_KINGDOM, CommentaryIntensity.BALANCED, "هاي المملكة الأخيرة، يا بتكسب يا بتعمل القهوة!"),
+        CommentaryPhrase("lk_4", CommentaryCategory.LAST_KINGDOM, CommentaryIntensity.MILD, "انتهى المزح! المملكة الأخيرة بلّشت!"),
+
+        CommentaryPhrase("bw_1", CommentaryCategory.BIG_BID, CommentaryIntensity.MILD, "طلبتها وجبتها، هيك الزلام!"),
+        CommentaryPhrase("bw_2", CommentaryCategory.BIG_BID, CommentaryIntensity.MILD, "قلت كلمتك ووفّيت فيها، الله يعطيك العافية!"),
+        CommentaryPhrase("bw_3", CommentaryCategory.BIG_BID, CommentaryIntensity.MILD, "طلب تقيل وجبته وإنت مبتسم!"),
+        CommentaryPhrase("bw_4", CommentaryCategory.BIG_BID, CommentaryIntensity.MILD, "يا سلام على الثقة، طلبت ولعبت وكسبت!"),
+
+        CommentaryPhrase("bf_1", CommentaryCategory.BID_FAIL, CommentaryIntensity.MILD, "طلبت كتير يا غالي، والورق ما ساعدك!"),
+        CommentaryPhrase("bf_2", CommentaryCategory.BID_FAIL, CommentaryIntensity.HEAVY_ROAST, "كبّرت اللقمة، وعلقت بالزور!"),
+        CommentaryPhrase("bf_3", CommentaryCategory.BID_FAIL, CommentaryIntensity.MILD, "الطلب شي، واللعب شي تاني!"),
+        CommentaryPhrase("bf_4", CommentaryCategory.BID_FAIL, CommentaryIntensity.MILD, "راح الطلب وراحت النقاط، عوّضها بالجاي!"),
+        CommentaryPhrase("bf_5", CommentaryCategory.BID_FAIL, CommentaryIntensity.BALANCED, "مين اللي قلّك تزاود؟ هيك بصير!")
     )
 
     fun pickPhrase(
         category: CommentaryCategory,
         intensity: CommentaryIntensity,
-        targetNames: List<String> = emptyList()
+        targetNames: List<String> = emptyList(),
+        hasVoice: (CommentaryPhrase) -> Boolean = { true }
     ): CommentaryPhrase {
         val allowed = catalog.filter {
             it.category == category && it.minIntensity.ordinal <= intensity.ordinal
-        }.ifEmpty { catalog.filter { it.category == category } }
+        }.let { lines -> lines.filter(hasVoice).ifEmpty { lines } }
 
         val nonRecent = allowed.filter { it.id !in recentIds }
         val pool = nonRecent.ifEmpty { allowed }
@@ -304,29 +385,10 @@ class PalestinianCommentaryEngine {
         return pickPhrase(category, intensity, list)
     }
 
-    fun pickIdlePhrase(intensity: CommentaryIntensity): CommentaryPhrase {
-        return pickPhrase(CommentaryCategory.IDLE_SLEEPY, intensity, emptyList())
-    }
-
-    fun selectContextCategory(
-        isFinished: Boolean,
-        isKaboot: Boolean,
-        leadChanged: Boolean,
-        biggestNegativeDelta: Int,
-        isTrix: Boolean,
-        isNearWin: Boolean,
-        roundNumber: Int
-    ): CommentaryCategory {
-        val bigLossThreshold = if (isTrix) -150 else -8
-        return when {
-            isFinished -> CommentaryCategory.WINNER_ANNOUNCE
-            isKaboot -> CommentaryCategory.KABOOT
-            leadChanged && roundNumber > 1 -> CommentaryCategory.COMEBACK_FLIP
-            isNearWin -> CommentaryCategory.NEAR_WIN
-            biggestNegativeDelta <= bigLossThreshold -> CommentaryCategory.BIG_LOSS
-            roundNumber % 4 == 0 -> CommentaryCategory.RANDOM_BANTER
-            roundNumber % 2 == 0 -> CommentaryCategory.TRAILER_ROAST
-            else -> CommentaryCategory.LEADER_PRAISE
-        }
+    fun pickIdlePhrase(
+        intensity: CommentaryIntensity,
+        hasVoice: (CommentaryPhrase) -> Boolean = { true }
+    ): CommentaryPhrase {
+        return pickPhrase(CommentaryCategory.IDLE_SLEEPY, intensity, emptyList(), hasVoice)
     }
 }

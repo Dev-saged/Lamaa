@@ -216,9 +216,23 @@
     <string name="voice_cat_winner">Announcing the winner</string>
     <string name="voice_cat_banter">Table talk</string>
     <string name="voice_cat_idle">When a round drags on</string>
+    <string name="voice_cat_start">Game start</string>
+    <string name="voice_cat_streak">Winning streak</string>
+    <string name="voice_cat_close">Neck and neck</string>
+    <string name="voice_cat_trix">First out in Trix</string>
+    <string name="voice_cat_last_kingdom">Last kingdom</string>
+    <string name="voice_cat_big_bid">Big bid made</string>
+    <string name="voice_cat_bid_fail">Failed bid</string>
     <string name="update_download_failed">The update did not finish downloading. Check your connection and try again.</string>
     <string name="time_now">Just now</string>
     <string name="voice_pack_download">Download</string>
     <string name="home_hero_title">Who is at the table?</string>
     <string name="home_hero_body">Pick a game, we keep the score.</string>
+    <string name="moment_kaboot">Kaboot!</string>
+    <string name="moment_comeback">The table turned!</string>
+    <string name="moment_streak">On fire!</string>
+    <string name="moment_trix">First out!</string>
+    <string name="moment_last_kingdom">Last kingdom</string>
+    <string name="moment_big_bid">Called it!</string>
+    <string name="moment_near_win">One step away</string>
 </resources>

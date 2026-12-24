@@ -17,6 +17,9 @@
 - عبارات المعلّق → `domain/commentary/PalestinianCommentaryEngine.kt`؛ التشغيل → `audio/LammaAudioManager.kt`
 - حزمة الصوت: التنزيل → `audio/VoicePackManager.kt`، التحقق والفك → `VoicePackInstaller.kt`، الإصدار والبصمة → `VoicePackSpec.kt`
 - توليد الصوت → `voice/lines.json`, `scripts/voice_pack.py`, `.github/workflows/voice-pack.yml`
+- اختيار لحظة الجولة → `domain/commentary/MatchDirector.kt` → `MatchDirector.read`؛ الختم على الشاشة → `ui/components/MomentStamp.kt`
+- المؤثرات والإيقاعات `res/raw/sfx_*.ogg` → `scripts/sound_kit.py` (توليد حسابي بلا عيّنات)
+- أيقونة التطبيق → `res/drawable/ic_launcher_{background,foreground,monochrome}.xml`
 
 ## Decisions
 - لا نطق آلي في التطبيق: إن غاب المقطع يظهر النص فقط. السبب: صوت محرك الجهاز كان أصل الشكوى.
@@ -27,6 +30,9 @@
 - الأرقام لاتينية في كل الشاشات، وتمر من `number`/`signed` في `ScoreFormat.kt` لعزل الإشارة.
 - طاولة المقاعد في الإعداد هي التفاعل المميز للتطبيق.
 - كل مقطع صوت يُقرأ آلياً ويُقارن بنصه؛ حزمة v1 متوسطها 0.989 على 182 مقطعاً.
+- حزمة جديدة = `since` في `voice/lines.json` + `PACK` في `voice-pack.yml` + `VoicePackSpec`. يُولَّد الجديد فقط ويُركَّب فوق الحزمة السابقة، والقديمة تعمل في الهاتف حتى تجهز الجديدة.
+- الإيقاع تحت المعلّق بمستوى 0.26 والمؤثر ينخفض إلى 0.3 أثناء الكلام. النكتة بلا إيقاع لأن ضربتها في آخرها.
+- المؤثرات مولّدة بالكود: لا حقوق لأحد ولا ذكر مصدر.
 - `ui_audit` قبل ← بعد: شاشات بلا حركة 6 ← 3، ارتفاعات ثابتة 33 ← 13، حزمة الحركة غير مثبتة ← موجودة.
 
 - الأيقونات عائلة واحدة: شبكة 24، خط 1.8 بأطراف دائرية، وتعبئة ثانية بشفافية 0.24. أي أيقونة جديدة بنفس المواصفات.
