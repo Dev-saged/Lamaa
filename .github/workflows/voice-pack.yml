@@ -1,0 +1,69 @@
+name: Voice pack
+
+# يولّد حزمة صوت المعلّق للمراجعة. النشر خطوة منفصلة بعد سماع العيّنات.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'voice/lines.json'
+      - 'voice/reference.flac'
+      - 'scripts/voice_pack.py'
+      - '.github/workflows/voice-pack.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: voice-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          pip install -q torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+          pip install -q chatterbox-tts==0.1.7 faster-whisper setuptools==75.8.0
+          # مجزّئ صيني ينزّل ملفاً عند الإقلاع ولا علاقة له بالعربية
+          pip uninstall -q -y spacy-pkuseg
+      - name: Model
+        run: |
+          mkdir -p model && cd model
+          for f in Cangjie5_TC.json conds.pt grapheme_mtl_merged_expanded_v1.json s3gen.pt t3_mtl23ls_v2.safetensors ve.pt; do
+            curl -fsSL --retry 5 -o "$f" "https://huggingface.co/oddadmix/lahgtna-chatterbox-v1/resolve/main/$f"
+          done
+      - name: Generate
+        run: python scripts/voice_pack.py generate --shard ${{ matrix.shard }}/12 --model model --out clips 2> >(grep -v Sampling >&2)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: clips-${{ matrix.shard }}
+          path: clips
+
+  assemble:
+    needs: generate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: clips-*
+          path: clips
+          merge-multiple: true
+      - run: python3 scripts/voice_pack.py assemble --clips clips --out lamma-voice.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: voice-pack
+          path: |
+            lamma-voice.zip
+            clips/report-*.json

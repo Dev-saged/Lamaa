@@ -3,7 +3,7 @@
 /local.properties
 /.idea/
 .DS_Store
-/build
+build/
 /captures
 .externalNativeBuild
 .cxx
@@ -11,3 +11,6 @@ local.properties
 *.jks
 *.keystore
 release-signing.properties
+__pycache__/
+*.pyc
+.kotlin

@@ -17,6 +17,9 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import com.lamma.app.domain.engine.BalanceSlot
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -34,6 +37,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -57,6 +61,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -76,10 +81,8 @@ import com.lamma.app.domain.model.TarneebRoundInput
 import com.lamma.app.domain.model.TrixContract
 import com.lamma.app.domain.model.TrixRoundInput
 import com.lamma.app.domain.model.ValidationIssue
-import com.lamma.app.ui.theme.CrimsonAccent
 import com.lamma.app.ui.theme.GoldPrimary
 import com.lamma.app.ui.theme.LocalLammaColors
-import com.lamma.app.ui.theme.PositiveGreen
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
@@ -355,10 +358,10 @@ private fun LuxuryTrixEntryPanel(
                                     overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
-                                    text = if (isPicked) "+${rewards[rankIdx]}" else "--",
+                                    text = if (isPicked) signed(rewards[rankIdx]) else "–",
                                     fontSize = 24.sp,
                                     fontWeight = FontWeight.ExtraBold,
-                                    color = if (isPicked) PositiveGreen else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+                                    color = if (isPicked) ext.positive else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
                                 )
                             }
                         }
@@ -370,7 +373,7 @@ private fun LuxuryTrixEntryPanel(
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             OutlinedButton(
                 onClick = { tappedOrder.clear() },
-                modifier = Modifier.weight(1f).height(52.dp),
+                modifier = Modifier.weight(1f).heightIn(min = 52.dp),
                 shape = RoundedCornerShape(16.dp)
             ) {
                 Text(stringResource(R.string.fast_trix_reset), fontWeight = FontWeight.Bold)
@@ -391,7 +394,7 @@ private fun LuxuryTrixEntryPanel(
                         onValidationFailed()
                     }
                 },
-                modifier = Modifier.weight(1.6f).height(52.dp),
+                modifier = Modifier.weight(1.6f).heightIn(min = 52.dp),
                 shape = RoundedCornerShape(16.dp)
             ) {
                 LammaIcon(R.drawable.ic_check, null, tint = MaterialTheme.colorScheme.onPrimary)
@@ -400,109 +403,21 @@ private fun LuxuryTrixEntryPanel(
             }
         }
     } else if (!useDetailedCards) {
-        // ============================================================
-        // FLAGSHIP LUXURY AUTO-BALANCE CONSOLE (ZERO CLUTTER!)
-        // ============================================================
-
-        // 1. Mini Playing-Card Player Score Deck (2x2 or 1x2)
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            val rows = if (slotCount == 2) 1 else 2
-            for (r in 0 until rows) {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    for (c in 0..1) {
-                        val idx = r * 2 + c
-                        if (idx >= slotCount) continue
-                        val slot = balanceState.slots[idx]
-                        val isActive = activeSlot == idx
-                        val isAuto = slot.state == SlotState.AUTO
-                        val suit = SEAT_SUITS[idx % 4]
-
-                        val displayVal = when {
-                            slot.state == SlotState.EMPTY -> "--"
-                            slot.value > 0 -> "+${slot.value}"
-                            else -> slot.value.toString()
-                        }
-                        val valueColor = when {
-                            slot.state == SlotState.EMPTY -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
-                            slot.value > 0 -> PositiveGreen
-                            slot.value < 0 -> CrimsonAccent
-                            else -> MaterialTheme.colorScheme.onSurface
-                        }
-                        val borderColor by animateColorAsState(
-                            targetValue = when {
-                                isActive -> ext.goldAccent
-                                isAuto -> PositiveGreen.copy(alpha = 0.7f)
-                                else -> MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)
-                            },
-                            label = "slot_border"
-                        )
-                        val cardBg by animateColorAsState(
-                            targetValue = if (isActive) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f) else ext.cardFace,
-                            label = "slot_bg"
-                        )
-
-                        Card(
-                            modifier = Modifier
-                                .weight(1f)
-                                .bouncyClickable { activeSlot = idx },
-                            shape = RoundedCornerShape(18.dp),
-                            colors = CardDefaults.cardColors(containerColor = cardBg),
-                            elevation = CardDefaults.cardElevation(defaultElevation = if (isActive) 6.dp else 2.dp),
-                            border = BorderStroke(if (isActive) 2.2.dp else 1.dp, borderColor)
-                        ) {
-                            Column(modifier = Modifier.fillMaxWidth()) {
-                                Column(
-                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
-                                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        CardCornerPip(suit = suit)
-                                        if (isAuto) {
-                                            Surface(
-                                                shape = RoundedCornerShape(8.dp),
-                                                color = PositiveGreen.copy(alpha = 0.16f)
-                                            ) {
-                                                Text(
-                                                    text = stringResource(R.string.fast_auto_badge),
-                                                    fontSize = 10.sp,
-                                                    fontWeight = FontWeight.ExtraBold,
-                                                    color = PositiveGreen,
-                                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
-                                                )
-                                            }
-                                        }
-                                    }
-
-                                    Text(
-                                        text = slotLabels[idx],
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontSize = 14.sp,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    )
-
-                                    Text(
-                                        text = displayVal,
-                                        fontSize = 28.sp,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        color = valueColor
-                                    )
-                                }
-                                // Sleek glowing active indicator bar at card bottom
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(3.5.dp)
-                                        .background(if (isActive) ext.goldAccent else Color.Transparent)
-                                )
-                            }
-                        }
-                    }
+        val perRow = if (LocalDensity.current.fontScale > 1.25f) 2 else 4
+        balanceState.slots.withIndex().chunked(perRow).forEach { row ->
+            Row(
+                modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                row.forEach { (idx, slot) ->
+                    ScoreSlot(
+                        name = slotLabels[idx],
+                        suit = SEAT_SUITS[idx % 4],
+                        slot = slot,
+                        active = activeSlot == idx,
+                        onClick = { activeSlot = idx },
+                        modifier = Modifier.weight(1f).fillMaxHeight()
+                    )
                 }
             }
         }
@@ -510,14 +425,14 @@ private fun LuxuryTrixEntryPanel(
         // 2. Unified Live Balance & Collapsible Doubling Ceiling Strip
         val baseTarget = defaultTargetForContract(selectedContract, rules)
         val statusColor = when {
-            balanceState.isBalanced -> PositiveGreen
-            balanceState.allFilled && !balanceState.isBalanced -> CrimsonAccent
+            balanceState.isBalanced -> ext.positive
+            balanceState.allFilled && !balanceState.isBalanced -> ext.negative
             else -> ext.goldAccent
         }
         val statusText = when {
-            balanceState.isBalanced -> stringResource(R.string.fast_balance_ok, balanceState.currentSum)
-            balanceState.allFilled && !balanceState.isBalanced -> stringResource(R.string.fast_balance_diff, balanceState.remaining)
-            else -> stringResource(R.string.fast_balance_remaining, balanceState.remaining)
+            balanceState.isBalanced -> stringResource(R.string.fast_balance_ok, number(balanceState.currentSum))
+            balanceState.allFilled && !balanceState.isBalanced -> stringResource(R.string.fast_balance_diff, number(balanceState.remaining))
+            else -> stringResource(R.string.fast_balance_remaining, number(balanceState.remaining))
         }
 
         Surface(
@@ -556,7 +471,7 @@ private fun LuxuryTrixEntryPanel(
                     val ceilingLabel = if (balanceState.freeMode) {
                         stringResource(R.string.fast_ceiling_free)
                     } else {
-                        balanceState.targetSum.toString()
+                        number(balanceState.targetSum)
                     }
                     Surface(
                         modifier = Modifier.bouncyClickable { showCeilingOptions = !showCeilingOptions },
@@ -584,16 +499,16 @@ private fun LuxuryTrixEntryPanel(
         ) {
             val targets = if (selectedContract == TrixContract.COMPLEX) {
                 listOf(
-                    (baseTarget to false) to "-500",
-                    (baseTarget - 25 to false) to "-525",
-                    (baseTarget - 50 to false) to "-550",
-                    (baseTarget - 75 to false) to "-575",
-                    (baseTarget - 100 to false) to "-600",
+                    (baseTarget to false) to number(baseTarget),
+                    (baseTarget - 25 to false) to number(baseTarget - 25),
+                    (baseTarget - 50 to false) to number(baseTarget - 50),
+                    (baseTarget - 75 to false) to number(baseTarget - 75),
+                    (baseTarget - 100 to false) to number(baseTarget - 100),
                     (baseTarget to true) to stringResource(R.string.fast_target_free)
                 )
             } else {
                 listOf(
-                    (baseTarget to false) to baseTarget.toString(),
+                    (baseTarget to false) to number(baseTarget),
                     (baseTarget to true) to stringResource(R.string.fast_target_free)
                 )
             }
@@ -651,10 +566,10 @@ private fun LuxuryTrixEntryPanel(
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Text(
-                            text = preset.toString(),
+                            text = signed(preset),
                             fontSize = 13.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            color = CrimsonAccent
+                            color = ext.negative
                         )
                     }
                 }
@@ -702,7 +617,7 @@ private fun LuxuryTrixEntryPanel(
 
         // 5. Elevated Luxury Save Round Button
         val saveBg by animateColorAsState(
-            targetValue = if (balanceState.isBalanced) PositiveGreen else MaterialTheme.colorScheme.surfaceVariant,
+            targetValue = if (balanceState.isBalanced) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
             label = "save_bg"
         )
         Button(
@@ -728,22 +643,22 @@ private fun LuxuryTrixEntryPanel(
             },
             colors = ButtonDefaults.buttonColors(
                 containerColor = saveBg,
-                contentColor = Color.White,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
                 disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
                 disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
             ),
-            modifier = Modifier.fillMaxWidth().height(54.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
             shape = RoundedCornerShape(16.dp)
         ) {
             LammaIcon(
                 R.drawable.ic_check,
                 null,
-                tint = if (balanceState.isBalanced) Color.White else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+                tint = if (balanceState.isBalanced) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
             )
             Spacer(Modifier.width(8.dp))
             Text(
                 text = if (balanceState.isBalanced) {
-                    stringResource(R.string.fast_save_balanced, balanceState.currentSum)
+                    stringResource(R.string.fast_save_balanced, number(balanceState.currentSum))
                 } else {
                     stringResource(R.string.score_save_round)
                 },
@@ -771,15 +686,15 @@ private fun LuxuryTrixEntryPanel(
             }
         }
         if (selectedContract == TrixContract.DIAMONDS || selectedContract == TrixContract.COMPLEX) {
-            Text("${stringResource(R.string.label_diamonds_count)} (${diamonds.sum()}/13)", style = MaterialTheme.typography.labelLarge)
+            Text("${stringResource(R.string.label_diamonds_count)} (${ltr("${diamonds.sum()}/13")})", style = MaterialTheme.typography.labelLarge)
             for (i in 0..3) NumberStepperRow(playerNames[i], diamonds[i], 0, 13, { diamonds[i] = it })
         }
         if (selectedContract == TrixContract.QUEENS || selectedContract == TrixContract.COMPLEX) {
-            Text("${stringResource(R.string.label_queens_count)} (${queens.sum()}/4)", style = MaterialTheme.typography.labelLarge)
+            Text("${stringResource(R.string.label_queens_count)} (${ltr("${queens.sum()}/4")})", style = MaterialTheme.typography.labelLarge)
             for (i in 0..3) NumberStepperRow(playerNames[i], queens[i], 0, 4, { queens[i] = it })
         }
         if (selectedContract == TrixContract.COLLECTIONS || selectedContract == TrixContract.COMPLEX) {
-            Text("${stringResource(R.string.label_ltoosh_count)} (${collections.sum()}/13)", style = MaterialTheme.typography.labelLarge)
+            Text("${stringResource(R.string.label_ltoosh_count)} (${ltr("${collections.sum()}/13")})", style = MaterialTheme.typography.labelLarge)
             for (i in 0..3) NumberStepperRow(playerNames[i], collections[i], 0, 13, { collections[i] = it })
         }
         Button(
@@ -801,10 +716,91 @@ private fun LuxuryTrixEntryPanel(
                     onValidationFailed()
                 }
             },
-            modifier = Modifier.fillMaxWidth().height(54.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
             shape = RoundedCornerShape(16.dp)
         ) {
             Text(stringResource(R.string.score_save_round), style = MaterialTheme.typography.titleMedium)
+        }
+    }
+}
+
+@Composable
+private fun CompactStepper(
+    label: String,
+    value: Int,
+    range: IntRange,
+    onChange: (Int) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            StepButton("-", enabled = value > range.first) { onChange(value - 1) }
+            Text(value.toString(), style = MaterialTheme.typography.titleLarge)
+            StepButton("+", enabled = value < range.last) { onChange(value + 1) }
+        }
+    }
+}
+
+@Composable
+private fun StepButton(symbol: String, enabled: Boolean, onClick: () -> Unit) {
+    FilledTonalIconButton(onClick = onClick, enabled = enabled, modifier = Modifier.size(44.dp)) {
+        Text(symbol, style = MaterialTheme.typography.titleLarge)
+    }
+}
+
+@Composable
+private fun ScoreSlot(
+    name: String,
+    suit: PlayingCardSuit,
+    slot: BalanceSlot,
+    active: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val ext = LocalLammaColors.current
+    val border by animateColorAsState(
+        if (active) ext.goldAccent else MaterialTheme.colorScheme.outline,
+        label = "slot_border"
+    )
+    Surface(
+        modifier = modifier.bouncyClickable(onClick = onClick),
+        shape = RoundedCornerShape(16.dp),
+        color = if (active) MaterialTheme.colorScheme.primaryContainer else ext.cardFace,
+        border = BorderStroke(if (active) 2.5.dp else 1.dp, border)
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 4.dp, vertical = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            LammaIcon(suit.iconRes, null, tint = suitTintColor(suit.isRed), modifier = Modifier.size(14.dp))
+            Text(
+                text = name,
+                style = MaterialTheme.typography.labelMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = if (slot.state == SlotState.EMPTY) "–" else signed(slot.value),
+                style = MaterialTheme.typography.headlineSmall,
+                maxLines = 1,
+                color = when {
+                    slot.state == SlotState.EMPTY -> MaterialTheme.colorScheme.onSurfaceVariant
+                    slot.value > 0 -> ext.positive
+                    slot.value < 0 -> ext.negative
+                    else -> MaterialTheme.colorScheme.onSurface
+                }
+            )
+            Text(
+                text = if (slot.state == SlotState.AUTO) stringResource(R.string.fast_auto_badge) else "",
+                style = MaterialTheme.typography.labelSmall,
+                color = ext.positive
+            )
         }
     }
 }
@@ -855,8 +851,8 @@ private fun LuxurySymmetricalKeypad(
                 KeypadTile(
                     text = stringResource(R.string.fast_clear),
                     containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                    contentColor = CrimsonAccent,
-                    borderColor = CrimsonAccent.copy(alpha = 0.35f),
+                    contentColor = ext.negative,
+                    borderColor = ext.negative.copy(alpha = 0.35f),
                     fontSize = 14.sp,
                     modifier = Modifier.weight(1f).height(keyH),
                     onClick = onClear
@@ -888,9 +884,9 @@ private fun LuxurySymmetricalKeypad(
         ) {
             KeypadTile(
                 text = stringResource(R.string.fast_toggle_sign),
-                containerColor = ext.goldAccent,
-                contentColor = Color.White,
-                borderColor = ext.goldAccent,
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                borderColor = MaterialTheme.colorScheme.outline,
                 fontSize = 18.sp,
                 modifier = Modifier.fillMaxWidth().height(keyH),
                 onClick = onToggleSign
@@ -906,7 +902,7 @@ private fun LuxurySymmetricalKeypad(
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.55f))
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    LammaIcon(R.drawable.ic_back, null, tint = MaterialTheme.colorScheme.onSurface)
+                    LammaIcon(R.drawable.ic_backspace, stringResource(R.string.action_backspace), tint = MaterialTheme.colorScheme.onSurface)
                 }
             }
             // Tall 2-Row "Next Player" Key (height = 50 + 8 + 50 = 108dp)
@@ -1040,7 +1036,7 @@ private fun LuxuryTarneebEntryPanel(
                 Surface(
                     modifier = Modifier.weight(1f).height(46.dp).bouncyClickable {
                         teamBid = b
-                        if (b == 13) kabootDeclared = true
+                        kabootDeclared = b == 13
                     },
                     shape = RoundedCornerShape(12.dp),
                     color = if (sel) MaterialTheme.colorScheme.primary else ext.cardFace,
@@ -1092,7 +1088,7 @@ private fun LuxuryTarneebEntryPanel(
                                 Text(
                                     text = t.toString(),
                                     fontWeight = FontWeight.ExtraBold,
-                                    color = if (sel) Color.White else MaterialTheme.colorScheme.onSurface
+                                    color = if (sel) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onSurface
                                 )
                             }
                         }
@@ -1152,17 +1148,17 @@ private fun LuxuryTarneebEntryPanel(
             ) {
                 Text(stringResource(R.string.fast_tarneeb_preview), style = MaterialTheme.typography.labelLarge, color = ext.goldAccent)
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    val aCol = if (previewResult.teamADelta >= 0) PositiveGreen else CrimsonAccent
-                    val bCol = if (previewResult.teamBDelta >= 0) PositiveGreen else CrimsonAccent
+                    val aCol = if (previewResult.teamADelta >= 0) ext.positive else ext.negative
+                    val bCol = if (previewResult.teamBDelta >= 0) ext.positive else ext.negative
                     Text(
-                        text = "${if (previewResult.teamADelta > 0) "+" else ""}${previewResult.teamADelta}",
+                        text = signed(previewResult.teamADelta),
                         fontSize = 20.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = aCol
                     )
                     Text("|", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(
-                        text = "${if (previewResult.teamBDelta > 0) "+" else ""}${previewResult.teamBDelta}",
+                        text = signed(previewResult.teamBDelta),
                         fontSize = 20.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = bCol
@@ -1180,11 +1176,11 @@ private fun LuxuryTarneebEntryPanel(
                     onValidationFailed()
                 }
             },
-            colors = ButtonDefaults.buttonColors(containerColor = PositiveGreen, contentColor = Color.White),
-            modifier = Modifier.fillMaxWidth().height(54.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
             shape = RoundedCornerShape(16.dp)
         ) {
-            LammaIcon(R.drawable.ic_check, null, tint = Color.White)
+            LammaIcon(R.drawable.ic_check, null, tint = MaterialTheme.colorScheme.onPrimary)
             Spacer(Modifier.width(8.dp))
             Text(stringResource(R.string.score_save_round), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
         }
@@ -1199,7 +1195,7 @@ private fun LuxuryTarneebEntryPanel(
             border = BorderStroke(1.dp, ext.goldAccent.copy(alpha = 0.5f))
         ) {
             Text(
-                text = "${stringResource(R.string.label_player_bid)}: ${indBids.sum()} (min $minSum)   •   ${stringResource(R.string.label_player_tricks)}: ${tricksList.sum()}/13",
+                text = stringResource(R.string.fast_individual_summary, indBids.sum(), minSum, ltr("${tricksList.sum()}/13")),
                 style = MaterialTheme.typography.labelLarge,
                 color = ext.goldAccent,
                 textAlign = TextAlign.Center,
@@ -1226,10 +1222,10 @@ private fun LuxuryTarneebEntryPanel(
                             Text(playerNames[i], style = MaterialTheme.typography.titleMedium)
                         }
                         if (slot.state == SlotState.AUTO) {
-                            Surface(shape = RoundedCornerShape(8.dp), color = PositiveGreen.copy(alpha = 0.14f)) {
+                            Surface(shape = RoundedCornerShape(8.dp), color = ext.positive.copy(alpha = 0.14f)) {
                                 Text(
                                     text = stringResource(R.string.fast_auto_badge),
-                                    color = PositiveGreen,
+                                    color = ext.positive,
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.Bold,
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
@@ -1237,14 +1233,22 @@ private fun LuxuryTarneebEntryPanel(
                             }
                         }
                     }
-                    NumberStepperRow(stringResource(R.string.label_player_bid), indBids[i], rules.minBid, rules.maxBid, { indBids[i] = it })
-                    NumberStepperRow(
-                        label = stringResource(R.string.label_player_tricks),
-                        value = tricksList[i],
-                        min = 0,
-                        max = 13,
-                        onValueChange = { tricksBalance = SmartScoreBalancer.setManualValue(tricksBalance, i, it) }
-                    )
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        CompactStepper(
+                            label = stringResource(R.string.label_player_bid),
+                            value = indBids[i],
+                            range = rules.minBid..rules.maxBid,
+                            onChange = { indBids[i] = it },
+                            modifier = Modifier.weight(1f)
+                        )
+                        CompactStepper(
+                            label = stringResource(R.string.label_player_tricks),
+                            value = tricksList[i],
+                            range = 0..13,
+                            onChange = { tricksBalance = SmartScoreBalancer.setManualValue(tricksBalance, i, it) },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
                 }
             }
         }
@@ -1263,11 +1267,11 @@ private fun LuxuryTarneebEntryPanel(
                     onValidationFailed()
                 }
             },
-            colors = ButtonDefaults.buttonColors(containerColor = PositiveGreen, contentColor = Color.White),
-            modifier = Modifier.fillMaxWidth().height(54.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
             shape = RoundedCornerShape(16.dp)
         ) {
-            LammaIcon(R.drawable.ic_check, null, tint = Color.White)
+            LammaIcon(R.drawable.ic_check, null, tint = MaterialTheme.colorScheme.onPrimary)
             Spacer(Modifier.width(8.dp))
             Text(stringResource(R.string.score_save_round), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
         }

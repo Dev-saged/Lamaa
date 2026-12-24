@@ -1,36 +1,46 @@
 package com.lamma.app.ui.screens
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import com.lamma.app.ui.components.felt
+import androidx.compose.ui.draw.shadow
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -44,11 +54,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.lamma.app.R
 import com.lamma.app.audio.LammaAudioManager
 import com.lamma.app.audio.SoundEffect
@@ -64,19 +76,18 @@ import com.lamma.app.domain.model.GameType
 import com.lamma.app.domain.model.RoundCalculationResult
 import com.lamma.app.domain.model.TrixContract
 import com.lamma.app.ui.components.AnimatedScoreText
-import com.lamma.app.ui.components.CardCornerPip
 import com.lamma.app.ui.components.CommentaryBanner
 import com.lamma.app.ui.components.FastRoundEntrySheet
 import com.lamma.app.ui.components.LammaIcon
-import com.lamma.app.ui.components.LuxuryPlayingCard
-import com.lamma.app.ui.components.NumberStepperRow
 import com.lamma.app.ui.components.PlayingCardSuit
 import com.lamma.app.ui.components.SEAT_SUITS
-import com.lamma.app.ui.components.bouncyClickable
+import com.lamma.app.ui.components.SignedNumberField
+import com.lamma.app.ui.components.number
+import com.lamma.app.ui.components.signed
+import com.lamma.app.ui.components.suitTintColor
 import com.lamma.app.ui.components.titleRes
-import com.lamma.app.ui.theme.CrimsonAccent
+import com.lamma.app.ui.theme.GoldLight
 import com.lamma.app.ui.theme.LocalLammaColors
-import com.lamma.app.ui.theme.PositiveGreen
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
@@ -108,9 +119,11 @@ fun ScoreboardScreen(
     }
 
     val redoStack = remember { mutableStateListOf<RoundEntity>() }
+    var changingRounds by remember { mutableStateOf(false) }
     var showEntrySheet by remember { mutableStateOf(false) }
     var showFinishDialog by remember { mutableStateOf(false) }
     var editingRound by remember { mutableStateOf<RoundEntity?>(null) }
+    val lifecycleOwner = LocalLifecycleOwner.current
     var lastCommentary by remember { mutableStateOf("") }
     var lastSubmitTime by remember { mutableStateOf(0L) }
 
@@ -121,22 +134,34 @@ fun ScoreboardScreen(
     val lastRound = rounds.lastOrNull()
     val isTeamView = rules.isPartnership && gameType != GameType.TARNEEB_400
 
-    val rankedSeats = remember(totals) { (0..3).sortedByDescending { totals[it] } }
-    val leaderSeat = rankedSeats.first()
-    val trailerSeat = rankedSeats.last()
+    val leaderSeat = (0..3).maxByOrNull { totals[it] } ?: 0
 
-    // Automatic Palestinian Idle / Slow-Kingdom Banter Timer
-    // Fires when a round/kingdom drags on without recording a score (95s initial, then every 115s)
-    LaunchedEffect(session.id, rounds.size, session.isFinished, settings.idleBanterEnabled, settings.commentaryEnabled) {
+    // الطقطقة عند التأخر: فقط والشاشة ظاهرة، وتتوقف بمجرد خروج التطبيق للخلفية
+    LaunchedEffect(session.id, rounds.size, session.isFinished, settings) {
         if (session.isFinished || !settings.idleBanterEnabled || !settings.commentaryEnabled) return@LaunchedEffect
-        delay(95_000L)
-        while (!session.isFinished) {
-            if (!showEntrySheet && editingRound == null) {
-                val idlePhrase = commentaryEngine.pickIdlePhrase(settings.commentaryIntensity)
-                lastCommentary = idlePhrase.arabicText
-                audioManager.playCommentary(idlePhrase, settings.volume, true)
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            delay(95_000L)
+            while (true) {
+                if (!showEntrySheet && editingRound == null && !showFinishDialog) {
+                    val idlePhrase = commentaryEngine.pickIdlePhrase(settings.commentaryIntensity)
+                    lastCommentary = idlePhrase.arabicText
+                    audioManager.playCommentary(idlePhrase, settings.volume, true)
+                }
+                delay(115_000L)
             }
-            delay(115_000L)
+        }
+    }
+
+    // صوت المعلّق لا يلاحق المستخدم خارج الشاشة
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { audioManager.stopVoice() }
+
+    // يبقى النص ظاهراً أثناء حركة الاختفاء
+    var shownCommentary by remember { mutableStateOf("") }
+    LaunchedEffect(lastCommentary) {
+        if (lastCommentary.isNotBlank()) {
+            shownCommentary = lastCommentary
+            delay(7_000L)
+            lastCommentary = ""
         }
     }
 
@@ -193,17 +218,30 @@ fun ScoreboardScreen(
             listOf(names[newTrailer])
         }
 
+        // خسارة الجولة وكبوتها لصاحبها، لا للمتصدر أو الأخير في المجموع
+        fun roundNames(pick: (List<Int>) -> Int): List<String> = if (rules.isPartnership) {
+            val teams = listOf(result.teamADelta, result.teamBDelta)
+            val team = teams.indexOf(pick(teams))
+            listOf(names[team], names[team + 2])
+        } else {
+            listOf(names[result.seatDeltas.indexOf(pick(result.seatDeltas))])
+        }
+
         val targetNamesList = when {
             updated.isFinished -> updated.winnerLabel.split("&", " و ").map { it.trim() }.filter { it.isNotEmpty() }
-            category == CommentaryCategory.BIG_LOSS || category == CommentaryCategory.TRAILER_ROAST -> trailerNames
+            category == CommentaryCategory.BIG_LOSS -> roundNames { deltas -> deltas.min() }
+            category == CommentaryCategory.KABOOT -> roundNames { deltas -> deltas.max() }
+            category == CommentaryCategory.TRAILER_ROAST -> trailerNames
             else -> leaderNames
         }
         val phrase = commentaryEngine.pickPhrase(category, settings.commentaryIntensity, targetNamesList)
         // Dramatic 1.2s delay after round-saved SFX so commentary hits cleanly as phone rests on table
         scope.launch {
             delay(1200L)
-            lastCommentary = phrase.arabicText
-            audioManager.playCommentary(phrase, settings.volume, settings.commentaryEnabled)
+            if (settings.commentaryEnabled && lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                lastCommentary = phrase.arabicText
+                audioManager.playCommentary(phrase, settings.volume, true)
+            }
         }
     }
 
@@ -213,9 +251,11 @@ fun ScoreboardScreen(
                 title = {
                     Column {
                         Text(stringResource(gameType.titleRes()), style = MaterialTheme.typography.titleMedium)
-                        val subtitle = if (gameType.isTrix) {
+                        val subtitle = if (session.isFinished) {
+                            stringResource(R.string.score_finished)
+                        } else if (gameType.isTrix) {
                             val kingOwner = if (rules.isPartnership) {
-                                if (session.currentKingdom % 2 == 0) teamAName else teamBName
+                                if ((session.startingSeat + session.currentKingdom) % 2 == 0) teamAName else teamBName
                             } else {
                                 names[(session.startingSeat + session.currentKingdom) % 4]
                             }
@@ -223,12 +263,12 @@ fun ScoreboardScreen(
                         } else {
                             stringResource(R.string.score_round_label, rounds.size + 1)
                         }
-                        Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = ext.goldAccent, fontWeight = FontWeight.Bold)
+                        Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        LammaIcon(R.drawable.ic_back, null)
+                        LammaIcon(R.drawable.ic_back, stringResource(R.string.action_back))
                     }
                 },
                 actions = {
@@ -237,17 +277,19 @@ fun ScoreboardScreen(
                             LammaIcon(R.drawable.ic_finish, stringResource(R.string.score_finish_session), tint = ext.goldAccent)
                         }
                     }
-                }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
             )
         },
         bottomBar = {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                tonalElevation = 8.dp,
-                shadowElevation = 12.dp,
-                color = ext.cardFace,
-                border = BorderStroke(0.8.dp, ext.goldAccent.copy(alpha = 0.3f))
-            ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                AnimatedVisibility(
+                    visible = lastCommentary.isNotBlank(),
+                    enter = fadeIn() + slideInVertically { it / 2 },
+                    exit = fadeOut()
+                ) {
+                    Box(modifier = Modifier.padding(horizontal = 16.dp)) { CommentaryBanner(shownCommentary) }
+                }
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -257,44 +299,51 @@ fun ScoreboardScreen(
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     FilledTonalIconButton(
-                        enabled = rounds.isNotEmpty(),
+                        enabled = rounds.isNotEmpty() && !changingRounds,
                         onClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             val toRemove = rounds.lastOrNull() ?: return@FilledTonalIconButton
+                            if (redoStack.any { it.id == toRemove.id }) return@FilledTonalIconButton
+                            changingRounds = true
                             scope.launch {
-                                redoStack.add(toRemove)
-                                repository.deleteRound(toRemove)
+                                try {
+                                    repository.deleteRound(toRemove)
+                                    redoStack.add(toRemove)
+                                } finally {
+                                    changingRounds = false
+                                }
                                 audioManager.playSfx(SoundEffect.UNDO, settings.volume, settings.sfxEnabled)
                             }
                         },
-                        modifier = Modifier.size(52.dp)
+                        modifier = Modifier.size(56.dp)
                     ) {
-                        LammaIcon(R.drawable.ic_undo, stringResource(R.string.score_undo))
+                        LammaIcon(R.drawable.ic_undo, stringResource(R.string.score_undo), tint = LocalContentColor.current)
                     }
 
                     Button(
-                        enabled = !session.isFinished,
                         onClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            showEntrySheet = true
+                            if (session.isFinished) onStartNewSession(gameType) else showEntrySheet = true
                         },
-                        modifier = Modifier.weight(1f).height(52.dp),
-                        shape = RoundedCornerShape(16.dp)
+                        modifier = Modifier.weight(1f).heightIn(min = 56.dp),
+                        shape = RoundedCornerShape(18.dp)
                     ) {
                         LammaIcon(R.drawable.ic_add, null, tint = MaterialTheme.colorScheme.onPrimary)
                         Spacer(Modifier.width(8.dp))
                         Text(
-                            text = if (session.isFinished) stringResource(R.string.score_finished) else stringResource(R.string.score_add_round),
+                            text = if (session.isFinished) stringResource(R.string.score_new_session) else stringResource(R.string.score_add_round),
                             style = MaterialTheme.typography.titleMedium
                         )
                     }
 
-                    FilledTonalIconButton(
-                        enabled = redoStack.isNotEmpty(),
+                    if (redoStack.isNotEmpty()) FilledTonalIconButton(
                         onClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            if (changingRounds) return@FilledTonalIconButton
+                            changingRounds = true
                             val toRestore = redoStack.removeAt(redoStack.lastIndex)
                             scope.launch {
+                                try {
                                 repository.recordRound(
                                     sessionId = session.id,
                                     kingdomIndex = toRestore.kingdomIndex,
@@ -308,12 +357,15 @@ fun ScoreboardScreen(
                                     ),
                                     isManualOverride = toRestore.isManualOverride
                                 )
+                                } finally {
+                                    changingRounds = false
+                                }
                                 audioManager.playSfx(SoundEffect.ROUND_SAVED, settings.volume, settings.sfxEnabled)
                             }
                         },
-                        modifier = Modifier.size(52.dp)
+                        modifier = Modifier.size(56.dp)
                     ) {
-                        LammaIcon(R.drawable.ic_redo, stringResource(R.string.score_redo))
+                        LammaIcon(R.drawable.ic_redo, stringResource(R.string.score_redo), tint = LocalContentColor.current)
                     }
                 }
             }
@@ -324,81 +376,49 @@ fun ScoreboardScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            if (lastCommentary.isNotBlank()) {
-                item { CommentaryBanner(lastCommentary) }
-            }
-
             if (session.isFinished) {
                 item {
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(18.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
-                        border = BorderStroke(1.8.dp, ext.goldAccent)
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(16.dp).fillMaxWidth(),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            LammaIcon(R.drawable.ic_trophy, null, modifier = Modifier.size(34.dp), tint = ext.goldAccent)
-                            Text(
-                                text = stringResource(R.string.score_finished),
-                                style = MaterialTheme.typography.titleLarge,
-                                color = ext.goldAccent
-                            )
-                            Text(
-                                text = stringResource(R.string.score_winner, session.winnerLabel),
-                                style = MaterialTheme.typography.titleMedium
-                            )
-                            Button(onClick = { onStartNewSession(gameType) }, shape = RoundedCornerShape(12.dp)) {
-                                Text(stringResource(R.string.score_new_session))
-                            }
-                        }
-                    }
+                    WinnerCard(session.winnerLabel)
                 }
             }
 
-            // LUXURY PLAYING-CARD SCORE DECK
             item {
                 if (isTeamView) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        PlayingCardScoreTile(
+                        ScoreTile(
                             name = teamAName,
                             suit = SEAT_SUITS[0],
                             total = session.teamATotal,
                             lastDelta = lastRound?.teamADelta,
                             isLeader = rounds.isNotEmpty() && session.teamATotal >= session.teamBTotal,
-                            isTrailer = rounds.isNotEmpty() && session.teamATotal < session.teamBTotal,
                             modifier = Modifier.weight(1f)
                         )
-                        PlayingCardScoreTile(
+                        ScoreTile(
                             name = teamBName,
                             suit = SEAT_SUITS[1],
                             total = session.teamBTotal,
                             lastDelta = lastRound?.teamBDelta,
                             isLeader = rounds.isNotEmpty() && session.teamBTotal > session.teamATotal,
-                            isTrailer = rounds.isNotEmpty() && session.teamBTotal < session.teamATotal,
                             modifier = Modifier.weight(1f)
                         )
                     }
                 } else {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         if (rules.isPartnership) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Text(
-                                    text = "$teamAName: ${session.teamATotal}",
+                                    text = "$teamAName: ${number(session.teamATotal)}",
                                     style = MaterialTheme.typography.labelLarge,
                                     color = ext.goldAccent
                                 )
                                 Text(
-                                    text = "$teamBName: ${session.teamBTotal}",
+                                    text = "$teamBName: ${number(session.teamBTotal)}",
                                     style = MaterialTheme.typography.labelLarge,
                                     color = ext.goldAccent
                                 )
@@ -407,17 +427,16 @@ fun ScoreboardScreen(
                         for (row in 0..1) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
                                 for (col in 0..1) {
                                     val seat = row * 2 + col
-                                    PlayingCardScoreTile(
+                                    ScoreTile(
                                         name = names[seat],
                                         suit = SEAT_SUITS[seat],
                                         total = totals[seat],
                                         lastDelta = lastRound?.seatDeltas()?.get(seat),
                                         isLeader = rounds.isNotEmpty() && seat == leaderSeat,
-                                        isTrailer = rounds.isNotEmpty() && seat == trailerSeat && leaderSeat != trailerSeat,
                                         modifier = Modifier.weight(1f)
                                     )
                                 }
@@ -427,43 +446,32 @@ fun ScoreboardScreen(
                 }
             }
 
-            // CLASSIC LEDGER TABLE
-            item {
-                Text(
-                    text = stringResource(R.string.score_history),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
-
             if (rounds.isEmpty()) {
                 item {
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.55f))
-                    ) {
-                        Text(
-                            text = stringResource(R.string.ledger_empty_hint),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.fillMaxWidth().padding(24.dp)
-                        )
-                    }
+                    Text(
+                        text = stringResource(R.string.ledger_empty_hint),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 32.dp)
+                    )
                 }
             } else {
                 item {
-                    LedgerHeaderRow(names = names, isTeamView = isTeamView)
+                    Column(modifier = Modifier.padding(top = 8.dp)) {
+                        Text(
+                            text = stringResource(R.string.score_history),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onBackground
+                        )
+                        Text(
+                            text = stringResource(R.string.ledger_edit_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
-                items(rounds.reversed(), key = { it.id }) { round ->
-                    LedgerDataRow(
-                        round = round,
-                        isTeamView = isTeamView,
-                        onClick = { editingRound = round }
-                    )
-                }
+                item { Ledger(rounds, names, isTeamView, onEdit = { editingRound = it }) }
             }
         }
     }
@@ -529,8 +537,10 @@ fun ScoreboardScreen(
                                 settings.commentaryIntensity,
                                 updated.winnerLabel
                             )
-                            lastCommentary = phrase.arabicText
-                            audioManager.playCommentary(phrase, settings.volume, settings.commentaryEnabled)
+                            if (settings.commentaryEnabled) {
+                                lastCommentary = phrase.arabicText
+                                audioManager.playCommentary(phrase, settings.volume, true)
+                            }
                         }
                     }
                 }) {
@@ -563,123 +573,99 @@ fun ScoreboardScreen(
 }
 
 @Composable
-private fun PlayingCardScoreTile(
-    name: String,
-    suit: PlayingCardSuit,
-    total: Int,
-    lastDelta: Int?,
-    isLeader: Boolean,
-    isTrailer: Boolean,
-    modifier: Modifier = Modifier
-) {
+private fun WinnerCard(winner: String) {
     val ext = LocalLammaColors.current
-    val borderColor = when {
-        isLeader -> ext.goldAccent
-        isTrailer -> CrimsonAccent.copy(alpha = 0.72f)
-        else -> MaterialTheme.colorScheme.outline.copy(alpha = 0.75f)
-    }
-    LuxuryPlayingCard(
-        suit = suit,
-        borderColor = borderColor,
-        borderWidthDp = if (isLeader) 2f else 1.1f,
-        elevationDp = if (isLeader) 6f else 3f,
-        modifier = modifier
-    ) {
+    Box(modifier = Modifier.fillMaxWidth().felt(ext, RoundedCornerShape(28.dp), elevation = 8.dp)) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(14.dp),
+            modifier = Modifier.fillMaxWidth().padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                CardCornerPip(suit = suit)
-                if (isLeader) {
-                    LammaIcon(R.drawable.ic_crown, null, modifier = Modifier.size(19.dp), tint = ext.goldAccent)
-                }
-            }
-
-            Text(
-                text = name,
-                style = MaterialTheme.typography.titleMedium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-
-            AnimatedScoreText(
-                score = total,
-                color = if (isLeader) ext.goldAccent else MaterialTheme.colorScheme.onSurface
-            )
-
-            if (lastDelta != null) {
-                val deltaText = if (lastDelta > 0) "+$lastDelta" else lastDelta.toString()
-                val deltaColor = when {
-                    lastDelta > 0 -> PositiveGreen
-                    lastDelta < 0 -> CrimsonAccent
-                    else -> MaterialTheme.colorScheme.onSurfaceVariant
-                }
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = deltaColor.copy(alpha = 0.12f)
-                ) {
-                    Text(
-                        text = stringResource(R.string.score_last_round_pill, deltaText),
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontSize = 11.sp,
-                        color = deltaColor,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                    )
-                }
-            }
+            LammaIcon(R.drawable.ic_trophy, null, modifier = Modifier.size(56.dp), tint = GoldLight)
+            Text(stringResource(R.string.score_winner_caption), style = MaterialTheme.typography.bodyLarge, color = ext.onFelt)
+            Text(winner, style = MaterialTheme.typography.headlineMedium, color = ext.onFelt, textAlign = TextAlign.Center)
         }
     }
 }
 
 @Composable
-private fun LedgerHeaderRow(names: List<String>, isTeamView: Boolean) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp),
-        color = MaterialTheme.colorScheme.primaryContainer
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = stringResource(R.string.ledger_round_col),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                modifier = Modifier.weight(0.55f)
+private fun ScoreTile(
+    name: String,
+    suit: PlayingCardSuit,
+    total: Int,
+    lastDelta: Int?,
+    isLeader: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val ext = LocalLammaColors.current
+    val content by animateColorAsState(
+        if (isLeader) ext.onFelt else MaterialTheme.colorScheme.onSurface,
+        label = "tile_content"
+    )
+    val shape = RoundedCornerShape(24.dp)
+    val surface = if (isLeader) {
+        Modifier.felt(ext, shape)
+    } else {
+        Modifier
+            .shadow(3.dp, shape)
+            .background(ext.cardFace, shape)
+            .border(1.dp, ext.cardInnerBorder, shape)
+    }
+    Box(modifier = modifier.then(surface)) {
+        Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                LammaIcon(
+                    if (isLeader) R.drawable.ic_crown else suit.iconRes,
+                    null,
+                    modifier = Modifier.size(18.dp),
+                    tint = if (isLeader) GoldLight else suitTintColor(suit.isRed)
+                )
+                Text(
+                    text = name,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    color = content
+                )
+            }
+            AnimatedScoreText(score = total, color = content)
+            if (lastDelta != null) Text(
+                text = stringResource(R.string.score_last_round_pill, signed(lastDelta)),
+                style = MaterialTheme.typography.bodySmall,
+                color = when {
+                    isLeader -> ext.onFelt
+                    lastDelta > 0 -> ext.positive
+                    lastDelta < 0 -> ext.negative
+                    else -> MaterialTheme.colorScheme.onSurfaceVariant
+                }
             )
-            if (isTeamView) {
+        }
+    }
+}
+
+@Composable
+private fun Ledger(rounds: List<RoundEntity>, names: List<String>, isTeamView: Boolean, onEdit: (RoundEntity) -> Unit) {
+    val ext = LocalLammaColors.current
+    val columns = if (isTeamView) listOf("${names[0]} & ${names[2]}", "${names[1]} & ${names[3]}") else names
+    Surface(
+        shape = RoundedCornerShape(24.dp),
+        color = ext.cardFace,
+        border = BorderStroke(1.dp, ext.cardInnerBorder),
+        shadowElevation = 3.dp
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp)) {
                 Text(
-                    text = "${names[0]} & ${names[2]}",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.weight(1.5f)
+                    text = stringResource(R.string.ledger_round_col),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.width(32.dp)
                 )
-                Text(
-                    text = "${names[1]} & ${names[3]}",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.weight(1.5f)
-                )
-            } else {
-                for (i in 0..3) {
+                columns.forEach { name ->
                     Text(
-                        text = names[i],
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        text = name,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         textAlign = TextAlign.Center,
@@ -687,52 +673,38 @@ private fun LedgerHeaderRow(names: List<String>, isTeamView: Boolean) {
                     )
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun LedgerDataRow(
-    round: RoundEntity,
-    isTeamView: Boolean,
-    onClick: () -> Unit
-) {
-    Surface(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f))
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = round.roundNumber.toString(),
-                style = MaterialTheme.typography.bodyMedium,
-                color = LocalLammaColors.current.goldAccent,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.weight(0.55f)
-            )
-            val cells = if (isTeamView) {
-                listOf(round.teamADelta, round.teamBDelta)
-            } else {
-                round.seatDeltas()
-            }
-            val weight = if (isTeamView) 1.5f else 1f
-            cells.forEach { value ->
-                val color = when {
-                    value > 0 -> PositiveGreen
-                    value < 0 -> CrimsonAccent
-                    else -> MaterialTheme.colorScheme.onSurfaceVariant
+            rounds.asReversed().forEach { round ->
+                HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(onClickLabel = stringResource(R.string.score_edit_round)) { onEdit(round) }
+                        .heightIn(min = 48.dp)
+                        .padding(horizontal = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = round.roundNumber.toString(),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.width(32.dp)
+                    )
+                    val cells = if (isTeamView) listOf(round.teamADelta, round.teamBDelta) else round.seatDeltas()
+                    cells.forEach { value ->
+                        Text(
+                            text = signed(value),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = when {
+                                value > 0 -> ext.positive
+                                value < 0 -> ext.negative
+                                else -> MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
                 }
-                Text(
-                    text = if (value > 0) "+$value" else value.toString(),
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = color,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.weight(weight)
-                )
             }
         }
     }
@@ -756,11 +728,11 @@ private fun EditRoundDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (isTeamView) {
-                    NumberStepperRow("${playerNames[0]} & ${playerNames[2]}", teamA, -800, 800, { teamA = it })
-                    NumberStepperRow("${playerNames[1]} & ${playerNames[3]}", teamB, -800, 800, { teamB = it })
+                    SignedNumberField("${playerNames[0]} & ${playerNames[2]}", teamA, 2000, { teamA = it })
+                    SignedNumberField("${playerNames[1]} & ${playerNames[3]}", teamB, 2000, { teamB = it })
                 } else {
                     for (i in 0..3) {
-                        NumberStepperRow(playerNames[i], deltas[i], -800, 800, { deltas[i] = it })
+                        SignedNumberField(playerNames[i], deltas[i], 2000, { deltas[i] = it })
                     }
                 }
             }
@@ -788,7 +760,7 @@ private fun EditRoundDialog(
                         isManualOverride = true
                     )
                 }
-                onSave(updated, "Manual score correction")
+                onSave(updated, "MANUAL_CORRECTION")
             }) {
                 Text(stringResource(R.string.score_confirm))
             }

@@ -1,16 +1,49 @@
-# repo-map — {{PROJECT_NAME}}
+# repo-map — Lamma (لَمَّة)
 
 > أول ما تفتح: هذا الملف ثم `.claude/session-handoff.md`. ابحث عن الرموز بـ `Grep` في `docs/code-index.md` (يُولَّد تلقائياً) ولا تقرأ ملفاً فوق 300 سطر كاملاً.
 > بلا قيد حجم وبلا كود؛ حدّثه بعد كل تغيير.
 
 ## Quick index (ميزة → ملف → ابحث بـ)
-- (يُملأ مع بناء الميزات)
+كل المسارات تحت `app/src/main/java/com/lamma/app/`.
+- التنقل وفحص التحديث وبدء تنزيل الصوت → `ui/LammaApp.kt` → `LammaApp`
+- الرئيسية → `ui/screens/HomeScreen.kt` → `ActiveSessionCard`, `GameModeCard`
+- إعداد الجلسة → `ui/screens/SessionSetupScreen.kt` + `ui/components/SeatTable.kt` → `SeatTable`, `RulesCard`
+- لوحة النتائج → `ui/screens/ScoreboardScreen.kt` → `ScoreTile`, `Ledger`, `triggerAudioAndCommentary`
+- تسجيل الجولة → `ui/components/FastEntrySheets.kt` → `FastRoundEntrySheet`, `ScoreSlot`, `CompactStepper`
+- الجلسات والإحصائيات → `ui/screens/SessionsScreen.kt`, `StatsScreen.kt`؛ الحساب → `data/repository/LammaRepository.kt` → `computeStatistics`
+- الإعدادات → `ui/screens/SettingsScreen.kt`؛ المعلّق بصوتك → `VoiceStudioSheet.kt`
+- الثيمات والألوان والخط → `ui/theme/Theme.kt` → `lammaPalette`
+- قواعد اللعب → `domain/engine/TrixEngine.kt`, `TarneebEngine.kt`, `SmartScoreBalancer.kt`
+- عبارات المعلّق → `domain/commentary/PalestinianCommentaryEngine.kt`؛ التشغيل → `audio/LammaAudioManager.kt`
+- حزمة الصوت: التنزيل → `audio/VoicePackManager.kt`، التحقق والفك → `VoicePackInstaller.kt`، الإصدار والبصمة → `VoicePackSpec.kt`
+- توليد الصوت → `voice/lines.json`, `scripts/voice_pack.py`, `.github/workflows/voice-pack.yml`
 
 ## Decisions
-- (القرار، السبب)
+- لا نطق آلي في التطبيق: إن غاب المقطع يظهر النص فقط. السبب: صوت محرك الجهاز كان أصل الشكوى.
+- الجملة كاملة في مقطع واحد، والاسم نداء مستقل قبلها («يا ساجد!»). السبب: لصق الاسم داخل الجملة هو ما جعل الصوت آلياً.
+- `voice/lines.json` هو مصدر النصوص، واختبار `catalogMatchesVoiceLines` يفشل إن خالفه الكود.
+- نبرة الصوت من Arabic Speech Corpus (CC BY 4.0). لم يُستخدم المقطع المرجعي المرفق مع نموذج لهجتنا لأنه تسجيل لشخص لا تُعرف موافقته. OmniVoice مستبعد لأن رخصته غير تجارية.
+- الحزمة ملف في `voice/dist/` ينزّله التطبيق من main ببصمة ثابتة. حزمة جديدة = ملف برقم جديد + `VoicePackSpec`، والملفات القديمة تبقى.
+- الأرقام لاتينية في كل الشاشات، وتمر من `number`/`signed` في `ScoreFormat.kt` لعزل الإشارة.
+- طاولة المقاعد في الإعداد هي التفاعل المميز للتطبيق.
+- كل مقطع صوت يُقرأ آلياً ويُقارن بنصه؛ حزمة v1 متوسطها 0.989 على 182 مقطعاً.
+- `ui_audit` قبل ← بعد: شاشات بلا حركة 6 ← 3، ارتفاعات ثابتة 33 ← 13، حزمة الحركة غير مثبتة ← موجودة.
+
+- الأيقونات عائلة واحدة: شبكة 24، خط 1.8 بأطراف دائرية، وتعبئة ثانية بشفافية 0.24. أي أيقونة جديدة بنفس المواصفات.
+- `Modifier.felt` (`ui/components/Felt.kt`) للأهم فقط: الجلسة الجارية، المتصدر، الفائز، الطاولة، الشريط السفلي. `Emblem` لمربع الأيقونة.
 
 ## Solved bugs (never reintroduce)
-- (العَرَض، السبب الجذري، الإصلاح)
+- المعلّق يتكلم والتطبيق في الخلفية: مؤقت الطقطقة كان في `LaunchedEffect` بلا دورة حياة. الإصلاح: `repeatOnLifecycle(RESUMED)` وإيقاف الصوت عند `ON_STOP`.
+- الملف الصوتي المستورد لا يعمل: كان يُحفظ باسم `clip_<وقت>` الذي لا تبحث عنه أي عبارة. الإصلاح: الاستيراد لعبارة محددة بمفتاحها.
+- المملكة الابتدائية تضيع بعد أول جولة: كانت تُحسب من عدد الجولات فقط. الإصلاح: `TrixEngine.kingdomAfter` من مملكة أول جولة.
+- إنهاء 400 يدوياً بمقياس 400 أو بشريك سالب بلا فائز: كان الهدف `MIN_VALUE` يُضرب في 10 ويفيض إلى صفر. الإصلاح: `TarneebEngine.evaluateLeader`.
+- الإحصائيات: جلسة منتهية يدوياً = خسارة للجميع، والجلسة الجارية تُعد خسارة، وشريك التركس الثاني نتيجته صفر. الإصلاح في `computeStatistics` مع `StatisticsTest`.
+- وميض المظهر واللغة عند الفتح: الرسم كان يبدأ بإعدادات افتراضية. الإصلاح: لا رسم قبل قراءة الإعدادات، و`autoStoreLocales`.
+- «25-» بدل «-25» في النص العربي: لا تكتب رقماً موقّعاً بلا `signed`.
+- نقرتان سريعتان على «تراجع» كانتا تضاعفان الجولة عند «إعادة»: زر واحد في كل مرة عبر `changingRounds`.
+- لمس طلب 13 ثم تغييره كان يُبقي «كبوت مطلوبة» مفعّلة وتُخصم 26: الكبوت يتبع الطلب المختار.
+- تعليق الخسارة الكبيرة كان ينادي الأخير في المجموع لا خاسر الجولة: الاسم من فرق الجولة.
+- CI: بناء الفرع كان يسحب كود main، وأي push على فرع كان يعيد نشر إصدار. الإصلاح في `build.yml`.
 
 ## Open issues
-- (لا شيء)
+- انظر `.claude/session-handoff.md`.

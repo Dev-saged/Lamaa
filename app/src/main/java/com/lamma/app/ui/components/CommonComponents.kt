@@ -19,8 +19,19 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import kotlin.math.abs
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -33,8 +44,7 @@ import com.lamma.app.domain.model.GameType
 import com.lamma.app.domain.model.TrixContract
 import com.lamma.app.domain.model.ValidationErrorCode
 import com.lamma.app.domain.model.ValidationIssue
-import com.lamma.app.ui.theme.CrimsonAccent
-import com.lamma.app.ui.theme.GoldPrimary
+import com.lamma.app.ui.theme.LocalLammaColors
 
 @StringRes
 fun GameType.titleRes(): Int = when (this) {
@@ -138,23 +148,72 @@ fun NumberStepperRow(
         Row(verticalAlignment = Alignment.CenterVertically) {
             FilledTonalIconButton(
                 onClick = { if (value > min) onValueChange(value - 1) },
-                modifier = Modifier.size(38.dp)
+                modifier = Modifier.size(44.dp)
             ) {
                 Text("-", style = MaterialTheme.typography.titleLarge)
             }
             Text(
-                text = value.toString(),
+                text = number(value),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(horizontal = 14.dp)
             )
             FilledTonalIconButton(
                 onClick = { if (value < max) onValueChange(value + 1) },
-                modifier = Modifier.size(38.dp)
+                modifier = Modifier.size(44.dp)
             ) {
                 Text("+", style = MaterialTheme.typography.titleLarge)
             }
         }
+    }
+}
+
+/** كتابة رقم موقّع مباشرة؛ الإشارة بزر لأن لوحة أرقام أغلب الهواتف بلا سالب. */
+@Composable
+fun SignedNumberField(label: String, value: Int, max: Int, onValueChange: (Int) -> Unit, modifier: Modifier = Modifier) {
+    var digits by remember { mutableStateOf(if (value == 0) "" else abs(value).toString()) }
+    var negative by remember { mutableStateOf(value < 0) }
+    fun publish() = onValueChange((digits.toIntOrNull() ?: 0) * if (negative) -1 else 1)
+
+    Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
+        FilledTonalIconButton(
+            onClick = {
+                negative = !negative
+                publish()
+            },
+            modifier = Modifier.size(48.dp)
+        ) {
+            Text(
+                text = if (negative) "−" else "+",
+                style = MaterialTheme.typography.titleLarge,
+                color = if (negative) LocalLammaColors.current.negative else LocalLammaColors.current.positive
+            )
+        }
+        Spacer(Modifier.width(8.dp))
+        OutlinedTextField(
+            value = digits,
+            onValueChange = { raw ->
+                val clean = latinDigits(raw).filter { it in '0'..'9' }.take(4)
+                if ((clean.toIntOrNull() ?: 0) <= max) {
+                    digits = clean
+                    publish()
+                }
+            },
+            placeholder = { Text("0") },
+            singleLine = true,
+            textStyle = MaterialTheme.typography.titleMedium.copy(textAlign = TextAlign.Center),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            shape = RoundedCornerShape(14.dp),
+            modifier = Modifier.width(96.dp)
+        )
     }
 }
 
@@ -167,17 +226,17 @@ fun ValidationErrorBanner(
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = CrimsonAccent.copy(alpha = 0.16f)),
-        border = BorderStroke(1.dp, CrimsonAccent)
+        colors = CardDefaults.cardColors(containerColor = LocalLammaColors.current.negative.copy(alpha = 0.16f)),
+        border = BorderStroke(1.dp, LocalLammaColors.current.negative)
     ) {
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                LammaIcon(R.drawable.ic_warning, null, tint = CrimsonAccent)
+                LammaIcon(R.drawable.ic_warning, null, tint = LocalLammaColors.current.negative)
                 Spacer(Modifier.width(8.dp))
                 Text(
                     text = stringResource(R.string.val_err_title),
                     style = MaterialTheme.typography.titleMedium,
-                    color = CrimsonAccent
+                    color = LocalLammaColors.current.negative
                 )
             }
             issues.forEach { issue ->
@@ -190,7 +249,7 @@ fun ValidationErrorBanner(
             if (onManualOverride != null) {
                 Button(
                     onClick = onManualOverride,
-                    colors = ButtonDefaults.buttonColors(containerColor = CrimsonAccent),
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(stringResource(R.string.score_override_save), color = Color.White)
@@ -203,23 +262,22 @@ fun ValidationErrorBanner(
 @Composable
 fun CommentaryBanner(text: String) {
     if (text.isBlank()) return
-    Card(
+    Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = GoldPrimary.copy(alpha = 0.15f)),
-        border = BorderStroke(1.dp, GoldPrimary.copy(alpha = 0.65f))
+        shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomEnd = 20.dp, bottomStart = 6.dp),
+        color = MaterialTheme.colorScheme.primaryContainer,
+        shadowElevation = 4.dp
     ) {
         Row(
-            modifier = Modifier.padding(12.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            LammaIcon(R.drawable.ic_sound_on, null, tint = GoldPrimary)
+            LammaIcon(R.drawable.ic_sound_on, null, tint = LocalLammaColors.current.goldAccent)
             Spacer(Modifier.width(10.dp))
             Text(
                 text = text,
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onPrimaryContainer
             )
         }
     }

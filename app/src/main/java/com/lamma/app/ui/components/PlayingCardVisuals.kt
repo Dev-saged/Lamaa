@@ -59,7 +59,7 @@ fun suitTintColor(isRed: Boolean): Color {
 
 /**
  * Luxury Playing-Card Container with crisp card paper, double inner deck trim,
- * corner rank + suit pip (A/K/Q/J + Spade/Heart/Diamond/Club), and subtle suit watermark.
+ * corner rank + suit pip (A/K/Q/J + Spade/Heart/Diamond/Club).
  */
 @Composable
 fun LuxuryPlayingCard(
@@ -71,7 +71,6 @@ fun LuxuryPlayingCard(
     content: @Composable BoxScope.() -> Unit
 ) {
     val ext = LocalLammaColors.current
-    val tint = suitTintColor(suit.isRed)
 
     Card(
         modifier = modifier,
@@ -92,17 +91,6 @@ fun LuxuryPlayingCard(
                     style = Stroke(width = 1.dp.toPx())
                 )
             }
-
-            // Large soft suit watermark in the bottom-end corner
-            Icon(
-                painter = painterResource(id = suit.iconRes),
-                contentDescription = null,
-                tint = tint.copy(alpha = ext.watermarkAlpha),
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(10.dp)
-                    .size(54.dp)
-            )
 
             // Main content
             content()
@@ -143,142 +131,6 @@ fun CardCornerPip(
                 tint = tint,
                 modifier = Modifier.size(12.dp)
             )
-        }
-    }
-}
-
-/**
- * Luxury Fanned Playing-Card Hero Header for Home Screen
- */
-@Composable
-fun PlayingCardHeroHeader(
-    appName: String,
-    subtitle: String,
-    modifier: Modifier = Modifier
-) {
-    val ext = LocalLammaColors.current
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = ext.cardFace),
-        elevation = CardDefaults.cardElevation(defaultElevation = 5.dp),
-        border = BorderStroke(1.3.dp, ext.goldAccent.copy(alpha = 0.75f))
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(18.dp)
-        ) {
-            // Decorative Fanned Playing Cards Emblem on the trailing side
-            Box(
-                modifier = Modifier
-                    .align(Alignment.CenterEnd)
-                    .size(width = 112.dp, height = 74.dp)
-            ) {
-                Canvas(modifier = Modifier.fillMaxSize()) {
-                    val cardW = size.width * 0.44f
-                    val cardH = size.height * 0.88f
-                    val radius = CornerRadius(8.dp.toPx(), 8.dp.toPx())
-
-                    // Back-left card (Black Spade card)
-                    rotate(degrees = -14f, pivot = Offset(size.width * 0.45f, size.height * 0.8f)) {
-                        drawRoundRect(
-                            color = Color(0xFFFAF6ED),
-                            topLeft = Offset(size.width * 0.10f, size.height * 0.12f),
-                            size = Size(cardW, cardH),
-                            cornerRadius = radius
-                        )
-                        drawRoundRect(
-                            color = ext.suitBlack.copy(alpha = 0.55f),
-                            topLeft = Offset(size.width * 0.10f, size.height * 0.12f),
-                            size = Size(cardW, cardH),
-                            cornerRadius = radius,
-                            style = Stroke(width = 1.4.dp.toPx())
-                        )
-                    }
-
-                    // Middle card (Gold Crown Royal Card)
-                    rotate(degrees = 0f, pivot = Offset(size.width * 0.5f, size.height * 0.8f)) {
-                        drawRoundRect(
-                            color = Color.White,
-                            topLeft = Offset(size.width * 0.28f, size.height * 0.05f),
-                            size = Size(cardW, cardH),
-                            cornerRadius = radius
-                        )
-                        drawRoundRect(
-                            color = ext.goldAccent,
-                            topLeft = Offset(size.width * 0.28f, size.height * 0.05f),
-                            size = Size(cardW, cardH),
-                            cornerRadius = radius,
-                            style = Stroke(width = 1.6.dp.toPx())
-                        )
-                    }
-
-                    // Front-right card (Crimson Heart Card)
-                    rotate(degrees = 14f, pivot = Offset(size.width * 0.55f, size.height * 0.8f)) {
-                        drawRoundRect(
-                            color = Color.White,
-                            topLeft = Offset(size.width * 0.46f, size.height * 0.12f),
-                            size = Size(cardW, cardH),
-                            cornerRadius = radius
-                        )
-                        drawRoundRect(
-                            color = ext.suitRed.copy(alpha = 0.85f),
-                            topLeft = Offset(size.width * 0.46f, size.height * 0.12f),
-                            size = Size(cardW, cardH),
-                            cornerRadius = radius,
-                            style = Stroke(width = 1.5.dp.toPx())
-                        )
-                    }
-                }
-                // Crisp Suit Icons inside the fanned cards
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_spade),
-                    contentDescription = null,
-                    tint = ext.suitBlack,
-                    modifier = Modifier.align(Alignment.CenterStart).padding(start = 18.dp, top = 4.dp).size(18.dp)
-                )
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_crown),
-                    contentDescription = null,
-                    tint = ext.goldAccent,
-                    modifier = Modifier.align(Alignment.TopCenter).padding(top = 12.dp).size(18.dp)
-                )
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_heart),
-                    contentDescription = null,
-                    tint = ext.suitRed,
-                    modifier = Modifier.align(Alignment.CenterEnd).padding(end = 16.dp, top = 4.dp).size(20.dp)
-                )
-            }
-
-            Column(
-                modifier = Modifier
-                    .align(Alignment.CenterStart)
-                    .padding(end = 116.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Icon(painterResource(R.drawable.ic_spade), null, tint = ext.suitBlack, modifier = Modifier.size(14.dp))
-                    Icon(painterResource(R.drawable.ic_heart), null, tint = ext.suitRed, modifier = Modifier.size(14.dp))
-                    Icon(painterResource(R.drawable.ic_diamond), null, tint = ext.suitRed, modifier = Modifier.size(14.dp))
-                    Icon(painterResource(R.drawable.ic_club), null, tint = ext.suitBlack, modifier = Modifier.size(14.dp))
-                }
-                Text(
-                    text = appName,
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontSize = 28.sp,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
         }
     }
 }
