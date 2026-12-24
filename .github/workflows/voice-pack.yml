@@ -5,7 +5,8 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - 'voice/**'
+      - 'voice/lines.json'
+      - 'voice/reference.flac'
       - 'scripts/voice_pack.py'
       - '.github/workflows/voice-pack.yml'
 

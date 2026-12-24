@@ -1,5 +1,7 @@
 package com.lamma.app.audio
 
+import com.lamma.app.domain.commentary.ArabicNameNormalizer
+import com.lamma.app.domain.commentary.PalestinianCommentaryEngine
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
@@ -55,6 +57,20 @@ class VoicePackInstallerTest {
         val zip = archive("readme.txt")
         assertThrows(IOException::class.java) {
             VoicePackInstaller.install(zip, VoicePackInstaller.sha256(zip), File(folder.root, "pack/v1"))
+        }
+    }
+
+    @Test
+    fun publishedPackMatchesSpecAndHoldsEveryLine() {
+        val pack = File("../voice/dist/lamma-voice-ps-v${VoicePackSpec.VERSION}.zip")
+        assertEquals(VoicePackSpec.SIZE_BYTES, pack.length())
+        val target = File(folder.root, "pack/v1")
+        VoicePackInstaller.install(pack, VoicePackSpec.SHA256, target)
+        PalestinianCommentaryEngine().catalog.forEach {
+            assertTrue(it.audioKey, File(target, "phrases/${it.audioKey}.mp3").isFile)
+        }
+        ArabicNameNormalizer.bundledNameKeys.values.forEach {
+            assertTrue(it, File(target, "names/$it.mp3").isFile)
         }
     }
 }
