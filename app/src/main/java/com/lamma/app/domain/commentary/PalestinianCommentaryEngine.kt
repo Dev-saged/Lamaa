@@ -355,7 +355,7 @@ class PalestinianCommentaryEngine {
         CommentaryPhrase("cr_3", CommentaryCategory.CLOSE_RACE, CommentaryIntensity.MILD, "كتف بكتف يا شباب، مين فيكم بصمد؟"),
         CommentaryPhrase("cr_4", CommentaryCategory.CLOSE_RACE, CommentaryIntensity.MILD, "هاي الجولة بتقلب كل شي، ركّزوا منيح!"),
         CommentaryPhrase("cr_5", CommentaryCategory.CLOSE_RACE, CommentaryIntensity.BALANCED, "قلبي مش متحمّل، مين راح يكسرها؟"),
-        CommentaryPhrase("hot_cr_1", CommentaryCategory.CLOSE_RACE, CommentaryIntensity.NO_LIMITS, "واحد فيكم بده ينفضح هسّا، مين راح يرتجف أول؟"),
+        CommentaryPhrase("hot_cr_1", CommentaryCategory.CLOSE_RACE, CommentaryIntensity.NO_LIMITS, "في واحد منكم راح ينفضح هسّا، وكلنا عارفين مين هو!"),
 
         CommentaryPhrase("tx_1", CommentaryCategory.TRIX_FIRST, CommentaryIntensity.MILD, "أول واحد خلّص ورقه! هيك التركس ولا بلاش!"),
         CommentaryPhrase("tx_2", CommentaryCategory.TRIX_FIRST, CommentaryIntensity.MILD, "ميتين نقطة بضربة وحدة، صحتين وعافية!"),
@@ -392,7 +392,7 @@ class PalestinianCommentaryEngine {
         CommentaryPhrase("nk_3", CommentaryCategory.NEXT_KINGDOM, CommentaryIntensity.MILD, "انقلب الدور، والمملكة التالية عندك!"),
         CommentaryPhrase("nk_4", CommentaryCategory.NEXT_KINGDOM, CommentaryIntensity.MILD, "سكّرنا المملكة، والمملكة التالية من عندك!"),
         CommentaryPhrase("nk_5", CommentaryCategory.NEXT_KINGDOM, CommentaryIntensity.BALANCED, "إجا دورك! المملكة التالية بإيدك، لا تفضحنا!"),
-        CommentaryPhrase("hot_nk_1", CommentaryCategory.NEXT_KINGDOM, CommentaryIntensity.NO_LIMITS, "المملكة التالية مملكتك، يا بتفرجينا شطارتك يا بتنفضح!")
+        CommentaryPhrase("hot_nk_1", CommentaryCategory.NEXT_KINGDOM, CommentaryIntensity.NO_LIMITS, "المملكة التالية إلك، يا بتكسبها يا بتنفضح قدام الكل!")
     )
 
     fun pickPhrase(

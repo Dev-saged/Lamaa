@@ -5,9 +5,9 @@ package com.lamma.app.audio
  * ولا يُحذف ملف إصدار سابق لأن النسخ القديمة من التطبيق تنزّله.
  */
 object VoicePackSpec {
-    const val VERSION = 2
-    const val SIZE_BYTES = 3976756L
-    const val SHA256 = "15e06e60e2c91ace8e9f88272c95778ccc09f0a42bdcf735b5e94d10d872ca74"
+    const val VERSION = 3
+    const val SIZE_BYTES = 5299666L
+    const val SHA256 = "d277a2d53b7866d6159a79dee60a1ab1f22ed62fd4134d565a72f366b851c03d"
 
     fun url(repo: String): String =
         "https://raw.githubusercontent.com/$repo/main/voice/dist/lamma-voice-ps-v$VERSION.zip"
