@@ -19,8 +19,8 @@ class VoiceRecorderManager(private val context: Context) {
     fun startRecording(audioKey: String): Boolean {
         stopRecording()
         return runCatching {
-            val outFile = File(audioPacksDir, "$audioKey.m4a")
-            if (outFile.exists()) outFile.delete()
+            // التسجيل في ملف مؤقت حتى لا يضيع التسجيل السابق إذا فشل الجديد
+            val outFile = File(audioPacksDir, "$audioKey.rec")
             val mr = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 MediaRecorder(context)
             } else {
@@ -47,28 +47,29 @@ class VoiceRecorderManager(private val context: Context) {
 
     fun stopRecording(): File? {
         val file = currentOutputFile
-        runCatching {
+        val finished = runCatching {
             if (isRecording) {
                 recorder?.stop()
             }
-        }
+        }.isSuccess
         runCatching { recorder?.release() }
         recorder = null
         isRecording = false
         currentOutputFile = null
-        return if (file != null && file.exists() && file.length() > 500) file else null
-    }
-
-    fun hasCustomRecording(audioKey: String): Boolean {
-        return listOf("m4a", "mp3", "wav", "ogg").any {
-            val f = File(audioPacksDir, "$audioKey.$it")
-            f.exists() && f.length() > 500
+        if (file == null) return null
+        if (!finished || file.length() <= LammaAudioManager.MIN_CLIP_BYTES) {
+            file.delete()
+            return null
         }
+        val key = file.nameWithoutExtension
+        deleteCustomRecording(key)
+        val saved = File(audioPacksDir, "$key.m4a")
+        return if (file.renameTo(saved)) saved else null
     }
 
     fun deleteCustomRecording(audioKey: String): Boolean {
         var deleted = false
-        listOf("m4a", "mp3", "wav", "ogg").forEach { ext ->
+        CUSTOM_CLIP_EXTENSIONS.forEach { ext ->
             val f = File(audioPacksDir, "$audioKey.$ext")
             if (f.exists() && f.delete()) deleted = true
         }

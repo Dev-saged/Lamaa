@@ -2,6 +2,7 @@ package com.lamma.app
 
 import android.os.Bundle
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.runtime.CompositionLocalProvider
@@ -9,15 +10,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.core.os.LocaleListCompat
 import androidx.core.view.WindowCompat
-import com.lamma.app.data.preferences.UserSettings
 import com.lamma.app.ui.LammaApp
 import com.lamma.app.ui.theme.LammaTheme
-import androidx.compose.material3.MaterialTheme
 
 class MainActivity : AppCompatActivity() {
 
@@ -28,10 +26,13 @@ class MainActivity : AppCompatActivity() {
             AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("ar"))
         }
 
+        enableEdgeToEdge()
         val container = (application as LammaApplication).container
 
         setContent {
-            val settings by container.preferences.settingsFlow.collectAsState(initial = UserSettings())
+            // لا يُرسم شيء قبل قراءة الإعدادات حتى لا يومض مظهر أو لغة غير المختارة
+            val saved by container.preferences.settingsFlow.collectAsState(initial = null)
+            val settings = saved ?: return@setContent
 
             LaunchedEffect(settings.languageCode) {
                 val currentTags = AppCompatDelegate.getApplicationLocales().toLanguageTags()
@@ -44,14 +45,11 @@ class MainActivity : AppCompatActivity() {
 
             CompositionLocalProvider(LocalLayoutDirection provides layoutDirection) {
                 LammaTheme(themePreset = settings.themePreset) {
-                    val bgArgb = MaterialTheme.colorScheme.background.toArgb()
-                    val useDarkIcons = !settings.themePreset.isDark
+                    val lightIcons = settings.themePreset.isDark
                     SideEffect {
-                        window.statusBarColor = bgArgb
-                        window.navigationBarColor = bgArgb
                         val controller = WindowCompat.getInsetsController(window, window.decorView)
-                        controller.isAppearanceLightStatusBars = useDarkIcons
-                        controller.isAppearanceLightNavigationBars = useDarkIcons
+                        controller.isAppearanceLightStatusBars = !lightIcons
+                        controller.isAppearanceLightNavigationBars = !lightIcons
                     }
                     LammaApp(
                         container = container,

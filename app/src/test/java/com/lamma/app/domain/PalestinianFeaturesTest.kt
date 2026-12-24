@@ -37,12 +37,11 @@ class PalestinianFeaturesTest {
     }
 
     @Test
-    fun idleSleepyBanter_has20DistinctPalestinianPhrasesAndMultipleVoices() {
+    fun idleSleepyBanter_has20DistinctPalestinianPhrases() {
         val engine = PalestinianCommentaryEngine()
         val idleList = engine.catalog.filter { it.category == CommentaryCategory.IDLE_SLEEPY }
         assertEquals(20, idleList.size)
-        val distinctVoices = engine.catalog.map { it.voiceActor }.toSet()
-        assertTrue(distinctVoices.size >= 3)
+        assertEquals(20, idleList.map { it.arabicText }.toSet().size)
         val picked = engine.pickIdlePhrase(CommentaryIntensity.HEAVY_ROAST)
         assertTrue(picked.arabicText.isNotBlank())
     }

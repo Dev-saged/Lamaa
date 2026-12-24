@@ -82,9 +82,10 @@ class UpdateManager(private val context: Context) {
                 setRequestProperty("Accept", "application/vnd.github+json")
                 setRequestProperty("User-Agent", "Lamma-Android-App")
             }
-            if (conn.responseCode != 200) {
+            val status = conn.responseCode
+            if (status != HttpURLConnection.HTTP_OK) {
                 conn.disconnect()
-                return@runCatching null
+                error("Releases HTTP $status")
             }
             val body = conn.inputStream.bufferedReader().use { it.readText() }
             conn.disconnect()
@@ -113,20 +114,26 @@ class UpdateManager(private val context: Context) {
     }
 
     suspend fun downloadApk(
-        downloadUrl: String,
+        info: AppUpdateInfo,
         onProgress: (Float) -> Unit
     ): Result<File> = withContext(Dispatchers.IO) {
         runCatching {
             val updatesDir = File(context.cacheDir, "updates").apply { mkdirs() }
-            val outFile = File(updatesDir, "lamma-update.apk")
-            if (outFile.exists()) outFile.delete()
+            val outFile = File(updatesDir, "lamma-b${info.remoteBuildNumber}.apk")
+            if (info.apkSizeBytes > 0 && outFile.length() == info.apkSizeBytes) {
+                onProgress(1f)
+                return@runCatching outFile
+            }
+            clearDownloads()
+            updatesDir.mkdirs()
 
-            val conn = (URL(downloadUrl).openConnection() as HttpURLConnection).apply {
+            val conn = (URL(info.apkDownloadUrl).openConnection() as HttpURLConnection).apply {
                 instanceFollowRedirects = true
                 connectTimeout = 15000
                 readTimeout = 30000
                 setRequestProperty("User-Agent", "Lamma-Android-App")
             }
+            if (conn.responseCode != HttpURLConnection.HTTP_OK) error("Update HTTP ${conn.responseCode}")
             val total = conn.contentLengthLong.coerceAtLeast(1L)
             var downloaded = 0L
             conn.inputStream.use { input ->
@@ -142,9 +149,18 @@ class UpdateManager(private val context: Context) {
                 }
             }
             conn.disconnect()
+            if (info.apkSizeBytes > 0 && downloaded != info.apkSizeBytes) {
+                outFile.delete()
+                error("Update download interrupted")
+            }
             onProgress(1f)
             outFile
         }
+    }
+
+    /** يُستدعى عندما لا يوجد إصدار أحدث: ملف التثبيت السابق لم يعد لازماً. */
+    fun clearDownloads() {
+        File(context.cacheDir, "updates").deleteRecursively()
     }
 
     fun launchInstaller(apkFile: File): Boolean {

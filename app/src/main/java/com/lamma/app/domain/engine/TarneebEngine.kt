@@ -225,6 +225,28 @@ object TarneebEngine {
         )
     }
 
+    /** الأعلى رصيداً الآن بغض النظر عن الهدف؛ لإنهاء الجلسة يدوياً. */
+    fun evaluateLeader(
+        gameType: GameType,
+        rules: GameRulesConfig,
+        seatTotals: List<Int>,
+        teamATotal: Int,
+        teamBTotal: Int,
+        playerNames: List<String>
+    ): GameWinStatus {
+        val individual = gameType == GameType.TARNEEB_SYRIAN_41 ||
+            (gameType == GameType.TARNEEB_CUSTOM && !rules.isPartnership)
+        val winners = when {
+            individual -> {
+                val best = seatTotals.max()
+                seatTotals.indices.filter { seatTotals[it] == best }
+            }
+            teamATotal >= teamBTotal -> listOf(0, 2)
+            else -> listOf(1, 3)
+        }
+        return GameWinStatus(true, winners.joinToString(" & ") { playerNames[it] }, winners)
+    }
+
     fun checkWinStatus(
         gameType: GameType,
         rules: GameRulesConfig,

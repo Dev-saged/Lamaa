@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -44,6 +46,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lamma.app.R
+import com.lamma.app.ui.components.ltr
+import com.lamma.app.ui.components.number
 import com.lamma.app.data.repository.FullStatisticsReport
 import com.lamma.app.data.repository.GameStatsSummary
 import com.lamma.app.data.repository.PlayerStatsSummary
@@ -52,9 +56,7 @@ import com.lamma.app.ui.components.LammaIcon
 import com.lamma.app.ui.components.SEAT_SUITS
 import com.lamma.app.ui.components.UniformSegmentedControl
 import com.lamma.app.ui.components.titleRes
-import com.lamma.app.ui.theme.CrimsonAccent
 import com.lamma.app.ui.theme.LocalLammaColors
-import com.lamma.app.ui.theme.PositiveGreen
 
 @Composable
 fun StatsScreen(report: FullStatisticsReport) {
@@ -62,8 +64,8 @@ fun StatsScreen(report: FullStatisticsReport) {
     var activeTab by remember { mutableIntStateOf(0) } // 0 = Leaders, 1 = Games, 2 = Rivalries
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
+        modifier = Modifier.fillMaxSize().statusBarsPadding(),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
@@ -126,22 +128,22 @@ fun StatsScreen(report: FullStatisticsReport) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         CompactStatPill(
                             label = stringResource(R.string.stats_total_sessions),
-                            value = "${report.completedSessions} / ${report.totalSessions}",
+                            value = ltr("${report.completedSessions} / ${report.totalSessions}"),
                             accent = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.weight(1f)
                         )
                         CompactStatPill(
                             label = stringResource(R.string.stats_highest_score),
-                            value = report.highestScoreRecord?.let { "${it.second}" } ?: "-",
+                            value = report.highestScoreRecord?.let { number(it.second) } ?: "-",
                             subtitle = report.highestScoreRecord?.first ?: "",
-                            accent = PositiveGreen,
+                            accent = LocalLammaColors.current.positive,
                             modifier = Modifier.weight(1f)
                         )
                         CompactStatPill(
                             label = stringResource(R.string.stats_lowest_score),
-                            value = report.lowestScoreRecord?.let { "${it.second}" } ?: "-",
+                            value = report.lowestScoreRecord?.let { number(it.second) } ?: "-",
                             subtitle = report.lowestScoreRecord?.first ?: "",
-                            accent = CrimsonAccent,
+                            accent = LocalLammaColors.current.negative,
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -177,7 +179,7 @@ fun StatsScreen(report: FullStatisticsReport) {
                                     Text(stringResource(g.gameType.titleRes()), style = MaterialTheme.typography.titleMedium)
                                 }
                                 Text(
-                                    text = "${g.completedCount} / ${g.sessionsCount}",
+                                    text = ltr("${g.completedCount} / ${g.sessionsCount}"),
                                     style = MaterialTheme.typography.labelLarge,
                                     color = barColor
                                 )
@@ -213,16 +215,16 @@ fun StatsScreen(report: FullStatisticsReport) {
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(team.teamLabel, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                                    Surface(shape = RoundedCornerShape(8.dp), color = PositiveGreen.copy(alpha = 0.14f)) {
+                                    Surface(shape = RoundedCornerShape(8.dp), color = LocalLammaColors.current.positive.copy(alpha = 0.14f)) {
                                         Text(
-                                            text = "${team.wins}/${team.matches} ($winRate%)",
+                                            text = ltr("${team.wins}/${team.matches} ($winRate%)"),
                                             style = MaterialTheme.typography.labelLarge,
-                                            color = PositiveGreen,
+                                            color = LocalLammaColors.current.positive,
                                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                                         )
                                     }
                                 }
-                                HorizontalRatioBar(progress = winRate / 100f, color = PositiveGreen)
+                                HorizontalRatioBar(progress = winRate / 100f, color = LocalLammaColors.current.positive)
                             }
                         }
                     }
@@ -254,7 +256,7 @@ fun StatsScreen(report: FullStatisticsReport) {
                                 ) {
                                     Text("${h.playerA} (${h.playerAWins})", style = MaterialTheme.typography.labelLarge, color = ext.goldAccent)
                                     Text("VS", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    Text("(${h.playerBWins}) ${h.playerB}", style = MaterialTheme.typography.labelLarge, color = CrimsonAccent)
+                                    Text("(${h.playerBWins}) ${h.playerB}", style = MaterialTheme.typography.labelLarge, color = LocalLammaColors.current.negative)
                                 }
                                 // Dual-Color Tug-of-War Ratio Bar
                                 Row(
@@ -268,7 +270,7 @@ fun StatsScreen(report: FullStatisticsReport) {
                                         Box(modifier = Modifier.weight(aRatio.coerceAtLeast(0.05f)).fillMaxHeight().background(ext.goldAccent))
                                     }
                                     if (1f - aRatio > 0f) {
-                                        Box(modifier = Modifier.weight((1f - aRatio).coerceAtLeast(0.05f)).fillMaxHeight().background(CrimsonAccent))
+                                        Box(modifier = Modifier.weight((1f - aRatio).coerceAtLeast(0.05f)).fillMaxHeight().background(LocalLammaColors.current.negative))
                                     }
                                 }
                             }
@@ -332,7 +334,8 @@ private fun PodiumColumn(
     accent: Color,
     modifier: Modifier = Modifier
 ) {
-    val winRate = if (player.sessionsPlayed > 0) (player.wins * 100) / player.sessionsPlayed else 0
+    val decided = player.wins + player.losses
+    val winRate = if (decided > 0) (player.wins * 100) / decided else 0
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -348,19 +351,19 @@ private fun PodiumColumn(
             overflow = TextOverflow.Ellipsis
         )
         Surface(
-            modifier = Modifier.fillMaxWidth().height(pillarHeight),
+            modifier = Modifier.fillMaxWidth().heightIn(min = pillarHeight),
             shape = RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp, bottomStart = 8.dp, bottomEnd = 8.dp),
             color = accent.copy(alpha = 0.16f),
             border = BorderStroke(1.2.dp, accent)
         ) {
             Column(
-                modifier = Modifier.fillMaxSize().padding(8.dp),
+                modifier = Modifier.fillMaxWidth().padding(8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
-                Text("#$rank", fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, color = accent)
-                Text("${player.wins} W", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface)
-                Text("$winRate%", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("#$rank", fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, color = MaterialTheme.colorScheme.onSurface)
+                Text(stringResource(R.string.stats_wins_short, player.wins), fontWeight = FontWeight.Bold, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface)
+                Text("$winRate%", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
@@ -385,10 +388,10 @@ private fun CompactStatPill(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(3.dp)
         ) {
-            Text(label, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(label, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(value, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = accent, maxLines = 1)
             if (subtitle.isNotBlank()) {
-                Text(subtitle, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(subtitle, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -397,7 +400,8 @@ private fun CompactStatPill(
 @Composable
 private fun PlayerPerformanceCard(rank: Int, player: PlayerStatsSummary) {
     val ext = LocalLammaColors.current
-    val winRate = if (player.sessionsPlayed > 0) (player.wins * 100) / player.sessionsPlayed else 0
+    val decided = player.wins + player.losses
+    val winRate = if (decided > 0) (player.wins * 100) / decided else 0
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
@@ -419,7 +423,7 @@ private fun PlayerPerformanceCard(rank: Int, player: PlayerStatsSummary) {
                     Column {
                         Text("$rank. ${player.name}", style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(
-                            text = stringResource(R.string.stats_hi_lo_short, player.highestScore, player.lowestScore),
+                            text = stringResource(R.string.stats_hi_lo_short, number(player.highestScore), number(player.lowestScore)),
                             style = MaterialTheme.typography.bodyMedium,
                             fontSize = 12.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -438,7 +442,7 @@ private fun PlayerPerformanceCard(rank: Int, player: PlayerStatsSummary) {
                     )
                 }
             }
-            HorizontalRatioBar(progress = winRate / 100f, color = if (winRate >= 50) PositiveGreen else ext.goldAccent)
+            HorizontalRatioBar(progress = winRate / 100f, color = if (winRate >= 50) LocalLammaColors.current.positive else ext.goldAccent)
         }
     }
 }
@@ -491,7 +495,7 @@ private fun HorizontalRatioBar(progress: Float, color: Color) {
             .clip(RoundedCornerShape(4.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant)
     ) {
-        Box(
+        if (progress > 0f) Box(
             modifier = Modifier
                 .fillMaxWidth(progress.coerceIn(0.04f, 1f))
                 .fillMaxHeight()

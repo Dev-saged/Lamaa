@@ -239,6 +239,14 @@ object TrixEngine {
         }
     }
 
+    fun contractsPerKingdom(gameType: GameType): Int = if (isComplexMode(gameType)) 4 else 5
+
+    /** تتقدّم الممالك من المملكة التي اختارها اللاعبون وتدور بعد الرابعة. */
+    fun kingdomAfter(gameType: GameType, startingKingdom: Int, roundsPlayed: Int): Int {
+        val passed = (roundsPlayed / contractsPerKingdom(gameType)).coerceIn(0, 3)
+        return (startingKingdom + passed).mod(4)
+    }
+
     fun requiredRoundsForCompleteGame(gameType: GameType): Int {
         return if (isComplexMode(gameType)) 16 else 20
     }

@@ -18,7 +18,7 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = ciRunNumber
-        versionName = "4.0.0"
+        versionName = providers.gradleProperty("VERSION_NAME").get()
 
         buildConfigField("String", "GITHUB_REPO", "\"$ciRepo\"")
         buildConfigField("int", "BUILD_NUMBER", "$ciRunNumber")

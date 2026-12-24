@@ -1,5 +1,6 @@
 package com.lamma.app.data.repository
 
+import androidx.room.withTransaction
 import com.lamma.app.data.local.LammaDatabase
 import com.lamma.app.data.local.entity.AuditLogEntity
 import com.lamma.app.data.local.entity.PlayerEntity
@@ -9,6 +10,7 @@ import com.lamma.app.domain.engine.TarneebEngine
 import com.lamma.app.domain.engine.TrixEngine
 import com.lamma.app.domain.model.GameRulesConfig
 import com.lamma.app.domain.model.GameType
+import com.lamma.app.domain.model.GameWinStatus
 import com.lamma.app.domain.model.RoundCalculationResult
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -58,9 +60,31 @@ data class FullStatisticsReport(
     val partnerships: List<PartnershipStatsSummary> = emptyList()
 )
 
-class LammaRepository(private val db: LammaDatabase) {
+private val json = Json { ignoreUnknownKeys = true }
 
-    private val json = Json { ignoreUnknownKeys = true }
+private fun SessionEntity.type(): GameType =
+    runCatching { GameType.valueOf(gameType) }.getOrDefault(GameType.TRIX_CLASSIC)
+
+internal fun SessionEntity.rules(type: GameType): GameRulesConfig =
+    runCatching { json.decodeFromString<GameRulesConfig>(rulesJson) }.getOrDefault(GameRulesConfig.defaultFor(type))
+
+private fun winStatus(
+    type: GameType, rules: GameRulesConfig, rounds: Int, seats: List<Int>, teamA: Int, teamB: Int, names: List<String>
+): GameWinStatus = if (type.isTrix) {
+    TrixEngine.checkWinStatus(type, rounds, seats, names, teamA, teamB)
+} else {
+    TarneebEngine.checkWinStatus(type, rules, seats, teamA, teamB, names)
+}
+
+private fun leader(
+    type: GameType, rules: GameRulesConfig, seats: List<Int>, teamA: Int, teamB: Int, names: List<String>
+): GameWinStatus = if (type.isTrix) {
+    TrixEngine.evaluateWinner(type, seats, teamA, teamB, names)
+} else {
+    TarneebEngine.evaluateLeader(type, rules, seats, teamA, teamB, names)
+}
+
+class LammaRepository(private val db: LammaDatabase) {
 
     fun observePlayers(): Flow<List<PlayerEntity>> = db.playerDao().observeAll()
     fun observeSessions(): Flow<List<SessionEntity>> = db.sessionDao().observeAll()
@@ -113,7 +137,7 @@ class LammaRepository(private val db: LammaDatabase) {
         payloadJson: String,
         result: RoundCalculationResult,
         isManualOverride: Boolean = false
-    ): SessionEntity? {
+    ): SessionEntity? = db.withTransaction {
         val existingRounds = db.roundDao().getForSession(sessionId)
         val nextNumber = (existingRounds.maxOfOrNull { it.roundNumber } ?: 0) + 1
         val round = RoundEntity(
@@ -141,10 +165,11 @@ class LammaRepository(private val db: LammaDatabase) {
                 )
             )
         }
-        return recomputeSessionTotals(sessionId)
+        recomputeSessionTotals(sessionId)
     }
 
-    suspend fun updateRound(round: RoundEntity, auditNote: String): SessionEntity? {
+    suspend fun updateRound(round: RoundEntity, auditNote: String): SessionEntity? = db.withTransaction {
+        val finishedByHand = db.sessionDao().getById(round.sessionId)?.let { wasFinishedByHand(it) } ?: false
         db.roundDao().update(round)
         db.auditLogDao().insert(
             AuditLogEntity(
@@ -153,10 +178,10 @@ class LammaRepository(private val db: LammaDatabase) {
                 detail = "Round ${round.roundNumber}: $auditNote"
             )
         )
-        return recomputeSessionTotals(round.sessionId)
+        recomputeSessionTotals(round.sessionId, keepFinished = finishedByHand)
     }
 
-    suspend fun deleteRound(round: RoundEntity): SessionEntity? {
+    suspend fun deleteRound(round: RoundEntity): SessionEntity? = db.withTransaction {
         db.roundDao().delete(round)
         db.auditLogDao().insert(
             AuditLogEntity(
@@ -165,15 +190,24 @@ class LammaRepository(private val db: LammaDatabase) {
                 detail = "Removed round ${round.roundNumber}"
             )
         )
-        return recomputeSessionTotals(round.sessionId)
+        recomputeSessionTotals(round.sessionId)
     }
 
-    suspend fun recomputeSessionTotals(sessionId: Long): SessionEntity? {
+    private suspend fun wasFinishedByHand(session: SessionEntity): Boolean {
+        if (!session.isFinished) return false
+        val gameType = session.type()
+        val rounds = db.roundDao().getForSession(session.id).size
+        return !winStatus(
+            gameType, session.rules(gameType), rounds, session.seatTotals(),
+            session.teamATotal, session.teamBTotal, session.playerNames()
+        ).isFinished
+    }
+
+    private suspend fun recomputeSessionTotals(sessionId: Long, keepFinished: Boolean = false): SessionEntity? {
         val session = db.sessionDao().getById(sessionId) ?: return null
         val rounds = db.roundDao().getForSession(sessionId)
-        val gameType = runCatching { GameType.valueOf(session.gameType) }.getOrDefault(GameType.TRIX_CLASSIC)
-        val rules = runCatching { json.decodeFromString<GameRulesConfig>(session.rulesJson) }
-            .getOrDefault(GameRulesConfig.defaultFor(gameType))
+        val gameType = session.type()
+        val rules = session.rules(gameType)
 
         val s0 = rounds.sumOf { it.seat0Delta }
         val s1 = rounds.sumOf { it.seat1Delta }
@@ -183,21 +217,18 @@ class LammaRepository(private val db: LammaDatabase) {
         val teamB = rounds.sumOf { it.teamBDelta }
 
         val seatTotals = listOf(s0, s1, s2, s3)
-        val contractsPerKingdom = when {
-            !gameType.isTrix -> 1
-            TrixEngine.isComplexMode(gameType) -> 4
-            else -> 5
-        }
         val nextKingdom = if (gameType.isTrix) {
-            (rounds.size / contractsPerKingdom).coerceIn(0, 3)
+            val start = rounds.firstOrNull()?.kingdomIndex ?: session.currentKingdom
+            TrixEngine.kingdomAfter(gameType, start, rounds.size)
         } else {
             0
         }
 
-        val winStatus = if (gameType.isTrix) {
-            TrixEngine.checkWinStatus(gameType, rounds.size, seatTotals, session.playerNames(), teamA, teamB)
+        val reached = winStatus(gameType, rules, rounds.size, seatTotals, teamA, teamB, session.playerNames())
+        val winStatus = if (keepFinished && !reached.isFinished) {
+            leader(gameType, rules, seatTotals, teamA, teamB, session.playerNames())
         } else {
-            TarneebEngine.checkWinStatus(gameType, rules, seatTotals, teamA, teamB, session.playerNames())
+            reached
         }
 
         val updated = session.copy(
@@ -218,14 +249,11 @@ class LammaRepository(private val db: LammaDatabase) {
 
     suspend fun finishSessionManually(sessionId: Long): SessionEntity? {
         val session = db.sessionDao().getById(sessionId) ?: return null
-        val gameType = runCatching { GameType.valueOf(session.gameType) }.getOrDefault(GameType.TRIX_CLASSIC)
-        val rules = runCatching { json.decodeFromString<GameRulesConfig>(session.rulesJson) }
-            .getOrDefault(GameRulesConfig.defaultFor(gameType))
-        val winStatus = if (gameType.isTrix) {
-            TrixEngine.evaluateWinner(gameType, session.seatTotals(), session.teamATotal, session.teamBTotal, session.playerNames())
-        } else {
-            TarneebEngine.checkWinStatus(gameType, rules.copy(targetScore = Int.MIN_VALUE), session.seatTotals(), session.teamATotal, session.teamBTotal, session.playerNames())
-        }
+        val gameType = session.type()
+        val rules = session.rules(gameType)
+        val winStatus = leader(
+            gameType, rules, session.seatTotals(), session.teamATotal, session.teamBTotal, session.playerNames()
+        )
         val updated = session.copy(
             isFinished = true,
             winnerLabel = winStatus.winnerLabel,
@@ -243,113 +271,112 @@ class LammaRepository(private val db: LammaDatabase) {
             computeStatistics(sessions)
         }
     }
+}
 
-    private fun computeStatistics(sessions: List<SessionEntity>): FullStatisticsReport {
-        if (sessions.isEmpty()) return FullStatisticsReport()
+internal fun computeStatistics(sessions: List<SessionEntity>): FullStatisticsReport {
+    if (sessions.isEmpty()) return FullStatisticsReport()
 
-        val completed = sessions.filter { it.isFinished }
-        val playerMap = mutableMapOf<String, MutableList<Pair<Int, Boolean>>>() // name -> list of (score, won)
-        val partnershipMap = mutableMapOf<String, Pair<Int, Int>>() // teamLabel -> (matches, wins)
-        val h2hMap = mutableMapOf<Pair<String, String>, Triple<Int, Int, Int>>() // (A,B) -> (matches, aWins, bWins)
+    val completed = sessions.filter { it.isFinished }
+    val playerMap = mutableMapOf<String, MutableList<Pair<Int, Boolean?>>>() // name -> list of (score, won)، won = null للجلسة الجارية
+    val partnershipMap = mutableMapOf<String, Pair<Int, Int>>() // teamLabel -> (matches, wins)
+    val h2hMap = mutableMapOf<Pair<String, String>, Triple<Int, Int, Int>>() // (A,B) -> (matches, aWins, bWins)
 
-        for (session in sessions) {
-            val gameType = runCatching { GameType.valueOf(session.gameType) }.getOrDefault(GameType.TRIX_CLASSIC)
-            val rules = runCatching { json.decodeFromString<GameRulesConfig>(session.rulesJson) }
-                .getOrDefault(GameRulesConfig.defaultFor(gameType))
-            val names = session.playerNames()
-            val totals = session.seatTotals()
-            val winnerSeats = if (session.isFinished) {
-                if (gameType.isTrix) {
-                    TrixEngine.checkWinStatus(gameType, 999, totals, names).winningSeatIndices
-                } else {
-                    TarneebEngine.checkWinStatus(
-                        gameType, rules, totals, session.teamATotal, session.teamBTotal, names
-                    ).winningSeatIndices
-                }
-            } else emptyList()
+    for (session in sessions) {
+        val gameType = session.type()
+        val rules = session.rules(gameType)
+        val names = session.playerNames()
+        val totals = session.seatTotals()
+        val winnerSeats = if (session.isFinished) {
+            val reached = winStatus(gameType, rules, Int.MAX_VALUE, totals, session.teamATotal, session.teamBTotal, names)
+            val status = if (reached.isFinished) reached
+            else leader(gameType, rules, totals, session.teamATotal, session.teamBTotal, names)
+            status.winningSeatIndices
+        } else emptyList()
 
-            names.forEachIndexed { idx, name ->
-                val list = playerMap.getOrPut(name) { mutableListOf() }
-                val score = if (rules.isPartnership && !gameType.isTrix && gameType != GameType.TARNEEB_400) {
-                    if (idx == 0 || idx == 2) session.teamATotal else session.teamBTotal
-                } else {
-                    totals[idx]
-                }
-                list += Pair(score, idx in winnerSeats)
+        names.forEachIndexed { idx, name ->
+            val list = playerMap.getOrPut(name) { mutableListOf() }
+            val score = if (rules.isPartnership && gameType != GameType.TARNEEB_400) {
+                if (idx == 0 || idx == 2) session.teamATotal else session.teamBTotal
+            } else {
+                totals[idx]
             }
+            list += Pair(score, if (session.isFinished) idx in winnerSeats else null)
+        }
 
-            if (rules.isPartnership) {
-                val teamAKey = listOf(names[0], names[2]).sorted().joinToString(" & ")
-                val teamBKey = listOf(names[1], names[3]).sorted().joinToString(" & ")
-                val aWon = 0 in winnerSeats
-                val bWon = 1 in winnerSeats
-                val prevA = partnershipMap[teamAKey] ?: (0 to 0)
-                partnershipMap[teamAKey] = (prevA.first + 1) to (prevA.second + if (aWon) 1 else 0)
-                val prevB = partnershipMap[teamBKey] ?: (0 to 0)
-                partnershipMap[teamBKey] = (prevB.first + 1) to (prevB.second + if (bWon) 1 else 0)
-            }
+        if (rules.isPartnership && session.isFinished) {
+            val teamAKey = listOf(names[0], names[2]).sorted().joinToString(" & ")
+            val teamBKey = listOf(names[1], names[3]).sorted().joinToString(" & ")
+            val aWon = 0 in winnerSeats
+            val bWon = 1 in winnerSeats
+            val prevA = partnershipMap[teamAKey] ?: (0 to 0)
+            partnershipMap[teamAKey] = (prevA.first + 1) to (prevA.second + if (aWon) 1 else 0)
+            val prevB = partnershipMap[teamBKey] ?: (0 to 0)
+            partnershipMap[teamBKey] = (prevB.first + 1) to (prevB.second + if (bWon) 1 else 0)
+        }
 
-            if (session.isFinished) {
-                for (i in 0..3) {
-                    for (j in i + 1..3) {
-                        val a = names[i]
-                        val b = names[j]
-                        if (a == b) continue
-                        val key = if (a < b) a to b else b to a
-                        val cur = h2hMap[key] ?: Triple(0, 0, 0)
-                        val firstWon = if (a < b) (i in winnerSeats && j !in winnerSeats) else (j in winnerSeats && i !in winnerSeats)
-                        val secondWon = if (a < b) (j in winnerSeats && i !in winnerSeats) else (i in winnerSeats && j !in winnerSeats)
-                        h2hMap[key] = Triple(
-                            cur.first + 1,
-                            cur.second + if (firstWon) 1 else 0,
-                            cur.third + if (secondWon) 1 else 0
-                        )
-                    }
+        if (session.isFinished) {
+            for (i in 0..3) {
+                for (j in i + 1..3) {
+                    val a = names[i]
+                    val b = names[j]
+                    if (a == b) continue
+                    val key = if (a < b) a to b else b to a
+                    val cur = h2hMap[key] ?: Triple(0, 0, 0)
+                    val firstWon = if (a < b) (i in winnerSeats && j !in winnerSeats) else (j in winnerSeats && i !in winnerSeats)
+                    val secondWon = if (a < b) (j in winnerSeats && i !in winnerSeats) else (i in winnerSeats && j !in winnerSeats)
+                    h2hMap[key] = Triple(
+                        cur.first + 1,
+                        cur.second + if (firstWon) 1 else 0,
+                        cur.third + if (secondWon) 1 else 0
+                    )
                 }
             }
         }
-
-        val leaderboard = playerMap.map { (name, entries) ->
-            val wins = entries.count { it.second }
-            val losses = entries.size - wins
-            PlayerStatsSummary(
-                name = name,
-                sessionsPlayed = entries.size,
-                wins = wins,
-                losses = losses,
-                highestScore = entries.maxOf { it.first },
-                lowestScore = entries.minOf { it.first },
-                totalPoints = entries.sumOf { it.first }
-            )
-        }.sortedWith(compareByDescending<PlayerStatsSummary> { it.wins }.thenByDescending { it.totalPoints })
-
-        val byGame = GameType.entries.mapNotNull { gt ->
-            val list = sessions.filter { it.gameType == gt.name }
-            if (list.isEmpty()) null else GameStatsSummary(gt, list.size, list.count { it.isFinished })
-        }
-
-        val h2h = h2hMap.map { (pair, stats) ->
-            HeadToHeadSummary(pair.first, pair.second, stats.first, stats.second, stats.third)
-        }.sortedByDescending { it.matchesTogether }.take(10)
-
-        val partnerships = partnershipMap.map { (label, stats) ->
-            PartnershipStatsSummary(label, stats.first, stats.second)
-        }.sortedByDescending { it.wins }.take(10)
-
-        val highest = leaderboard.maxByOrNull { it.highestScore }?.let { it.name to it.highestScore }
-        val lowest = leaderboard.minByOrNull { it.lowestScore }?.let { it.name to it.lowestScore }
-
-        return FullStatisticsReport(
-            totalSessions = sessions.size,
-            completedSessions = completed.size,
-            topWinner = leaderboard.maxByOrNull { it.wins },
-            mostLosses = leaderboard.maxByOrNull { it.losses },
-            highestScoreRecord = highest,
-            lowestScoreRecord = lowest,
-            leaderboard = leaderboard,
-            byGame = byGame,
-            headToHead = h2h,
-            partnerships = partnerships
-        )
     }
+
+    val leaderboard = playerMap.map { (name, entries) ->
+        // الأرقام القياسية من الجلسات المنتهية فقط متى وُجدت
+        val records = entries.filter { it.second != null }.ifEmpty { entries }
+        val wins = entries.count { it.second == true }
+        val losses = entries.count { it.second == false }
+        PlayerStatsSummary(
+            name = name,
+            sessionsPlayed = entries.size,
+            wins = wins,
+            losses = losses,
+            highestScore = records.maxOf { it.first },
+            lowestScore = records.minOf { it.first },
+            totalPoints = entries.sumOf { it.first }
+        )
+    }.sortedWith(compareByDescending<PlayerStatsSummary> { it.wins }.thenByDescending { it.totalPoints })
+
+    val byGame = GameType.entries.mapNotNull { gt ->
+        val list = sessions.filter { it.gameType == gt.name }
+        if (list.isEmpty()) null else GameStatsSummary(gt, list.size, list.count { it.isFinished })
+    }
+
+    val h2h = h2hMap.map { (pair, stats) ->
+        HeadToHeadSummary(pair.first, pair.second, stats.first, stats.second, stats.third)
+    }.sortedByDescending { it.matchesTogether }.take(10)
+
+    val partnerships = partnershipMap.map { (label, stats) ->
+        PartnershipStatsSummary(label, stats.first, stats.second)
+    }.sortedByDescending { it.wins }.take(10)
+
+    val ranked = leaderboard.filter { it.wins + it.losses > 0 }.ifEmpty { leaderboard }
+    val highest = ranked.maxByOrNull { it.highestScore }?.let { it.name to it.highestScore }
+    val lowest = ranked.minByOrNull { it.lowestScore }?.let { it.name to it.lowestScore }
+
+    return FullStatisticsReport(
+        totalSessions = sessions.size,
+        completedSessions = completed.size,
+        topWinner = leaderboard.maxByOrNull { it.wins },
+        mostLosses = leaderboard.maxByOrNull { it.losses },
+        highestScoreRecord = highest,
+        lowestScoreRecord = lowest,
+        leaderboard = leaderboard,
+        byGame = byGame,
+        headToHead = h2h,
+        partnerships = partnerships
+    )
 }

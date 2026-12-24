@@ -3,9 +3,6 @@ package com.lamma.app.ui.components
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -15,18 +12,15 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
@@ -44,17 +38,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.foundation.layout.heightIn
+import com.lamma.app.ui.motion.pressScale
+import com.lamma.app.ui.motion.rememberHaptics
 import androidx.compose.ui.unit.sp
 import com.lamma.app.R
 import com.lamma.app.ui.theme.LocalLammaColors
@@ -67,22 +61,17 @@ fun Modifier.bouncyClickable(
     enabled: Boolean = true,
     onClick: () -> Unit
 ): Modifier = composed {
-    val haptic = LocalHapticFeedback.current
+    val haptics = rememberHaptics()
     val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        targetValue = if (isPressed && enabled) 0.96f else 1f,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
-        label = "bouncy_scale"
-    )
     this
-        .scale(scale)
+        .pressScale(interactionSource)
         .clickable(
             enabled = enabled,
             interactionSource = interactionSource,
-            indication = null
+            indication = null,
+            role = Role.Button
         ) {
-            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            haptics.tick()
             onClick()
         }
 }
@@ -115,8 +104,7 @@ fun FloatingLuxuryNavBar(
             shape = RoundedCornerShape(26.dp),
             color = ext.cardFace,
             shadowElevation = 10.dp,
-            tonalElevation = 4.dp,
-            border = BorderStroke(1.2.dp, ext.goldAccent.copy(alpha = 0.45f))
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
         ) {
             Row(
                 modifier = Modifier
@@ -153,8 +141,7 @@ fun FloatingLuxuryNavBar(
                         )
                         Text(
                             text = item.label,
-                            fontSize = 11.sp,
-                            fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Medium,
+                            style = MaterialTheme.typography.labelSmall,
                             color = contentColor,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -200,7 +187,7 @@ fun <T> UniformSegmentedControl(
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .height(40.dp)
+                        .heightIn(min = 48.dp)
                         .clip(RoundedCornerShape(10.dp))
                         .background(bg)
                         .bouncyClickable { onSelect(value) },
@@ -209,8 +196,6 @@ fun <T> UniformSegmentedControl(
                     Text(
                         text = label,
                         style = MaterialTheme.typography.labelLarge,
-                        fontSize = 13.sp,
-                        fontWeight = if (isSel) FontWeight.ExtraBold else FontWeight.SemiBold,
                         color = fg,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -230,7 +215,7 @@ fun <T> UniformSegmentedControl(
 fun AnimatedScoreText(
     score: Int,
     color: Color,
-    fontSize: TextUnit = 30.sp
+    style: TextStyle = MaterialTheme.typography.displaySmall
 ) {
     AnimatedContent(
         targetState = score,
@@ -244,9 +229,9 @@ fun AnimatedScoreText(
         label = "score_anim"
     ) { value ->
         Text(
-            text = value.toString(),
-            fontSize = fontSize,
-            fontWeight = FontWeight.ExtraBold,
+            text = number(value),
+            style = style,
+            maxLines = 1,
             color = color
         )
     }
@@ -268,7 +253,7 @@ fun ThemeSwatchCard(
     val ext = LocalLammaColors.current
     Surface(
         modifier = modifier
-            .height(74.dp)
+            .heightIn(min = 76.dp)
             .bouncyClickable(onClick = onClick),
         shape = RoundedCornerShape(16.dp),
         color = if (selected) MaterialTheme.colorScheme.primaryContainer else ext.cardFace,
@@ -305,6 +290,7 @@ fun UpdateAvailableDialog(
     updateInfo: AppUpdateInfo,
     isDownloading: Boolean,
     progress: Float,
+    failed: Boolean,
     onDownloadAndInstall: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -317,9 +303,16 @@ fun UpdateAvailableDialog(
                 Text(stringResource(R.string.update_available_msg, updateInfo.tagName))
                 if (updateInfo.notes.isNotBlank()) {
                     Text(
-                        text = updateInfo.notes.take(280),
+                        text = updateInfo.notes.lines().map { it.trimStart('#', ' ') }.filter { it.isNotBlank() }.take(6).joinToString("\n"),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                if (failed && !isDownloading) {
+                    Text(
+                        text = stringResource(R.string.update_download_failed),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error
                     )
                 }
                 if (isDownloading) {

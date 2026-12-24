@@ -1,5 +1,9 @@
 package com.lamma.app.ui
 
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
@@ -21,6 +25,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.lamma.app.AppContainer
 import com.lamma.app.R
+import com.lamma.app.audio.VoicePackState
 import com.lamma.app.data.preferences.UserSettings
 import com.lamma.app.data.repository.FullStatisticsReport
 import com.lamma.app.domain.model.GameType
@@ -34,7 +39,9 @@ import com.lamma.app.ui.screens.SessionsScreen
 import com.lamma.app.ui.screens.SettingsScreen
 import com.lamma.app.ui.screens.StatsScreen
 import com.lamma.app.update.AppUpdateInfo
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private object Routes {
     const val HOME = "home"
@@ -57,18 +64,28 @@ fun LammaApp(
     val currentRoute = navBackStackEntry?.destination?.route
 
     val activeSession by container.repository.observeLatestActiveSession().collectAsState(initial = null)
-    val allSessions by container.repository.observeSessions().collectAsState(initial = emptyList())
+    val allSessions by container.repository.observeSessions().collectAsState(initial = null)
+    val voicePackState by container.voicePack.state.collectAsState()
     val savedPlayers by container.repository.observePlayers().collectAsState(initial = emptyList())
     val statsReport by container.repository.observeStatistics().collectAsState(initial = FullStatisticsReport())
 
     // Automatic silent update check against GitHub Releases on launch
     var availableUpdate by remember { mutableStateOf<AppUpdateInfo?>(null) }
     var isDownloadingUpdate by remember { mutableStateOf(false) }
+    var downloadFailed by remember { mutableStateOf(false) }
     var downloadProgress by remember { mutableFloatStateOf(0f) }
+
+    // أول استخدام فقط: بعد نجاح التنزيل لا يُلمس الإنترنت للصوت مرة أخرى
+    LaunchedEffect(settings.commentaryEnabled) {
+        if (settings.commentaryEnabled) {
+            container.voicePack.ensureInstalled()
+            container.voicePack.retryWhenOnline()
+        }
+    }
 
     LaunchedEffect(Unit) {
         container.updateManager.checkForUpdate().onSuccess { info ->
-            if (info != null) availableUpdate = info
+            if (info != null) availableUpdate = info else container.updateManager.clearDownloads()
         }
     }
 
@@ -81,6 +98,7 @@ fun LammaApp(
     )
 
     Scaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
             if (currentRoute in topLevelRoutes) {
                 FloatingLuxuryNavBar(
@@ -99,12 +117,16 @@ fun LammaApp(
         NavHost(
             navController = navController,
             startDestination = Routes.HOME,
+            enterTransition = { fadeIn(tween(220)) },
+            exitTransition = { fadeOut(tween(120)) },
             modifier = Modifier.padding(padding)
         ) {
             composable(Routes.HOME) {
                 HomeScreen(
                     activeSession = activeSession,
                     currentPreset = settings.themePreset,
+                    voicePackState = if (settings.commentaryEnabled) voicePackState else VoicePackState.Ready,
+                    onRetryVoicePack = container.voicePack::ensureInstalled,
                     onSelectThemePreset = { preset ->
                         scope.launch { container.preferences.setThemePreset(preset) }
                     },
@@ -116,7 +138,8 @@ fun LammaApp(
                 SessionsScreen(
                     sessions = allSessions,
                     onOpenSession = { id -> navController.navigate("scoreboard/$id") },
-                    onDeleteSession = { id -> scope.launch { container.repository.deleteSession(id) } }
+                    onDeleteSession = { id -> scope.launch { container.repository.deleteSession(id) } },
+                    onStartFirst = { navController.popBackStack(Routes.HOME, inclusive = false) }
                 )
             }
             composable(Routes.STATS) {
@@ -132,6 +155,7 @@ fun LammaApp(
                     voiceRecorder = container.voiceRecorder,
                     commentaryEngine = container.commentaryEngine,
                     updateManager = container.updateManager,
+                    voicePack = container.voicePack,
                     onUpdateFound = { info -> availableUpdate = info },
                     onDeletePlayer = { p -> scope.launch { container.repository.deletePlayer(p) } },
                     onLanguageChanged = onLanguageChanged
@@ -150,8 +174,8 @@ fun LammaApp(
                     onStartSession = { names, rules, startSeat, startKingdom ->
                         scope.launch {
                             val id = container.repository.createSession(gameType, rules, names, startSeat, startKingdom)
-                            navController.navigate("scoreboard/$id") {
-                                popUpTo(Routes.HOME)
+                            withContext(Dispatchers.Main.immediate) {
+                                navController.navigate("scoreboard/$id") { popUpTo(Routes.HOME) }
                             }
                         }
                     }
@@ -182,23 +206,26 @@ fun LammaApp(
         }
     }
 
-    availableUpdate?.let { info ->
+    // لا يقاطع اللعب: يظهر في الشاشات الرئيسية فقط
+    availableUpdate?.takeIf { currentRoute in topLevelRoutes || isDownloadingUpdate }?.let { info ->
         UpdateAvailableDialog(
             updateInfo = info,
             isDownloading = isDownloadingUpdate,
             progress = downloadProgress,
+            failed = downloadFailed,
             onDownloadAndInstall = {
                 isDownloadingUpdate = true
+                downloadFailed = false
                 downloadProgress = 0f
                 scope.launch {
-                    val res = container.updateManager.downloadApk(info.apkDownloadUrl) { p ->
+                    val res = container.updateManager.downloadApk(info) { p ->
                         downloadProgress = p
                     }
                     isDownloadingUpdate = false
                     res.onSuccess { file ->
                         container.updateManager.launchInstaller(file)
                         availableUpdate = null
-                    }
+                    }.onFailure { downloadFailed = true }
                 }
             },
             onDismiss = { availableUpdate = null }
