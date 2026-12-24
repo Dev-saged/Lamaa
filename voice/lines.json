@@ -1,0 +1,854 @@
+{
+ "phrases": [
+  {
+   "key": "lp_1",
+   "category": "LEADER_PRAISE",
+   "intensity": "MILD",
+   "text": "والله إنك وحش!"
+  },
+  {
+   "key": "lp_2",
+   "category": "LEADER_PRAISE",
+   "intensity": "MILD",
+   "text": "بشوف فاتحة معك اليوم، اللهم صلّي عالنبي!"
+  },
+  {
+   "key": "lp_3",
+   "category": "LEADER_PRAISE",
+   "intensity": "MILD",
+   "text": "يا عيني عليك، مين قدّك الليلة!"
+  },
+  {
+   "key": "lp_4",
+   "category": "LEADER_PRAISE",
+   "intensity": "BALANCED",
+   "text": "يا كبير الطاولة، أبدعت والله أبدعت!"
+  },
+  {
+   "key": "lp_5",
+   "category": "LEADER_PRAISE",
+   "intensity": "BALANCED",
+   "text": "الليلة طاولتك ولعبتك، والباقي بيتفرجوا!"
+  },
+  {
+   "key": "lp_6",
+   "category": "LEADER_PRAISE",
+   "intensity": "HEAVY_ROAST",
+   "text": "ارحمهم شوي، قاعد تدرّسهم أصول الشدّة!"
+  },
+  {
+   "key": "lp_7",
+   "category": "LEADER_PRAISE",
+   "intensity": "HEAVY_ROAST",
+   "text": "ولّعها، الصدارة إلك عن جدارة!"
+  },
+  {
+   "key": "tr_1",
+   "category": "TRAILER_ROAST",
+   "intensity": "MILD",
+   "text": "ولا يهمّك، الجولات الجاية إلك!"
+  },
+  {
+   "key": "tr_2",
+   "category": "TRAILER_ROAST",
+   "intensity": "BALANCED",
+   "text": "شكلها الليلة مش ليلتك بالمرّة!"
+  },
+  {
+   "key": "tr_3",
+   "category": "TRAILER_ROAST",
+   "intensity": "BALANCED",
+   "text": "قوم اشربلك كاسة شاي وراجع حساباتك!"
+  },
+  {
+   "key": "tr_4",
+   "category": "TRAILER_ROAST",
+   "intensity": "HEAVY_ROAST",
+   "text": "إنت شو بتعمل بحالك؟ صحصح معنا!"
+  },
+  {
+   "key": "tr_5",
+   "category": "TRAILER_ROAST",
+   "intensity": "HEAVY_ROAST",
+   "text": "جاي تلعب شدّة ولا جاي تتبرّع بالنقاط؟"
+  },
+  {
+   "key": "tr_6",
+   "category": "TRAILER_ROAST",
+   "intensity": "HEAVY_ROAST",
+   "text": "الظاهر إنك بتلعب مع الفريق التاني!"
+  },
+  {
+   "key": "tr_7",
+   "category": "TRAILER_ROAST",
+   "intensity": "HEAVY_ROAST",
+   "text": "فوق معنا، ورقك مسحور ولا إنت مش مركّز؟"
+  },
+  {
+   "key": "bl_1",
+   "category": "BIG_LOSS",
+   "intensity": "MILD",
+   "text": "الله يعينك على هالنتيجة، بتتعوّض!"
+  },
+  {
+   "key": "bl_2",
+   "category": "BIG_LOSS",
+   "intensity": "BALANCED",
+   "text": "أوف أوف أوف، هالجولة كسرت الظهر كسر!"
+  },
+  {
+   "key": "bl_3",
+   "category": "BIG_LOSS",
+   "intensity": "BALANCED",
+   "text": "شو اللي صار معك؟ نزل عليك السقف مرّة وحدة!"
+  },
+  {
+   "key": "bl_4",
+   "category": "BIG_LOSS",
+   "intensity": "HEAVY_ROAST",
+   "text": "خسارة من العيار التقيل، بدها قهوة سادة!"
+  },
+  {
+   "key": "bl_5",
+   "category": "BIG_LOSS",
+   "intensity": "HEAVY_ROAST",
+   "text": "لو سكتت وما دبّلت كان أسترلك!"
+  },
+  {
+   "key": "bl_6",
+   "category": "BIG_LOSS",
+   "intensity": "HEAVY_ROAST",
+   "text": "يا ساتر، هاد مش سكور، هاد زلزال عالطاولة!"
+  },
+  {
+   "key": "cf_1",
+   "category": "COMEBACK_FLIP",
+   "intensity": "MILD",
+   "text": "يا سلام على هالقلبة، رجعت بقوّة!"
+  },
+  {
+   "key": "cf_2",
+   "category": "COMEBACK_FLIP",
+   "intensity": "BALANCED",
+   "text": "قلبت الطاولة عليهم كلهم، يا عيني عالريمونتادا!"
+  },
+  {
+   "key": "cf_3",
+   "category": "COMEBACK_FLIP",
+   "intensity": "HEAVY_ROAST",
+   "text": "شوف شوف، اللي كان يضحك قبل شوي بلّش يتعرّق!"
+  },
+  {
+   "key": "cf_4",
+   "category": "COMEBACK_FLIP",
+   "intensity": "BALANCED",
+   "text": "انقلبت الموازين لصالحك، الطاولة ولعت نار!"
+  },
+  {
+   "key": "nw_1",
+   "category": "NEAR_WIN",
+   "intensity": "MILD",
+   "text": "ضايل تكّة وحدة وتخلص السهرة إلك!"
+  },
+  {
+   "key": "nw_2",
+   "category": "NEAR_WIN",
+   "intensity": "BALANCED",
+   "text": "عالباب، خطوة وحدة وبتسكّر الطاولة!"
+  },
+  {
+   "key": "nw_3",
+   "category": "NEAR_WIN",
+   "intensity": "HEAVY_ROAST",
+   "text": "جهّزوا الكاس يا شباب، شكله بده ينهيها بدري!"
+  },
+  {
+   "key": "nw_4",
+   "category": "NEAR_WIN",
+   "intensity": "BALANCED",
+   "text": "دقّت ساعة الحسم، جولة وحدة وبتصير بطل اللمّة!"
+  },
+  {
+   "key": "kb_1",
+   "category": "KABOOT",
+   "intensity": "MILD",
+   "text": "كبوت عالمي، ما خلّيتلهم ولا لطش!"
+  },
+  {
+   "key": "kb_2",
+   "category": "KABOOT",
+   "intensity": "BALANCED",
+   "text": "كبوت ناري، مسحت فيهم الطاولة مسح!"
+  },
+  {
+   "key": "kb_3",
+   "category": "KABOOT",
+   "intensity": "HEAVY_ROAST",
+   "text": "كبوت من الآخر، خلص لمّوا الورق وروحوا ناموا!"
+  },
+  {
+   "key": "kb_4",
+   "category": "KABOOT",
+   "intensity": "HEAVY_ROAST",
+   "text": "الله محيّيك، هاد كبوت للتاريخ!"
+  },
+  {
+   "key": "wn_1",
+   "category": "WINNER_ANNOUNCE",
+   "intensity": "MILD",
+   "text": "ألف مبروك الفوز يا أبطال الطاولة!"
+  },
+  {
+   "key": "wn_2",
+   "category": "WINNER_ANNOUNCE",
+   "intensity": "BALANCED",
+   "text": "انتهت السهرة رسمي، والكبير بضلّه كبير!"
+  },
+  {
+   "key": "wn_3",
+   "category": "WINNER_ANNOUNCE",
+   "intensity": "HEAVY_ROAST",
+   "text": "فوز ساحق، والخسران عليه الشاي والكنافة!"
+  },
+  {
+   "key": "wn_4",
+   "category": "WINNER_ANNOUNCE",
+   "intensity": "BALANCED",
+   "text": "ارفع الكاس، الليلة ليلتك والكل بشهدلك!"
+  },
+  {
+   "key": "rb_1",
+   "category": "RANDOM_BANTER",
+   "intensity": "MILD",
+   "text": "خلّوا اللعب حامي يا شباب، السهرة لسا بأوّلها!"
+  },
+  {
+   "key": "rb_2",
+   "category": "RANDOM_BANTER",
+   "intensity": "BALANCED",
+   "text": "ركّز بورقك وسيبك من الكلام، الطاولة ما بترحم!"
+  },
+  {
+   "key": "rb_3",
+   "category": "RANDOM_BANTER",
+   "intensity": "HEAVY_ROAST",
+   "text": "بلا حركات من تحت الطاولة، كل شي مسجّل ومحسوب!"
+  },
+  {
+   "key": "rb_4",
+   "category": "RANDOM_BANTER",
+   "intensity": "HEAVY_ROAST",
+   "text": "يا شباب هدّوا اللعب شوي، الجيران سمعوا صراخكم!"
+  },
+  {
+   "key": "id_1",
+   "category": "IDLE_SLEEPY",
+   "intensity": "MILD",
+   "text": "إيش ننام؟ مالكو نعسانين اليوم!"
+  },
+  {
+   "key": "id_2",
+   "category": "IDLE_SLEEPY",
+   "intensity": "MILD",
+   "text": "يا شباب الورق نشف بإيديكو، إرمي الورقة وخلّصنا!"
+  },
+  {
+   "key": "id_3",
+   "category": "IDLE_SLEEPY",
+   "intensity": "MILD",
+   "text": "ألو؟ حدا صاحي عالطاولة ولا أروح أجيب مخدّات؟"
+  },
+  {
+   "key": "id_4",
+   "category": "IDLE_SLEEPY",
+   "intensity": "MILD",
+   "text": "شو قصتكم مطوّلين؟ بتخطّطوا لتحرير العالم ولا بتلعبوا شدّة؟"
+  },
+  {
+   "key": "id_5",
+   "category": "IDLE_SLEEPY",
+   "intensity": "BALANCED",
+   "text": "طوّلت المملكة يا جماعة! الشاي برد والقهوة صارت ميّة!"
+  },
+  {
+   "key": "id_6",
+   "category": "IDLE_SLEEPY",
+   "intensity": "BALANCED",
+   "text": "حرّكوا حالكم شوي! السهرة رح تخلص وإحنا بنفس الجولة!"
+  },
+  {
+   "key": "id_7",
+   "category": "IDLE_SLEEPY",
+   "intensity": "BALANCED",
+   "text": "يا عمي إرمي أي ورقة، ما رح يتغيّر شي بالنتيجة!"
+  },
+  {
+   "key": "id_8",
+   "category": "IDLE_SLEEPY",
+   "intensity": "BALANCED",
+   "text": "البطارية رح تخلص وإنتو لسا بتفكروا بالورقة!"
+  },
+  {
+   "key": "id_9",
+   "category": "IDLE_SLEEPY",
+   "intensity": "BALANCED",
+   "text": "يلا يا أبطال، السرعة سرعة! مش قاعدين نلعب شطرنج!"
+  },
+  {
+   "key": "id_10",
+   "category": "IDLE_SLEEPY",
+   "intensity": "MILD",
+   "text": "أوعى تكونوا نمتوا وإحنا بنستنى السكور!"
+  },
+  {
+   "key": "id_11",
+   "category": "IDLE_SLEEPY",
+   "intensity": "BALANCED",
+   "text": "شكله في واحد قاعد يعدّ الورق على أصابعه!"
+  },
+  {
+   "key": "id_12",
+   "category": "IDLE_SLEEPY",
+   "intensity": "HEAVY_ROAST",
+   "text": "يا زلمة لو بدك تخترع صاروخ كان خلّصت أسرع من هيك!"
+  },
+  {
+   "key": "id_13",
+   "category": "IDLE_SLEEPY",
+   "intensity": "MILD",
+   "text": "الهدوء هاد مش طبيعي، أكيد في تدبيلة مرتّبة عالطريق!"
+  },
+  {
+   "key": "id_14",
+   "category": "IDLE_SLEEPY",
+   "intensity": "BALANCED",
+   "text": "قوموا اعملوا قهوة عشان تصحصحوا، هيك ما بمشي الحال!"
+  },
+  {
+   "key": "id_15",
+   "category": "IDLE_SLEEPY",
+   "intensity": "HEAVY_ROAST",
+   "text": "صارلنا ساعة بهالجولة! شو بتلعبوا بالعرض البطيء؟"
+  },
+  {
+   "key": "id_16",
+   "category": "IDLE_SLEEPY",
+   "intensity": "BALANCED",
+   "text": "يلا سجّلوا النتيجة وخلّينا نولّع الجولة اللي بعدها!"
+  },
+  {
+   "key": "id_17",
+   "category": "IDLE_SLEEPY",
+   "intensity": "HEAVY_ROAST",
+   "text": "يا ساتر! أبطأ طاولة شدّة شفتها بحياتي!"
+  },
+  {
+   "key": "id_18",
+   "category": "IDLE_SLEEPY",
+   "intensity": "MILD",
+   "text": "يا شباب شدّوا الهمّة، الليل طويل واللعب حلاوته بالحماس!"
+  },
+  {
+   "key": "id_19",
+   "category": "IDLE_SLEEPY",
+   "intensity": "BALANCED",
+   "text": "مين اللي ماسك الدور ونايم؟ صحّوه يا جماعة!"
+  },
+  {
+   "key": "id_20",
+   "category": "IDLE_SLEEPY",
+   "intensity": "HEAVY_ROAST",
+   "text": "خلص يا عمي! إذا ما لعبتوا هسّا رح أحسبكم كلكم خسرانين!"
+  }
+ ],
+ "names": [
+  {
+   "key": "sajed",
+   "text": "ساجد"
+  },
+  {
+   "key": "mohammad",
+   "text": "محمد"
+  },
+  {
+   "key": "ahmad",
+   "text": "احمد"
+  },
+  {
+   "key": "mahmoud",
+   "text": "محمود"
+  },
+  {
+   "key": "shadi",
+   "text": "شادي"
+  },
+  {
+   "key": "khaled",
+   "text": "خالد"
+  },
+  {
+   "key": "omar",
+   "text": "عمر"
+  },
+  {
+   "key": "ali",
+   "text": "علي"
+  },
+  {
+   "key": "hasan",
+   "text": "حسن"
+  },
+  {
+   "key": "hussein",
+   "text": "حسين"
+  },
+  {
+   "key": "yousef",
+   "text": "يوسف"
+  },
+  {
+   "key": "ibrahim",
+   "text": "ابراهيم"
+  },
+  {
+   "key": "abdullah",
+   "text": "عبدالله"
+  },
+  {
+   "key": "abed",
+   "text": "عبد"
+  },
+  {
+   "key": "tareq",
+   "text": "طارق"
+  },
+  {
+   "key": "rami",
+   "text": "رامي"
+  },
+  {
+   "key": "sami",
+   "text": "سامي"
+  },
+  {
+   "key": "fadi",
+   "text": "فادي"
+  },
+  {
+   "key": "hani",
+   "text": "هاني"
+  },
+  {
+   "key": "kareem",
+   "text": "كريم"
+  },
+  {
+   "key": "ziad",
+   "text": "زياد"
+  },
+  {
+   "key": "mustafa",
+   "text": "مصطفي"
+  },
+  {
+   "key": "islam",
+   "text": "اسلام"
+  },
+  {
+   "key": "bilal",
+   "text": "بلال"
+  },
+  {
+   "key": "anas",
+   "text": "انس"
+  },
+  {
+   "key": "yazan",
+   "text": "يزن"
+  },
+  {
+   "key": "hamza",
+   "text": "حمزه"
+  },
+  {
+   "key": "moath",
+   "text": "معاذ"
+  },
+  {
+   "key": "abdulrahman",
+   "text": "عبدالرحمن"
+  },
+  {
+   "key": "alpro",
+   "text": "البرو"
+  },
+  {
+   "key": "wasim",
+   "text": "وسيم"
+  },
+  {
+   "key": "nadeem",
+   "text": "نديم"
+  },
+  {
+   "key": "tamer",
+   "text": "تامر"
+  },
+  {
+   "key": "ayman",
+   "text": "ايمن"
+  },
+  {
+   "key": "basel",
+   "text": "باسل"
+  },
+  {
+   "key": "momen",
+   "text": "مؤمن"
+  },
+  {
+   "key": "moataz",
+   "text": "معتز"
+  },
+  {
+   "key": "saleh",
+   "text": "صالح"
+  },
+  {
+   "key": "saeed",
+   "text": "سعيد"
+  },
+  {
+   "key": "nasser",
+   "text": "ناصر"
+  },
+  {
+   "key": "jamal",
+   "text": "جمال"
+  },
+  {
+   "key": "kamal",
+   "text": "كمال"
+  },
+  {
+   "key": "alaa",
+   "text": "علاء"
+  },
+  {
+   "key": "bahaa",
+   "text": "بهاء"
+  },
+  {
+   "key": "diyaa",
+   "text": "ضياء"
+  },
+  {
+   "key": "waleed",
+   "text": "وليد"
+  },
+  {
+   "key": "majed",
+   "text": "ماجد"
+  },
+  {
+   "key": "raed",
+   "text": "رائد"
+  },
+  {
+   "key": "adel",
+   "text": "عادل"
+  },
+  {
+   "key": "nabil",
+   "text": "نبيل"
+  },
+  {
+   "key": "salem",
+   "text": "سالم"
+  },
+  {
+   "key": "mazen",
+   "text": "مازن"
+  },
+  {
+   "key": "fares",
+   "text": "فارس"
+  },
+  {
+   "key": "murad",
+   "text": "مراد"
+  },
+  {
+   "key": "issam",
+   "text": "عصام"
+  },
+  {
+   "key": "hussam",
+   "text": "حسام"
+  },
+  {
+   "key": "bashar",
+   "text": "بشار"
+  },
+  {
+   "key": "nidal",
+   "text": "نضال"
+  },
+  {
+   "key": "jihad",
+   "text": "جهاد"
+  },
+  {
+   "key": "osama",
+   "text": "اسامه"
+  },
+  {
+   "key": "qasem",
+   "text": "قاسم"
+  },
+  {
+   "key": "haitham",
+   "text": "هيثم"
+  },
+  {
+   "key": "iyad",
+   "text": "اياد"
+  },
+  {
+   "key": "imad",
+   "text": "عماد"
+  },
+  {
+   "key": "ashraf",
+   "text": "اشرف"
+  },
+  {
+   "key": "akram",
+   "text": "اكرم"
+  },
+  {
+   "key": "munther",
+   "text": "منذر"
+  },
+  {
+   "key": "tawfiq",
+   "text": "توفيق"
+  },
+  {
+   "key": "rafiq",
+   "text": "رفيق"
+  },
+  {
+   "key": "salah",
+   "text": "صلاح"
+  },
+  {
+   "key": "yasser",
+   "text": "ياسر"
+  },
+  {
+   "key": "tayseer",
+   "text": "تيسير"
+  },
+  {
+   "key": "samir",
+   "text": "سمير"
+  },
+  {
+   "key": "munir",
+   "text": "منير"
+  },
+  {
+   "key": "sharif",
+   "text": "شريف"
+  },
+  {
+   "key": "mahdi",
+   "text": "مهدي"
+  },
+  {
+   "key": "rashed",
+   "text": "راشد"
+  },
+  {
+   "key": "saif",
+   "text": "سيف"
+  },
+  {
+   "key": "laith",
+   "text": "ليث"
+  },
+  {
+   "key": "ghaith",
+   "text": "غيث"
+  },
+  {
+   "key": "zaid",
+   "text": "زيد"
+  },
+  {
+   "key": "adam",
+   "text": "ادم"
+  },
+  {
+   "key": "noor",
+   "text": "نور"
+  },
+  {
+   "key": "siraj",
+   "text": "سراج"
+  },
+  {
+   "key": "hazem",
+   "text": "حازم"
+  },
+  {
+   "key": "hatem",
+   "text": "حاتم"
+  },
+  {
+   "key": "yahya",
+   "text": "يحيي"
+  },
+  {
+   "key": "zakaria",
+   "text": "زكريا"
+  },
+  {
+   "key": "mousa",
+   "text": "موسي"
+  },
+  {
+   "key": "issa",
+   "text": "عيسي"
+  },
+  {
+   "key": "dawoud",
+   "text": "داود"
+  },
+  {
+   "key": "sulaiman",
+   "text": "سليمان"
+  },
+  {
+   "key": "fahad",
+   "text": "فهد"
+  },
+  {
+   "key": "amjad",
+   "text": "امجد"
+  },
+  {
+   "key": "marwan",
+   "text": "مروان"
+  },
+  {
+   "key": "ghassan",
+   "text": "غسان"
+  },
+  {
+   "key": "adnan",
+   "text": "عدنان"
+  },
+  {
+   "key": "firas",
+   "text": "فراس"
+  },
+  {
+   "key": "ziyad2",
+   "text": "يزيد"
+  },
+  {
+   "key": "obada",
+   "text": "عباده"
+  },
+  {
+   "key": "ammar",
+   "text": "عمار"
+  },
+  {
+   "key": "baraa",
+   "text": "براء"
+  },
+  {
+   "key": "hamoudi",
+   "text": "حمودي"
+  },
+  {
+   "key": "abood",
+   "text": "عبود"
+  },
+  {
+   "key": "soso",
+   "text": "سوسو"
+  },
+  {
+   "key": "mido",
+   "text": "ميدو"
+  },
+  {
+   "key": "abo_abed",
+   "text": "ابو العبد"
+  },
+  {
+   "key": "abo_mohammad",
+   "text": "ابو محمد"
+  },
+  {
+   "key": "abo_ahmad",
+   "text": "ابو احمد"
+  },
+  {
+   "key": "abo_ali",
+   "text": "ابو علي"
+  },
+  {
+   "key": "abo_khaled",
+   "text": "ابو خالد"
+  },
+  {
+   "key": "abo_omar",
+   "text": "ابو عمر"
+  },
+  {
+   "key": "abo_yousef",
+   "text": "ابو يوسف"
+  },
+  {
+   "key": "abo_hasan",
+   "text": "ابو حسن"
+  },
+  {
+   "key": "abo_tareq",
+   "text": "ابو طارق"
+  },
+  {
+   "key": "abo_shadi",
+   "text": "ابو شادي"
+  },
+  {
+   "key": "abo_mahmoud",
+   "text": "ابو محمود"
+  },
+  {
+   "key": "abo_sajed",
+   "text": "ابو ساجد"
+  },
+  {
+   "key": "abo_ezz",
+   "text": "ابو العز"
+  },
+  {
+   "key": "abo_saeed",
+   "text": "ابو السعيد"
+  },
+  {
+   "key": "ya_kbeer",
+   "text": "كبير"
+  },
+  {
+   "key": "al_batal",
+   "text": "البطل"
+  }
+ ]
+}

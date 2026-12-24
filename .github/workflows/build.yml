@@ -6,13 +6,15 @@ on:
   workflow_run:
     workflows: ["Unpack ZIP Upload"]
     types: [completed]
+    # بلا هذا القيد كان أي push على فرع يعيد نشر إصدار من main
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: write
 
 concurrency:
-  group: build-main
+  group: build-${{ github.event_name == 'workflow_run' && 'main' || github.ref_name }}
   cancel-in-progress: true
 
 jobs:
@@ -26,7 +28,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: main
+          # الفرع يبني كوده هو، لا كود main
+          ref: ${{ github.event_name == 'workflow_run' && 'main' || github.ref }}
 
       - name: Check project is present
         id: check
@@ -49,26 +52,6 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
-
-      - name: Generate Studio-Mastered Palestinian Voice Pack (Edge Neural HD / OpenAI / ElevenLabs)
-        if: steps.check.outputs.ready == 'true'
-        env:
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
-        run: |
-          if ! command -v ffmpeg >/dev/null 2>&1; then
-            sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
-          fi
-          python3 -m pip install --user --quiet "edge-tts>=7.0.0" piper-tts || python3 -m pip install --break-system-packages --quiet "edge-tts>=7.0.0" piper-tts
-          python3 scripts/generate_palestinian_voices.py
-          cat app/src/main/assets/palestinian_voices/voice_pack_meta.json || true
-          PHRASES_COUNT=$(ls -1 app/src/main/assets/palestinian_voices/*.mp3 2>/dev/null | wc -l)
-          NAMES_COUNT=$(ls -1 app/src/main/assets/palestinian_voices/names/*.mp3 2>/dev/null | wc -l)
-          echo "Verified bundled studio clips: $PHRASES_COUNT phrase parts + $NAMES_COUNT player names"
-          if [ "$PHRASES_COUNT" -lt 45 ] || [ "$NAMES_COUNT" -lt 100 ]; then
-            echo "::error::Voice pack generation failed! Refusing to build APK without voices."
-            exit 1
-          fi
 
       - name: Prepare Release Signing Key
         if: steps.check.outputs.ready == 'true'
@@ -110,8 +93,7 @@ jobs:
         run: |
           NAME=$(basename "$GITHUB_REPOSITORY")
           VERSION=$(grep '^VERSION_NAME=' gradle.properties 2>/dev/null | cut -d= -f2)
-          VERSION=${VERSION:-4.0.0}
-          mkdir -p dist
+                    mkdir -p dist
           cp app/build/outputs/apk/release/*.apk "dist/${NAME}-v${VERSION}-b${GITHUB_RUN_NUMBER}.apk"
           cp app/build/outputs/apk/release/*.apk "dist/${NAME}-latest.apk"
           ls -lh dist
@@ -133,18 +115,12 @@ jobs:
         run: |
           NAME=$(basename "$GITHUB_REPOSITORY")
           VERSION=$(grep '^VERSION_NAME=' gradle.properties 2>/dev/null | cut -d= -f2)
-          VERSION=${VERSION:-4.0.0}
-          TAG="v${VERSION}-b${GITHUB_RUN_NUMBER}"
-          cat <<EOF > /tmp/release_notes.md
-          ## لَمَّة (LAMMA) v${VERSION} — Build ${GITHUB_RUN_NUMBER}
-
-          - معالجة استوديو احترافية للأصوات (Edge Neural HD / OpenAI Expressive + مؤثرات حماسية مدمجة بدون تشويه آلي)
-          - ستوديو تسجيل مدمج داخل التطبيق لتسجيل عباراتك بصوتك الفلسطيني الحقيقي بضغطة زر
-          - إعادة تصميم فاخرة وشاملة للوحة تسجيل الجولة بشبكة أرقام متناظرة وبطاقات شدّة مضيئة
-          EOF
+                    TAG="v${VERSION}-b${GITHUB_RUN_NUMBER}"
+          NOTES="docs/releases/v${VERSION}.md"
+          [ -f "$NOTES" ] || { NOTES=/tmp/notes.md; echo "Lamma v${VERSION}" > "$NOTES"; }
           gh release create "$TAG" \
             "dist/${NAME}-v${VERSION}-b${GITHUB_RUN_NUMBER}.apk" \
             "dist/${NAME}-latest.apk" \
             --title "Lamma v${VERSION} (Build ${GITHUB_RUN_NUMBER})" \
-            --notes-file /tmp/release_notes.md \
+            --notes-file "$NOTES" \
             --latest
