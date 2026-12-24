@@ -7,6 +7,7 @@ on:
     paths:
       - 'voice/**'
       - 'scripts/voice_pack.py'
+      - '.github/workflows/voice-pack.yml'
 
 permissions:
   contents: read
