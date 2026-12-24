@@ -20,7 +20,8 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 LINES = json.loads((ROOT / "voice/lines.json").read_text(encoding="utf-8"))
 REFERENCE = ROOT / "voice/reference.flac"
 DIALECT = "he"  # خانة اللهجة الفلسطينية في نموذج لهجتنا
-SETTINGS = [(0.8, 0.3, 0.7), (0.7, 0.3, 0.6), (0.8, 0.4, 0.7), (0.6, 0.3, 0.6), (0.9, 0.3, 0.8), (0.7, 0.5, 0.6)]
+SETTINGS = [(0.8, 0.3, 0.7), (0.7, 0.3, 0.6), (0.8, 0.4, 0.7), (0.6, 0.3, 0.6), (0.9, 0.3, 0.8), (0.7, 0.5, 0.6), (0.7, 0.2, 0.6),
+            (0.5, 0.4, 0.5)]
 GOOD = 0.97
 MASTER = (
     "highpass=f=75,equalizer=f=180:t=q:w=1:g=1.5,equalizer=f=3000:t=q:w=1.2:g=2,"
@@ -32,7 +33,7 @@ def items():
     for p in LINES["phrases"]:
         yield "phrases", p["key"], p["text"]
     for n in LINES["names"]:
-        yield "names", n["key"], f"يا {n['text']}!"
+        yield "names", n["key"], n.get("say", f"يا {n['text']}!")
 
 
 def norm(s):
@@ -88,9 +89,13 @@ def generate(args):
     import librosa
     import numpy as np
     import torch
+    from chatterbox import mtl_tts
     from chatterbox.mtl_tts import ChatterboxMultilingualTTS
     from faster_whisper import WhisperModel
     logging.disable(logging.WARNING)
+    # رموز التحكم فوق 6560 ليست صوتاً، ومرورها يُسقط التوليد
+    keep_between_markers = mtl_tts.drop_invalid_tokens
+    mtl_tts.drop_invalid_tokens = lambda t: (lambda k: k[k < 6561])(keep_between_markers(t))
     index, count = map(int, args.shard.split("/"))
     asr = WhisperModel("large-v3-turbo", device="cpu", compute_type="int8")
     tts = ChatterboxMultilingualTTS.from_local(args.model, "cpu")
@@ -101,7 +106,7 @@ def generate(args):
         target, best = norm(text), None
         for attempt, (exaggeration, cfg, temperature) in enumerate(SETTINGS):
             tts.prepare_conditionals(str(REFERENCE), exaggeration=exaggeration)
-            torch.manual_seed(1000 + attempt)
+            torch.manual_seed(args.seed + attempt)
             try:
                 wav = tts.generate(text, DIALECT, exaggeration=exaggeration, cfg_weight=cfg,
                                    temperature=temperature).squeeze().numpy()
@@ -151,6 +156,7 @@ if __name__ == "__main__":
     g = sub.add_parser("generate")
     g.add_argument("--shard", default="0/1")
     g.add_argument("--only", default="", help="مفاتيح محددة مفصولة بفاصلة لإعادة توليدها")
+    g.add_argument("--seed", type=int, default=1000)
     g.add_argument("--model", required=True)
     g.add_argument("--out", required=True)
     g.set_defaults(run=generate)
