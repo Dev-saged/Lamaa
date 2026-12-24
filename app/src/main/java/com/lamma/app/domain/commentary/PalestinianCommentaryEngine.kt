@@ -263,7 +263,7 @@ class PalestinianCommentaryEngine {
         CommentaryPhrase("kb_2", CommentaryCategory.KABOOT, CommentaryIntensity.BALANCED, "كبوت ناري، مسحت فيهم الطاولة مسح!"),
         CommentaryPhrase("kb_3", CommentaryCategory.KABOOT, CommentaryIntensity.HEAVY_ROAST, "كبوت من الآخر، خلص لمّوا الورق وروحوا ناموا!"),
         CommentaryPhrase("kb_4", CommentaryCategory.KABOOT, CommentaryIntensity.HEAVY_ROAST, "الله محيّيك، هاد كبوت للتاريخ!"),
-        CommentaryPhrase("kb_5", CommentaryCategory.KABOOT, CommentaryIntensity.MILD, "كبوت! كبوت! قوموا وقّفوا على حيلكم!"),
+        CommentaryPhrase("kb_5", CommentaryCategory.KABOOT, CommentaryIntensity.MILD, "كبوت يا شباب! قوموا صفّقوا، هاد اللعب!"),
         CommentaryPhrase("kb_6", CommentaryCategory.KABOOT, CommentaryIntensity.BALANCED, "ولا لمّة! ولا لمّة وحدة تركتلهم!"),
         CommentaryPhrase("kb_7", CommentaryCategory.KABOOT, CommentaryIntensity.MILD, "سجّل عندك يا تاريخ، هاي الليلة فيها كبوت!"),
 
@@ -305,7 +305,7 @@ class PalestinianCommentaryEngine {
         CommentaryPhrase("gs_1", CommentaryCategory.GAME_START, CommentaryIntensity.MILD, "يلا يا شباب، ولّعنا السهرة! وزّع الورق وخلّينا نشوف!"),
         CommentaryPhrase("gs_2", CommentaryCategory.GAME_START, CommentaryIntensity.MILD, "أهلاً وسهلاً بالأبطال! الليلة الطاولة إلها كبير واحد!"),
         CommentaryPhrase("gs_3", CommentaryCategory.GAME_START, CommentaryIntensity.MILD, "شدّوا حيلكم يا جماعة، بلّشت المعركة!"),
-        CommentaryPhrase("gs_4", CommentaryCategory.GAME_START, CommentaryIntensity.MILD, "الشاي جاهز والورق جاهز، مين اللي مش جاهز؟"),
+        CommentaryPhrase("gs_4", CommentaryCategory.GAME_START, CommentaryIntensity.MILD, "الشاي على النار والورق عالطاولة، مين اللي مش جاهز؟"),
         CommentaryPhrase("gs_5", CommentaryCategory.GAME_START, CommentaryIntensity.BALANCED, "يا هلا بهاللمّة! اللي بده يخسر، يخسر وهو مبسوط!"),
         CommentaryPhrase("gs_6", CommentaryCategory.GAME_START, CommentaryIntensity.MILD, "يلا نبدا، والشاطر اللي بضحك بالآخر!"),
 
@@ -333,7 +333,7 @@ class PalestinianCommentaryEngine {
         CommentaryPhrase("lk_3", CommentaryCategory.LAST_KINGDOM, CommentaryIntensity.BALANCED, "هاي المملكة الأخيرة، يا بتكسب يا بتعمل القهوة!"),
         CommentaryPhrase("lk_4", CommentaryCategory.LAST_KINGDOM, CommentaryIntensity.MILD, "انتهى المزح! المملكة الأخيرة بلّشت!"),
 
-        CommentaryPhrase("bw_1", CommentaryCategory.BIG_BID, CommentaryIntensity.MILD, "طلبتها وجبتها، هيك الزلام!"),
+        CommentaryPhrase("bw_1", CommentaryCategory.BIG_BID, CommentaryIntensity.MILD, "قلتها وعملتها، والله إنك قدّها!"),
         CommentaryPhrase("bw_2", CommentaryCategory.BIG_BID, CommentaryIntensity.MILD, "قلت كلمتك ووفّيت فيها، الله يعطيك العافية!"),
         CommentaryPhrase("bw_3", CommentaryCategory.BIG_BID, CommentaryIntensity.MILD, "طلب تقيل وجبته وإنت مبتسم!"),
         CommentaryPhrase("bw_4", CommentaryCategory.BIG_BID, CommentaryIntensity.MILD, "يا سلام على الثقة، طلبت ولعبت وكسبت!"),
