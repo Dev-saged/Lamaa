@@ -63,6 +63,15 @@ class StatisticsTest {
         assertEquals(2, TrixEngine.kingdomAfter(GameType.TRIX_CLASSIC, 2, 4))
         assertEquals(3, TrixEngine.kingdomAfter(GameType.TRIX_CLASSIC, 2, 5))
         assertEquals(0, TrixEngine.kingdomAfter(GameType.TRIX_CLASSIC, 2, 10))
-        assertEquals(3, TrixEngine.kingdomAfter(GameType.TRIX_COMPLEX, 0, 16))
+        assertEquals(3, TrixEngine.kingdomAfter(GameType.TRIX_COMPLEX, 0, 8))
+    }
+
+    @Test
+    fun everyPlayerOwnsTwoComplexRoundsStartingFromTheChosenSeat() {
+        val owners = (0 until 8).map { TrixEngine.kingdomStatus(GameType.TRIX_COMPLEX, 2, 0, it) }
+        assertEquals(listOf(2, 2, 3, 3, 0, 0, 1, 1), owners.map { it.ownerSeat })
+        assertEquals(listOf(1, 2, 1, 2, 1, 2, 1, 2), owners.map { it.round })
+        assertEquals(8, TrixEngine.requiredRoundsForCompleteGame(GameType.TRIX_COMPLEX))
+        assertEquals(20, TrixEngine.requiredRoundsForCompleteGame(GameType.TRIX_CLASSIC))
     }
 }

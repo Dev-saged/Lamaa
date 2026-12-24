@@ -260,6 +260,21 @@ def game_start():
     return finish(o, 0.18, tail=0.4)
 
 
+def kingdom():
+    o = buf(2.6)
+    for at, s in ((0, doum(1.0)), (0.17, tek(0.7)), (0.34, tek(0.8)), (0.51, doum(0.9)), (0.68, tek(0.9)), (0.85, doum(1.0))):
+        put(o, s, at)
+        put(o, riq(0.6), at)
+    for i, d in enumerate((0, 2, 4, 5, 7)):
+        put(o, oud(note(HIJAZ, d) * 2, 0.5, 0.6), i * 0.17)
+    put(o, oud(note(HIJAZ, 7), 1.4, 0.6), 0.85)
+    put(o, clap(0.8), 0.85)
+    put(o, crash(0.4, 1.4), 0.85)
+    for k, f in enumerate((587.3, 880.0, 1174.7)):
+        put(o, bell(f, 1.4, 0.3), 0.87 + k * 0.06)
+    return finish(o, 0.18, 0.7, tail=0.5)
+
+
 def celebration():
     o = buf(7.2)
     put(o, riser(0.55, 0.45), 0)
@@ -379,7 +394,7 @@ def tension_bed():
 
 
 KIT = (round_saved, game_start, celebration, kaboot, comeback, big_loss, roast_sting, wake_up, undo, error,
-       hype_bed, tension_bed)
+       hype_bed, tension_bed, kingdom)
 
 
 def main():

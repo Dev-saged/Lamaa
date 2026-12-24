@@ -62,6 +62,8 @@ private fun CommentaryCategory.titleRes(): Int = when (this) {
     CommentaryCategory.LAST_KINGDOM -> R.string.voice_cat_last_kingdom
     CommentaryCategory.BIG_BID -> R.string.voice_cat_big_bid
     CommentaryCategory.BID_FAIL -> R.string.voice_cat_bid_fail
+    CommentaryCategory.FIRST_KINGDOM -> R.string.voice_cat_first_kingdom
+    CommentaryCategory.NEXT_KINGDOM -> R.string.voice_cat_next_kingdom
 }
 
 /** كل عبارات المعلّق: اسمعها، أو سجّلها بصوتك، أو استورد لها مقطعاً جاهزاً. */

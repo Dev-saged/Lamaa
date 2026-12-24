@@ -18,6 +18,7 @@
 - حزمة الصوت: التنزيل → `audio/VoicePackManager.kt`، التحقق والفك → `VoicePackInstaller.kt`، الإصدار والبصمة → `VoicePackSpec.kt`
 - توليد الصوت → `voice/lines.json`, `scripts/voice_pack.py`, `.github/workflows/voice-pack.yml`
 - اختيار لحظة الجولة → `domain/commentary/MatchDirector.kt` → `MatchDirector.read`؛ الختم على الشاشة → `ui/components/MomentStamp.kt`
+- شريط الممالك → `ui/components/KingdomStrip.kt`؛ إعلان المملكة → `ScoreboardScreen.announceKingdom`؛ كلام +20 → `CommentaryIntensity.NO_LIMITS` و`UserSettings.spokenIntensity`
 - المؤثرات والإيقاعات `res/raw/sfx_*.ogg` → `scripts/sound_kit.py` (توليد حسابي بلا عيّنات)
 - أيقونة التطبيق → `res/drawable/ic_launcher_{background,foreground,monochrome}.xml`
 
@@ -39,6 +40,7 @@
 - `Modifier.felt` (`ui/components/Felt.kt`) للأهم فقط: الجلسة الجارية، المتصدر، الفائز، الطاولة، الشريط السفلي. `Emblem` لمربع الأيقونة.
 
 ## Solved bugs (never reintroduce)
+- المملكة ثابتة في الكمبلكس: `contractsPerKingdom` كانت 4. الصواب جولتان لكل لاعب و8 للعبة. الموقع كله من `TrixEngine.kingdomStatus` ويُحسب من عدد الجولات لا من القيمة المخزّنة، فتُصحَّح الجلسات الجارية وحدها.
 - المعلّق يتكلم والتطبيق في الخلفية: مؤقت الطقطقة كان في `LaunchedEffect` بلا دورة حياة. الإصلاح: `repeatOnLifecycle(RESUMED)` وإيقاف الصوت عند `ON_STOP`.
 - الملف الصوتي المستورد لا يعمل: كان يُحفظ باسم `clip_<وقت>` الذي لا تبحث عنه أي عبارة. الإصلاح: الاستيراد لعبارة محددة بمفتاحها.
 - المملكة الابتدائية تضيع بعد أول جولة: كانت تُحسب من عدد الجولات فقط. الإصلاح: `TrixEngine.kingdomAfter` من مملكة أول جولة.

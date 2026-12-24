@@ -41,7 +41,7 @@
     <string name="setup_start_session">Start Session</string>
     <string name="setup_error_names">Enter 4 different names to start.</string>
     <string name="score_round_label">Round %1$s</string>
-    <string name="score_kingdom_label">Kingdom %1$s of 4, %2$s</string>
+    <string name="score_kingdom_label">%2$s\'s kingdom (%1$s of 4), round %3$s of %4$s</string>
     <string name="score_add_round">Record Round</string>
     <string name="score_edit_round">Edit Round</string>
     <string name="score_save_round">Save Round</string>
@@ -235,4 +235,13 @@
     <string name="moment_last_kingdom">Last kingdom</string>
     <string name="moment_big_bid">Called it!</string>
     <string name="moment_near_win">One step away</string>
+    <string name="voice_cat_first_kingdom">First kingdom</string>
+    <string name="voice_cat_next_kingdom">Next kingdom</string>
+    <string name="kingdom_cell_desc">%1$s\'s kingdom, %2$s of %3$s played</string>
+    <string name="kingdom_of">%1$s\'s kingdom</string>
+    <string name="moment_kingdom">Kingdom %1$s of 4</string>
+    <string name="settings_bold_talk">Hot talk (20+)</string>
+    <string name="settings_bold_talk_desc">Strong roasting with no filter, for over-20s</string>
+    <string name="settings_bold_talk_confirm">The lines here are strong and embarrassing, for adults only. Is everyone at the table over 20?</string>
+    <string name="settings_bold_talk_yes">Yes, bring it on</string>
 </resources>

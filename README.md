@@ -24,7 +24,7 @@
 * **النمط الفلسطيني الحر للكمبلكس:** العب كل الجولات `-500` مع تتبيل مفتوح (`-525`، `-550`، `-575`، `-600`، أو حر) دون أي قيود، مع خيار `+500` متى شئت.
 * **توزيع تلقائي ذكي خلال 3 ثوانٍ:** اكتب نتائج 3 لاعبين فقط (مثلاً: `-50`، `-100`، `+25`) ليحسب التطبيق اللاعب الرابع (`-375`) تلقائياً بلوحة أرقام مدمجة سريعة بدون كيبورد الهاتف.
 * **جميع أنظمة التركس والطرنيب:** تركس كمبلكس، تركس عادية، شراكة، طرنيب كلاسيكي، سوري 41، مصري (دبل وريدبل)، طرنيب 400، ونظام قواعد مخصص.
-* **معلّق فلسطيني يعمل بلا إنترنت:** 109 عبارات كاملة بصوت واحد ومناداة أكثر من 120 اسماً، تُحمَّل مرة واحدة عند أول استخدام، ويمكنك استبدال أي عبارة بصوتك.
+* **معلّق فلسطيني يعمل بلا إنترنت:** أكثر من 150 عبارة كاملة بصوت واحد ومناداة أكثر من 120 اسماً، تُحمَّل مرة واحدة عند أول استخدام، ويمكنك استبدال أي عبارة بصوتك.
 * **3 تصاميم فاتحة فاخرة مستوحاة من كروت الشدّة:** *الورق الملكي*، *اللؤلؤ والياقوت*، و*الديوان الدافئ* (إلى جانب الوضع الليلي) بألوان الكبة والسباتي الحقيقية.
 * **تحديثات فورية وإحصائيات شاملة:** فحص وتحميل التحديثات من داخل التطبيق مباشرة، وترتيب اللاعبين، والمواجهات المباشرة، والنسخ الاحتياطي الكامل.
 
@@ -49,7 +49,7 @@
 * **Palestinian Free Complex Mode:** Play unlimited `-500` rounds with open doubling (`-500`, `-525`, `-550`, `-575`, `-600`, or Free) and optional `+500` Trix whenever you choose.
 * **3-Second Smart Auto-Balance:** Enter 3 players' numbers on the built-in tactile numpad and LAMMA calculates the 4th player automatically in real time — or enter 1 team in Partnership mode to auto-balance the other.
 * **Every Trix & Tarneeb Variant:** Trix Classic, Complex, Partnership, Classic Tarneeb, Syrian 41, Egyptian (Double/Redouble), Tarneeb 400, and Custom Rulesets.
-* **Offline Palestinian commentator:** 109 full lines in one voice plus more than 120 spoken names, downloaded once on first use. Any line can be replaced with your own recording.
+* **Offline Palestinian commentator:** 150+ full lines in one voice plus more than 120 spoken names, downloaded once on first use. Any line can be replaced with your own recording.
 * **3 Luxury Light Playing-Card Themes:** Switch instantly between *Royal Ivory*, *Pearl & Ruby*, and *Warm Diwan* (plus *Night Table*) featuring authentic crimson and onyx card suits.
 * **Analytics, Offline Backup & In-App Updates:** Full player leaderboards, partnership & head-to-head stats, JSON backup/restore, and direct in-app update notifications from GitHub Releases.
 

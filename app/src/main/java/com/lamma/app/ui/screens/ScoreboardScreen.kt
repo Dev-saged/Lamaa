@@ -70,6 +70,10 @@ import com.lamma.app.data.preferences.UserSettings
 import com.lamma.app.data.repository.LammaRepository
 import com.lamma.app.domain.commentary.CommentaryCategory
 import com.lamma.app.domain.commentary.PalestinianCommentaryEngine
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.CompletableDeferred
+import com.lamma.app.ui.components.KingdomStrip
+import com.lamma.app.domain.engine.KingdomStatus
 import androidx.compose.runtime.saveable.rememberSaveable
 import com.lamma.app.ui.components.StampMoment
 import com.lamma.app.ui.components.MomentStamp
@@ -132,6 +136,7 @@ fun ScoreboardScreen(
     var lastCommentary by remember { mutableStateOf("") }
     var stamp by remember { mutableStateOf<StampMoment?>(null) }
     val director = remember(session.id) { MatchDirector() }
+    val talk = remember { mutableStateOf<Job?>(null) }
     var lastSubmitTime by remember { mutableStateOf(0L) }
 
     val names = session.playerNames()
@@ -150,7 +155,7 @@ fun ScoreboardScreen(
             delay(95_000L)
             while (true) {
                 if (!showEntrySheet && editingRound == null && !showFinishDialog) {
-                    val idlePhrase = commentaryEngine.pickIdlePhrase(settings.commentaryIntensity, audioManager::hasClip)
+                    val idlePhrase = commentaryEngine.pickIdlePhrase(settings.spokenIntensity, audioManager::hasClip)
                     audioManager.playSfx(SoundEffect.WAKE_UP, settings.volume, settings.sfxEnabled)
                     if (settings.sfxEnabled) delay(SoundEffect.WAKE_UP.voiceCueMs)
                     lastCommentary = idlePhrase.arabicText
@@ -177,22 +182,35 @@ fun ScoreboardScreen(
     fun sideNames(side: Int): List<String> =
         if (rules.isPartnership) listOf(names[side], names[side + 2]) else listOf(names[side])
 
-    fun speak(category: CommentaryCategory, calledNames: List<String>, cueMs: Long) {
+    val firstKingdom = rounds.firstOrNull()?.kingdomIndex ?: session.currentKingdom
+    fun kingdomAt(roundsPlayed: Int): KingdomStatus =
+        TrixEngine.kingdomStatus(gameType, session.startingSeat, firstKingdom, roundsPlayed)
+    val kingdom = kingdomAt(rounds.size)
+
+    /** ينتظر المؤثر ثم يتكلم، ويعود عند انتهاء الكلام. يعيد false إن قُطع. */
+    suspend fun speak(category: CommentaryCategory, calledNames: List<String>, cueMs: Long): Boolean {
         val phrase = commentaryEngine.pickPhrase(
-            category, settings.commentaryIntensity, calledNames, audioManager::hasClip
+            category, settings.spokenIntensity, calledNames, audioManager::hasClip
         )
-        scope.launch {
-            delay(cueMs)
-            if (settings.commentaryEnabled && lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
-                lastCommentary = phrase.arabicText
-                audioManager.playCommentary(phrase, settings.volume, true, withMusic = settings.sfxEnabled)
-            }
-        }
+        delay(if (settings.sfxEnabled) cueMs else QUIET_CUE_MS)
+        if (!lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return false
+        if (!settings.commentaryEnabled) return true
+        lastCommentary = phrase.arabicText
+        val done = CompletableDeferred<Boolean>()
+        val playing = audioManager.playCommentary(
+            phrase, settings.volume, true, withMusic = settings.sfxEnabled, onDone = { done.complete(it) }
+        )
+        return if (playing) done.await() else true
+    }
+
+    suspend fun announceKingdom(category: CommentaryCategory, next: KingdomStatus) {
+        val owner = names[next.ownerSeat]
+        audioManager.playSfx(SoundEffect.KINGDOM, settings.volume, settings.sfxEnabled)
+        stamp = StampMoment(category, owner, kingdomNumber = next.index + 1)
+        speak(category, listOf(owner), SoundEffect.KINGDOM.voiceCueMs)
     }
 
     fun triggerAudioAndCommentary(updated: SessionEntity, result: RoundCalculationResult, label: String) {
-        val firstKingdom = rounds.firstOrNull()?.kingdomIndex ?: session.currentKingdom
-        val lastKingdom = (firstKingdom + 3) % 4
         val moment = director.read(
             RoundScene(
                 isTrix = gameType.isTrix,
@@ -202,9 +220,7 @@ fun ScoreboardScreen(
                 earlierDeltas = rounds.map { if (rules.isPartnership) listOf(it.teamADelta, it.teamBDelta) else it.seatDeltas() },
                 isKaboot = result.isKaboot,
                 isFinished = updated.isFinished,
-                isTrixLayout = label == TrixContract.TRIX.name,
-                entersLastKingdom = gameType.isTrix && session.currentKingdom != lastKingdom &&
-                    updated.currentKingdom == lastKingdom
+                isTrixLayout = label == TrixContract.TRIX.name
             )
         )
         val calledNames = when {
@@ -219,17 +235,24 @@ fun ScoreboardScreen(
             CommentaryCategory.KABOOT -> SoundEffect.KABOOT
             CommentaryCategory.COMEBACK_FLIP,
             CommentaryCategory.TRIX_FIRST,
-            CommentaryCategory.STREAK,
-            CommentaryCategory.LAST_KINGDOM -> SoundEffect.COMEBACK
+            CommentaryCategory.STREAK -> SoundEffect.COMEBACK
             CommentaryCategory.BIG_LOSS -> SoundEffect.BIG_LOSS
             else -> SoundEffect.ROUND_SAVED
         }
+        val next = kingdomAt(rounds.size + 1)
+        val entersKingdom = gameType.isTrix && !updated.isFinished && next.passed != kingdom.passed
+        audioManager.stopVoice()
         audioManager.playSfx(effect, settings.volume, settings.sfxEnabled)
-        stamp = StampMoment(
-            moment.category,
-            if (moment.category == CommentaryCategory.LAST_KINGDOM) "" else calledNames.joinToString(" و ")
-        )
-        speak(moment.category, calledNames, if (settings.sfxEnabled) effect.voiceCueMs else QUIET_CUE_MS)
+        stamp = StampMoment(moment.category, calledNames.joinToString(" و "))
+        talk.value?.cancel()
+        talk.value = scope.launch {
+            val completed = speak(moment.category, calledNames, effect.voiceCueMs)
+            if (!entersKingdom || !completed) return@launch
+            delay(BETWEEN_LINES_MS)
+            announceKingdom(
+                if (next.isLast) CommentaryCategory.LAST_KINGDOM else CommentaryCategory.NEXT_KINGDOM, next
+            )
+        }
     }
 
     // افتتاح السهرة: مرة واحدة للجلسة الجديدة، لا عند الرجوع إليها
@@ -240,11 +263,12 @@ fun ScoreboardScreen(
         if (opened || !isNew) return@LaunchedEffect
         opened = true
         audioManager.playSfx(SoundEffect.GAME_START, settings.volume, settings.sfxEnabled)
-        speak(
-            CommentaryCategory.GAME_START,
-            emptyList(),
-            if (settings.sfxEnabled) SoundEffect.GAME_START.voiceCueMs else QUIET_CUE_MS
-        )
+        talk.value = scope.launch {
+            val completed = speak(CommentaryCategory.GAME_START, emptyList(), SoundEffect.GAME_START.voiceCueMs)
+            if (!gameType.isTrix || !completed) return@launch
+            delay(BETWEEN_LINES_MS)
+            announceKingdom(CommentaryCategory.FIRST_KINGDOM, kingdom)
+        }
     }
 
     Box {
@@ -257,12 +281,11 @@ fun ScoreboardScreen(
                         val subtitle = if (session.isFinished) {
                             stringResource(R.string.score_finished)
                         } else if (gameType.isTrix) {
-                            val kingOwner = if (rules.isPartnership) {
-                                if ((session.startingSeat + session.currentKingdom) % 2 == 0) teamAName else teamBName
-                            } else {
-                                names[(session.startingSeat + session.currentKingdom) % 4]
-                            }
-                            stringResource(R.string.score_kingdom_label, session.currentKingdom + 1, kingOwner)
+                            stringResource(
+                                R.string.score_kingdom_label,
+                                (kingdom.index + 1).toString(), names[kingdom.ownerSeat],
+                                kingdom.round.toString(), kingdom.rounds.toString()
+                            )
                         } else {
                             stringResource(R.string.score_round_label, rounds.size + 1)
                         }
@@ -385,6 +408,10 @@ fun ScoreboardScreen(
                 }
             }
 
+            if (gameType.isTrix) {
+                item { KingdomStrip(kingdom, session.startingSeat, names, session.isFinished) }
+            }
+
             item {
                 if (isTeamView) {
                     Row(
@@ -474,7 +501,10 @@ fun ScoreboardScreen(
                         )
                     }
                 }
-                item { Ledger(rounds, names, isTeamView, onEdit = { editingRound = it }) }
+                item {
+                    val owners = if (gameType.isTrix) rounds.indices.map { kingdomAt(it).ownerSeat } else emptyList()
+                    Ledger(rounds, names, isTeamView, owners, onEdit = { editingRound = it })
+                }
             }
         }
     }
@@ -482,11 +512,11 @@ fun ScoreboardScreen(
     }
 
     if (showEntrySheet) {
-        val usedContractsInKingdom = remember(rounds, session.currentKingdom, gameType) {
+        val usedContractsInKingdom = remember(rounds, kingdom.index, gameType) {
             if (TrixEngine.isComplexMode(gameType)) {
                 emptySet() // Palestinian Complex Free Mode: never lock contracts!
             } else {
-                rounds.filter { it.kingdomIndex == session.currentKingdom }
+                rounds.filter { it.kingdomIndex == kingdom.index }
                     .mapNotNull { runCatching { TrixContract.valueOf(it.contractOrBidLabel) }.getOrNull() }
                     .toSet()
             }
@@ -496,7 +526,7 @@ fun ScoreboardScreen(
             rules = rules,
             playerNames = names,
             currentSeatTotals = totals,
-            kingdomIndex = session.currentKingdom,
+            kingdomIndex = kingdom.index,
             usedContractsInKingdom = usedContractsInKingdom,
             onDismiss = { showEntrySheet = false },
             onValidationFailed = {
@@ -511,7 +541,7 @@ fun ScoreboardScreen(
                 scope.launch {
                     val updated = repository.recordRound(
                         sessionId = session.id,
-                        kingdomIndex = session.currentKingdom,
+                        kingdomIndex = kingdom.index,
                         contractOrBidLabel = label,
                         payloadJson = payloadJson,
                         result = result,
@@ -537,11 +567,14 @@ fun ScoreboardScreen(
                         val updated = repository.finishSessionManually(session.id)
                         if (updated != null) {
                             audioManager.playSfx(SoundEffect.CELEBRATION, settings.volume, settings.sfxEnabled)
-                            speak(
-                                CommentaryCategory.WINNER_ANNOUNCE,
-                                updated.winnerNames(),
-                                if (settings.sfxEnabled) SoundEffect.CELEBRATION.voiceCueMs else QUIET_CUE_MS
-                            )
+                            talk.value?.cancel()
+                            talk.value = scope.launch {
+                                speak(
+                                    CommentaryCategory.WINNER_ANNOUNCE,
+                                    updated.winnerNames(),
+                                    SoundEffect.CELEBRATION.voiceCueMs
+                                )
+                            }
                         }
                     }
                 }) {
@@ -574,6 +607,7 @@ fun ScoreboardScreen(
 }
 
 private const val QUIET_CUE_MS = 400L
+private const val BETWEEN_LINES_MS = 1_300L
 private const val NEW_SESSION_MS = 60_000L
 
 private fun SessionEntity.winnerNames(): List<String> =
@@ -651,7 +685,13 @@ private fun ScoreTile(
 }
 
 @Composable
-private fun Ledger(rounds: List<RoundEntity>, names: List<String>, isTeamView: Boolean, onEdit: (RoundEntity) -> Unit) {
+private fun Ledger(
+    rounds: List<RoundEntity>,
+    names: List<String>,
+    isTeamView: Boolean,
+    kingdomOwners: List<Int>,
+    onEdit: (RoundEntity) -> Unit
+) {
     val ext = LocalLammaColors.current
     val columns = if (isTeamView) listOf("${names[0]} & ${names[2]}", "${names[1]} & ${names[3]}") else names
     Surface(
@@ -680,8 +720,27 @@ private fun Ledger(rounds: List<RoundEntity>, names: List<String>, isTeamView: B
                     )
                 }
             }
-            rounds.asReversed().forEach { round ->
+            rounds.indices.reversed().forEach { position ->
+                val round = rounds[position]
+                val owner = kingdomOwners.getOrNull(position)
                 HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
+                if (owner != null && owner != kingdomOwners.getOrNull(position + 1)) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(ext.goldAccent.copy(alpha = 0.12f))
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        LammaIcon(R.drawable.ic_crown, null, modifier = Modifier.size(18.dp), tint = ext.goldAccent)
+                        Text(
+                            stringResource(R.string.kingdom_of, names[owner]),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                }
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()

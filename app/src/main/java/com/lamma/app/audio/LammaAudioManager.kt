@@ -21,6 +21,7 @@ enum class SoundEffect(val rawResId: Int, val voiceCueMs: Long = 0L) {
     COMEBACK(R.raw.sfx_comeback, 1_900L),
     BIG_LOSS(R.raw.sfx_big_loss, 1_700L),
     GAME_START(R.raw.sfx_game_start, 3_300L),
+    KINGDOM(R.raw.sfx_kingdom, 1_700L),
     ERROR(R.raw.sfx_error),
     UNDO(R.raw.sfx_undo),
     ROAST_STING(R.raw.sfx_roast_sting),
@@ -38,6 +39,7 @@ class LammaAudioManager(private val context: Context, private val voicePack: Voi
     private val main = Handler(Looper.getMainLooper())
     private var voicePlayer: MediaPlayer? = null
     private var playbackId = 0
+    private var onVoiceDone: ((Boolean) -> Unit)? = null
 
     private val audioManager = context.getSystemService(AudioManager::class.java)
     private val voiceAttributes = AudioAttributes.Builder()
@@ -82,6 +84,8 @@ class LammaAudioManager(private val context: Context, private val voicePack: Voi
         CommentaryCategory.STREAK,
         CommentaryCategory.TRIX_FIRST,
         CommentaryCategory.BIG_BID,
+        CommentaryCategory.FIRST_KINGDOM,
+        CommentaryCategory.NEXT_KINGDOM,
         CommentaryCategory.KABOOT,
         CommentaryCategory.GAME_START -> R.raw.sfx_hype_bed
         CommentaryCategory.NEAR_WIN,
@@ -100,17 +104,19 @@ class LammaAudioManager(private val context: Context, private val voicePack: Voi
     fun hasClip(phrase: CommentaryPhrase): Boolean =
         customClip(phrase.audioKey) != null || voicePack.clipsFor(phrase).isNotEmpty()
 
-    /** يعيد false إن لم يوجد مقطع لتشغيله. */
+    /** يعيد false إن لم يوجد مقطع لتشغيله. [onDone] يصله true إن اكتمل الكلام و false إن قُطع. */
     fun playCommentary(
         phrase: CommentaryPhrase,
         volume: Float,
         enabled: Boolean,
-        withMusic: Boolean = true
+        withMusic: Boolean = true,
+        onDone: ((Boolean) -> Unit)? = null
     ): Boolean {
         if (!enabled) return false
         val clips = customClip(phrase.audioKey)?.let { listOf(it) } ?: voicePack.clipsFor(phrase)
         stopVoice()
         if (clips.isEmpty()) return false
+        onVoiceDone = onDone
         duckSfx(true)
         if (withMusic) {
             bedPlayer = bedFor(phrase.category)?.let { startEffect(it, volume * BED_LEVEL, looping = true) }
@@ -120,6 +126,7 @@ class LammaAudioManager(private val context: Context, private val voicePack: Voi
             fadeOutBed(volume * BED_LEVEL)
             duckSfx(false)
             if (withMusic && endsWithSting(phrase.category)) playSfx(SoundEffect.ROAST_STING, volume * STING_LEVEL, true)
+            finishVoice(true)
         }
         return true
     }
@@ -171,8 +178,15 @@ class LammaAudioManager(private val context: Context, private val voicePack: Voi
         }
     }
 
+    private fun finishVoice(completed: Boolean) {
+        val done = onVoiceDone
+        onVoiceDone = null
+        done?.invoke(completed)
+    }
+
     fun stopVoice() {
         playbackId++
+        finishVoice(false)
         voicePlayer?.release()
         voicePlayer = null
         bedPlayer?.release()

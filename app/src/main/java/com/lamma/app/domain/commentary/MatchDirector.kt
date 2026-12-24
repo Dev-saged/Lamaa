@@ -9,8 +9,7 @@ data class RoundScene(
     val earlierDeltas: List<List<Int>> = emptyList(),
     val isKaboot: Boolean = false,
     val isFinished: Boolean = false,
-    val isTrixLayout: Boolean = false,
-    val entersLastKingdom: Boolean = false
+    val isTrixLayout: Boolean = false
 ) {
     val totalsAfter: List<Int> = totalsBefore.zip(deltas) { a, b -> a + b }
 }
@@ -41,7 +40,6 @@ class MatchDirector {
         say(scene.isFinished, CommentaryCategory.WINNER_ANNOUNCE, leader)
         say(scene.isKaboot, CommentaryCategory.KABOOT, best)
         say(played > 0 && scene.totalsBefore[leader] < scene.totalsBefore.max(), CommentaryCategory.COMEBACK_FLIP, leader)
-        say(scene.entersLastKingdom, CommentaryCategory.LAST_KINGDOM, leader)
         say(isNearWin(scene), CommentaryCategory.NEAR_WIN, leader)
         say(scene.isTrixLayout, CommentaryCategory.TRIX_FIRST, best)
         say(winsInARow(scene, best) >= STREAK, CommentaryCategory.STREAK, best)
@@ -92,8 +90,7 @@ class MatchDirector {
         val HEADLINES = setOf(
             CommentaryCategory.WINNER_ANNOUNCE,
             CommentaryCategory.KABOOT,
-            CommentaryCategory.COMEBACK_FLIP,
-            CommentaryCategory.LAST_KINGDOM
+            CommentaryCategory.COMEBACK_FLIP
         )
     }
 }

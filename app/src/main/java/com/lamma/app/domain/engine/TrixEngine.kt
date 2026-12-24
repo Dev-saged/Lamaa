@@ -9,6 +9,11 @@ import com.lamma.app.domain.model.TrixRoundInput
 import com.lamma.app.domain.model.ValidationErrorCode
 import com.lamma.app.domain.model.ValidationIssue
 
+/** موقع اللعب بين الممالك. [passed] ممالك انتهت (0..3)، و[round] الجولة القادمة داخل المملكة. */
+data class KingdomStatus(val index: Int, val passed: Int, val ownerSeat: Int, val round: Int, val rounds: Int) {
+    val isLast: Boolean get() = passed == 3
+}
+
 object TrixEngine {
 
     fun isComplexMode(gameType: GameType): Boolean {
@@ -239,16 +244,28 @@ object TrixEngine {
         }
     }
 
-    fun contractsPerKingdom(gameType: GameType): Int = if (isComplexMode(gameType)) 4 else 5
+    /** لكل لاعب مملكة: في الكومبلكس جولتان، وفي العادي خمسة عقود. */
+    fun roundsPerKingdom(gameType: GameType): Int = if (isComplexMode(gameType)) 2 else 5
+
+    fun kingdomStatus(gameType: GameType, startingSeat: Int, startingKingdom: Int, roundsPlayed: Int): KingdomStatus {
+        val rounds = roundsPerKingdom(gameType)
+        val passed = (roundsPlayed / rounds).coerceIn(0, 3)
+        return KingdomStatus(
+            index = (startingKingdom + passed).mod(4),
+            passed = passed,
+            ownerSeat = (startingSeat + passed).mod(4),
+            round = (roundsPlayed - passed * rounds + 1).coerceAtMost(rounds),
+            rounds = rounds
+        )
+    }
 
     /** تتقدّم الممالك من المملكة التي اختارها اللاعبون وتدور بعد الرابعة. */
     fun kingdomAfter(gameType: GameType, startingKingdom: Int, roundsPlayed: Int): Int {
-        val passed = (roundsPlayed / contractsPerKingdom(gameType)).coerceIn(0, 3)
-        return (startingKingdom + passed).mod(4)
+        return kingdomStatus(gameType, 0, startingKingdom, roundsPlayed).index
     }
 
     fun requiredRoundsForCompleteGame(gameType: GameType): Int {
-        return if (isComplexMode(gameType)) 16 else 20
+        return roundsPerKingdom(gameType) * 4
     }
 
     fun evaluateWinner(

@@ -39,7 +39,9 @@ class PalestinianFeaturesTest {
     @Test
     fun idleSleepyBanter_has20DistinctPalestinianPhrases() {
         val engine = PalestinianCommentaryEngine()
-        val idleList = engine.catalog.filter { it.category == CommentaryCategory.IDLE_SLEEPY }
+        val idleList = engine.catalog.filter {
+            it.category == CommentaryCategory.IDLE_SLEEPY && it.minIntensity != CommentaryIntensity.NO_LIMITS
+        }
         assertEquals(20, idleList.size)
         assertEquals(20, idleList.map { it.arabicText }.toSet().size)
         val picked = engine.pickIdlePhrase(CommentaryIntensity.HEAVY_ROAST)

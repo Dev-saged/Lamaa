@@ -47,13 +47,20 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /** لحظة كبيرة في اللعب. [id] يميّز لحظتين متتاليتين من النوع نفسه. */
-data class StampMoment(val category: CommentaryCategory, val names: String, val id: Long = System.nanoTime())
+data class StampMoment(
+    val category: CommentaryCategory,
+    val names: String,
+    val kingdomNumber: Int = 0,
+    val id: Long = System.nanoTime()
+)
 
 private fun stampOf(category: CommentaryCategory): Pair<Int, Int>? = when (category) {
     CommentaryCategory.KABOOT -> R.string.moment_kaboot to R.drawable.ic_crown
     CommentaryCategory.COMEBACK_FLIP -> R.string.moment_comeback to R.drawable.ic_double
     CommentaryCategory.STREAK -> R.string.moment_streak to R.drawable.ic_spark
     CommentaryCategory.TRIX_FIRST -> R.string.moment_trix to R.drawable.ic_cards
+    CommentaryCategory.FIRST_KINGDOM,
+    CommentaryCategory.NEXT_KINGDOM -> R.string.moment_kingdom to R.drawable.ic_crown
     CommentaryCategory.LAST_KINGDOM -> R.string.moment_last_kingdom to R.drawable.ic_crown
     CommentaryCategory.BIG_BID -> R.string.moment_big_bid to R.drawable.ic_trophy
     CommentaryCategory.NEAR_WIN -> R.string.moment_near_win to R.drawable.ic_trophy
@@ -118,7 +125,7 @@ fun MomentStamp(moment: StampMoment?, modifier: Modifier = Modifier) {
         ) {
             LammaIcon(iconRes, null, modifier = Modifier.size(48.dp), tint = GoldLight)
             Text(
-                stringResource(textRes),
+                stringResource(textRes, moment.kingdomNumber.toString()),
                 style = MaterialTheme.typography.displaySmall,
                 color = GoldLight,
                 textAlign = TextAlign.Center

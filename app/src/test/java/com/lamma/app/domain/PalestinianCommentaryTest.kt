@@ -37,6 +37,19 @@ class PalestinianCommentaryTest {
     }
 
     @Test
+    fun hotLinesAreHeardOnlyWhenEnabled() {
+        val engine = PalestinianCommentaryEngine()
+        for (category in CommentaryCategory.entries) {
+            repeat(60) {
+                val calm = engine.pickPhrase(category, CommentaryIntensity.HEAVY_ROAST)
+                assertTrue(calm.id, calm.minIntensity != CommentaryIntensity.NO_LIMITS)
+            }
+        }
+        val hot = List(60) { engine.pickPhrase(CommentaryCategory.TRAILER_ROAST, CommentaryIntensity.NO_LIMITS) }
+        assertTrue(hot.count { it.minIntensity == CommentaryIntensity.NO_LIMITS } > 20)
+    }
+
+    @Test
     fun partnersAreBothCalled() {
         val phrase = PalestinianCommentaryEngine()
             .pickPhrase(CommentaryCategory.KABOOT, CommentaryIntensity.MILD, "ساجد & محمد")

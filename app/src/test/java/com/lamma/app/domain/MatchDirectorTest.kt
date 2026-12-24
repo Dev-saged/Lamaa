@@ -6,7 +6,6 @@ import com.lamma.app.domain.commentary.CommentaryCategory.BIG_LOSS
 import com.lamma.app.domain.commentary.CommentaryCategory.CLOSE_RACE
 import com.lamma.app.domain.commentary.CommentaryCategory.COMEBACK_FLIP
 import com.lamma.app.domain.commentary.CommentaryCategory.KABOOT
-import com.lamma.app.domain.commentary.CommentaryCategory.LAST_KINGDOM
 import com.lamma.app.domain.commentary.CommentaryCategory.NEAR_WIN
 import com.lamma.app.domain.commentary.CommentaryCategory.STREAK
 import com.lamma.app.domain.commentary.CommentaryCategory.TRIX_FIRST
@@ -65,8 +64,6 @@ class MatchDirectorTest {
     fun trixMoments() {
         val first = trix(listOf(0, 0, 0, 0), listOf(50, 200, 100, 150)).copy(isTrixLayout = true)
         assertEquals(MatchMoment(TRIX_FIRST, 1), read(first))
-        val last = trix(listOf(300, 0, 0, 0), listOf(-20, -30, -40, -40)).copy(entersLastKingdom = true)
-        assertEquals(LAST_KINGDOM, read(last).category)
     }
 
     @Test

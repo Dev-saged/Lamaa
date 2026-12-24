@@ -41,7 +41,7 @@
     <string name="setup_start_session">بدء الجلسة</string>
     <string name="setup_error_names">اكتب 4 أسماء مختلفة حتى تبدأ الجلسة.</string>
     <string name="score_round_label">الجولة %1$s</string>
-    <string name="score_kingdom_label">المملكة %1$s من 4، %2$s</string>
+    <string name="score_kingdom_label">مملكة %2$s (%1$s من 4)، الجولة %3$s من %4$s</string>
     <string name="score_add_round">تسجيل جولة</string>
     <string name="score_edit_round">تعديل الجولة</string>
     <string name="score_save_round">حفظ النتيجة</string>
@@ -235,4 +235,13 @@
     <string name="moment_last_kingdom">المملكة الأخيرة</string>
     <string name="moment_big_bid">طلبها وجابها!</string>
     <string name="moment_near_win">على باب الفوز</string>
+    <string name="voice_cat_first_kingdom">المملكة الأولى</string>
+    <string name="voice_cat_next_kingdom">المملكة التالية</string>
+    <string name="kingdom_cell_desc">مملكة %1$s، لُعب %2$s من %3$s</string>
+    <string name="kingdom_of">مملكة %1$s</string>
+    <string name="moment_kingdom">المملكة %1$s من 4</string>
+    <string name="settings_bold_talk">كلام حامي (+20)</string>
+    <string name="settings_bold_talk_desc">طقطقة قوية بلا مجاملات، لمن فوق العشرين</string>
+    <string name="settings_bold_talk_confirm">الكلام هنا قوي ومحرج، وهو للكبار فقط. هل كل من على الطاولة فوق العشرين؟</string>
+    <string name="settings_bold_talk_yes">نعم، ولّعها</string>
 </resources>
