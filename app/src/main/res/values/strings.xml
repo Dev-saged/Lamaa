@@ -41,7 +41,7 @@
     <string name="setup_start_session">Start Session</string>
     <string name="setup_error_names">Enter 4 different names to start.</string>
     <string name="score_round_label">Round %1$s</string>
-    <string name="score_kingdom_label">Kingdom %1$s of 4, %2$s</string>
+    <string name="score_kingdom_label">%2$s\'s kingdom (%1$s of 4), round %3$s of %4$s</string>
     <string name="score_add_round">Record Round</string>
     <string name="score_edit_round">Edit Round</string>
     <string name="score_save_round">Save Round</string>
@@ -66,12 +66,9 @@
     <string name="label_diamonds_count">Diamonds Count (Total = 13)</string>
     <string name="label_queens_count">Queens Count (Total = 4)</string>
     <string name="label_ltoosh_count">Collections / Ltoosh (Total = 13)</string>
-    <string name="label_bidding_team">Bidding Team</string>
-    <string name="label_bid_value">Bid Value</string>
     <string name="label_mult_normal">Normal (x1)</string>
     <string name="label_mult_double">Double (x2)</string>
     <string name="label_mult_redouble">Redouble (x4)</string>
-    <string name="label_kaboot_declared">Kaboot Declared (13)</string>
     <string name="label_player_bid">Bid</string>
     <string name="label_player_tricks">Tricks</string>
     <string name="val_err_title">Mathematical Validation Error</string>
@@ -129,9 +126,6 @@
     <string name="fast_balance_diff">Off by %1$s, any self-double?</string>
     <string name="fast_trix_tap_hint">Tap players in finishing order (1st to 3rd; 4th is auto)</string>
     <string name="fast_trix_reset">Reset Order</string>
-    <string name="fast_tarneeb_preview">Round Preview</string>
-    <string name="fast_tarneeb_team_a_tricks">%1$s Tricks</string>
-    <string name="fast_tarneeb_team_b_auto">%1$s Auto: %2$s</string>
     <string name="ledger_round_col">#</string>
     <string name="ledger_empty_hint">No rounds yet. Tap Add Round to start.</string>
     <string name="score_last_round_pill">Last: %1$s</string>
@@ -216,9 +210,55 @@
     <string name="voice_cat_winner">Announcing the winner</string>
     <string name="voice_cat_banter">Table talk</string>
     <string name="voice_cat_idle">When a round drags on</string>
+    <string name="voice_cat_start">Game start</string>
+    <string name="voice_cat_streak">Winning streak</string>
+    <string name="voice_cat_close">Neck and neck</string>
+    <string name="voice_cat_trix">First out in Trix</string>
+    <string name="voice_cat_last_kingdom">Last kingdom</string>
+    <string name="voice_cat_big_bid">Big bid made</string>
+    <string name="voice_cat_bid_fail">Failed bid</string>
     <string name="update_download_failed">The update did not finish downloading. Check your connection and try again.</string>
     <string name="time_now">Just now</string>
     <string name="voice_pack_download">Download</string>
     <string name="home_hero_title">Who is at the table?</string>
     <string name="home_hero_body">Pick a game, we keep the score.</string>
+    <string name="moment_kaboot">Kaboot!</string>
+    <string name="moment_comeback">The table turned!</string>
+    <string name="moment_streak">On fire!</string>
+    <string name="moment_trix">First out!</string>
+    <string name="moment_last_kingdom">Last kingdom</string>
+    <string name="moment_big_bid">Called it!</string>
+    <string name="moment_near_win">One step away</string>
+    <string name="voice_cat_first_kingdom">First kingdom</string>
+    <string name="voice_cat_next_kingdom">Next kingdom</string>
+    <string name="kingdom_cell_desc">%1$s\'s kingdom, %2$s of %3$s played</string>
+    <string name="kingdom_of">%1$s\'s kingdom</string>
+    <string name="moment_kingdom">Kingdom %1$s of 4</string>
+    <string name="settings_bold_talk">Hot talk (20+)</string>
+    <string name="settings_bold_talk_desc">Strong roasting with no filter, for over-20s</string>
+    <string name="settings_bold_talk_confirm">The lines here are strong and embarrassing, for adults only. Is everyone at the table over 20?</string>
+    <string name="settings_bold_talk_yes">Yes, bring it on</string>
+    <string name="team_join">\u0020&amp;\u0020</string>
+    <string name="team_first">First team</string>
+    <string name="team_second">Second team</string>
+    <string name="team_player">Player</string>
+    <string name="team_partner">Partner</string>
+    <string name="team_partner_optional">Partner (optional)</string>
+    <string name="setup_error_teams">Enter at least one name per team, with no repeats.</string>
+    <string name="setup_allow_doubling_tarneeb">Allow double and redouble</string>
+    <string name="team_versus">%1$s vs %2$s</string>
+    <string name="team_remaining">%1$s to go</string>
+    <string name="team_reached">Target reached</string>
+    <string name="team_who_bid">Who bid?</string>
+    <string name="team_how_much">How much?</string>
+    <string name="team_how_much_kaboot">How much? (kaboot)</string>
+    <string name="team_result">Result</string>
+    <string name="team_made">Made it</string>
+    <string name="team_failed">Failed</string>
+    <string name="team_bidder_tricks">How many tricks did they take?</string>
+    <string name="team_other_tricks">How many tricks did the other team take?</string>
+    <string name="team_new_total">Total %1$s</string>
+    <string name="team_pick_first">Pick who bid</string>
+    <string name="team_edit_by_hand">Edit points by hand</string>
+    <string name="team_bid_note">Bid %1$s</string>
 </resources>

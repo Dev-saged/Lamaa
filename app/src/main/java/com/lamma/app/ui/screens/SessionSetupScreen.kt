@@ -33,6 +33,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import com.lamma.app.domain.model.bidsAsTeam
+import com.lamma.app.ui.components.TEAM_SEAT_ORDER
+import com.lamma.app.ui.components.TeamSetup
 import com.lamma.app.ui.components.Emblem
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.runtime.getValue
@@ -97,7 +100,14 @@ fun SessionSetupScreen(
         showError = false
     }
 
-    fun nextEmptySeat(): Int? = (1..4).map { (seat + it) % 4 }.firstOrNull { playerNames[it].isBlank() }
+    val byTeams = !gameType.isTrix && rules.isPartnership
+    val partnerOptional = rules.bidsAsTeam(gameType)
+
+    fun nextEmptySeat(): Int? = if (byTeams) {
+        TEAM_SEAT_ORDER.firstOrNull { playerNames[it].isBlank() }
+    } else {
+        (1..4).map { (seat + it) % 4 }.firstOrNull { playerNames[it].isBlank() }
+    }
 
     val chosen = playerNames.map { it.trim() }
     val available = savedPlayers.filter { it.name !in chosen }
@@ -119,12 +129,22 @@ fun SessionSetupScreen(
                 Button(
                     enabled = !starting,
                     onClick = {
-                        if (chosen.any { it.isBlank() } || chosen.toSet().size < 4) {
+                        // من كتب اسم الشريك وحده يصير هو اللاعب الأول
+                        val seated = chosen.toMutableList()
+                        if (partnerOptional) {
+                            for (side in 0..1) if (seated[side].isBlank()) {
+                                seated[side] = seated[side + 2]
+                                seated[side + 2] = ""
+                            }
+                        }
+                        val written = seated.filter { it.isNotBlank() }
+                        val missing = if (partnerOptional) seated.take(2).any { it.isBlank() } else written.size < 4
+                        if (missing || written.toSet().size < written.size) {
                             showError = true
                             playerNames.indexOfFirst { it.isBlank() }.takeIf { it >= 0 }?.let { seat = it }
                         } else {
                             starting = true
-                            onStartSession(chosen, rules, startingSeat, startingKingdom)
+                            onStartSession(seated, rules, startingSeat, startingKingdom)
                         }
                     },
                     modifier = Modifier
@@ -147,11 +167,19 @@ fun SessionSetupScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            item {
+            if (byTeams) item {
+                TeamSetup(
+                    names = playerNames,
+                    partnerOptional = partnerOptional,
+                    isError = showError,
+                    onNameChange = { index, value -> setName(index, value) },
+                    onSeatFocused = { seat = it }
+                )
+            } else item {
                 SeatTable(
                     names = playerNames,
                     selectedSeat = seat,
-                    startingSeat = startingSeat,
+                    startingSeat = if (gameType.isTrix) startingSeat else -1,
                     isPartnership = rules.isPartnership,
                     onSelectSeat = { seat = it }
                 )
@@ -159,7 +187,17 @@ fun SessionSetupScreen(
 
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedTextField(
+                    if (byTeams) {
+                        if (showError) {
+                            Text(
+                                stringResource(
+                                    if (partnerOptional) R.string.setup_error_teams else R.string.setup_error_names
+                                ),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        }
+                    } else OutlinedTextField(
                         value = playerNames[seat],
                         onValueChange = { setName(seat, it) },
                         label = { Text(stringResource(R.string.setup_player_hint, seat + 1)) },
@@ -184,8 +222,9 @@ fun SessionSetupScreen(
                             available.take(12).forEach { saved ->
                                 AssistChip(
                                     onClick = {
-                                        setName(seat, saved.name)
-                                        nextEmptySeat()?.let { seat = it }
+                                        val target = if (byTeams && playerNames[seat].isNotBlank()) nextEmptySeat() ?: seat else seat
+                                        setName(target, saved.name)
+                                        seat = nextEmptySeat() ?: target
                                     },
                                     label = { Text(saved.name, style = MaterialTheme.typography.bodyMedium) },
                                     modifier = Modifier.heightIn(min = 40.dp)
@@ -202,14 +241,16 @@ fun SessionSetupScreen(
                     expanded = showRules,
                     onToggle = { showRules = !showRules }
                 ) {
-                    Text(stringResource(R.string.setup_starting_seat), style = MaterialTheme.typography.labelLarge)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        playerNames.forEachIndexed { index, name ->
-                            FilterChip(
-                                selected = startingSeat == index,
-                                onClick = { startingSeat = index },
-                                label = { Text(name.ifBlank { stringResource(R.string.setup_seat_empty, index + 1) }) }
-                            )
+                    if (gameType.isTrix) {
+                        Text(stringResource(R.string.setup_starting_seat), style = MaterialTheme.typography.labelLarge)
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            playerNames.forEachIndexed { index, name ->
+                                FilterChip(
+                                    selected = startingSeat == index,
+                                    onClick = { startingSeat = index },
+                                    label = { Text(name.ifBlank { stringResource(R.string.setup_seat_empty, index + 1) }) }
+                                )
+                            }
                         }
                     }
                     if (gameType.isTrix) {
@@ -249,7 +290,9 @@ fun SessionSetupScreen(
 
                 if (gameType.isTrix || gameType == GameType.TARNEEB_EGYPTIAN || gameType == GameType.TARNEEB_CUSTOM) {
                     RuleSwitchRow(
-                        label = stringResource(R.string.setup_allow_doubling),
+                        label = stringResource(
+                            if (gameType.isTrix) R.string.setup_allow_doubling else R.string.setup_allow_doubling_tarneeb
+                        ),
                         checked = rules.allowDoubling,
                         onCheckedChange = { rules = rules.copy(allowDoubling = it) }
                     )

@@ -28,8 +28,12 @@ data class UserSettings(
     val commentaryEnabled: Boolean = true,
     val volume: Float = 0.90f,
     val commentaryIntensity: CommentaryIntensity = CommentaryIntensity.BALANCED,
-    val idleBanterEnabled: Boolean = true
-)
+    val idleBanterEnabled: Boolean = true,
+    val boldTalkEnabled: Boolean = false
+) {
+    val spokenIntensity: CommentaryIntensity
+        get() = if (boldTalkEnabled) CommentaryIntensity.NO_LIMITS else commentaryIntensity
+}
 
 class UserPreferencesRepository(private val context: Context) {
 
@@ -41,6 +45,7 @@ class UserPreferencesRepository(private val context: Context) {
         val VOLUME = floatPreferencesKey("volume")
         val INTENSITY = stringPreferencesKey("commentary_intensity")
         val IDLE_BANTER = booleanPreferencesKey("idle_banter_enabled")
+        val BOLD_TALK = booleanPreferencesKey("bold_talk_enabled")
     }
 
     val settingsFlow: Flow<UserSettings> = context.dataStore.data.map { prefs ->
@@ -55,7 +60,8 @@ class UserPreferencesRepository(private val context: Context) {
             commentaryIntensity = runCatching {
                 CommentaryIntensity.valueOf(prefs[Keys.INTENSITY] ?: CommentaryIntensity.BALANCED.name)
             }.getOrDefault(CommentaryIntensity.BALANCED),
-            idleBanterEnabled = prefs[Keys.IDLE_BANTER] ?: true
+            idleBanterEnabled = prefs[Keys.IDLE_BANTER] ?: true,
+            boldTalkEnabled = prefs[Keys.BOLD_TALK] ?: false
         )
     }
 
@@ -81,6 +87,10 @@ class UserPreferencesRepository(private val context: Context) {
 
     suspend fun setIntensity(intensity: CommentaryIntensity) {
         context.dataStore.edit { it[Keys.INTENSITY] = intensity.name }
+    }
+
+    suspend fun setBoldTalkEnabled(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.BOLD_TALK] = enabled }
     }
 
     suspend fun setIdleBanterEnabled(enabled: Boolean) {

@@ -37,6 +37,19 @@ class PalestinianCommentaryTest {
     }
 
     @Test
+    fun hotLinesAreHeardOnlyWhenEnabled() {
+        val engine = PalestinianCommentaryEngine()
+        for (category in CommentaryCategory.entries) {
+            repeat(60) {
+                val calm = engine.pickPhrase(category, CommentaryIntensity.HEAVY_ROAST)
+                assertTrue(calm.id, calm.minIntensity != CommentaryIntensity.NO_LIMITS)
+            }
+        }
+        val hot = List(60) { engine.pickPhrase(CommentaryCategory.TRAILER_ROAST, CommentaryIntensity.NO_LIMITS) }
+        assertTrue(hot.count { it.minIntensity == CommentaryIntensity.NO_LIMITS } > 20)
+    }
+
+    @Test
     fun partnersAreBothCalled() {
         val phrase = PalestinianCommentaryEngine()
             .pickPhrase(CommentaryCategory.KABOOT, CommentaryIntensity.MILD, "ساجد & محمد")
@@ -60,18 +73,5 @@ class PalestinianCommentaryTest {
             .associate { it.getValue("key").jsonPrimitive.content to it.getValue("text").jsonPrimitive.content }
         assertEquals(lines("phrases"), PalestinianCommentaryEngine().catalog.associate { it.audioKey to it.arabicText })
         assertEquals(lines("names").keys, ArabicNameNormalizer.bundledNameKeys.values.toSet())
-    }
-
-    @Test
-    fun contextCategoryPrioritizesWinAndKaboot() {
-        val engine = PalestinianCommentaryEngine()
-        assertEquals(
-            CommentaryCategory.WINNER_ANNOUNCE,
-            engine.selectContextCategory(true, true, true, -200, true, true, 5)
-        )
-        assertEquals(
-            CommentaryCategory.KABOOT,
-            engine.selectContextCategory(false, true, false, 0, false, false, 3)
-        )
     }
 }

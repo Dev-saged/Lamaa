@@ -20,7 +20,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 LINES = json.loads((ROOT / "voice/lines.json").read_text(encoding="utf-8"))
 REFERENCE = ROOT / "voice/reference.flac"
 DIALECT = "he"  # خانة اللهجة الفلسطينية في نموذج لهجتنا
-SETTINGS = [(0.8, 0.3, 0.7), (0.7, 0.3, 0.6), (0.8, 0.4, 0.7), (0.6, 0.3, 0.6), (0.9, 0.3, 0.8), (0.7, 0.5, 0.6), (0.7, 0.2, 0.6),
+SETTINGS = [(1.1, 0.3, 0.8), (1.0, 0.3, 0.7), (0.9, 0.3, 0.7), (0.8, 0.3, 0.7), (0.7, 0.3, 0.6), (0.8, 0.4, 0.7), (0.6, 0.3, 0.6), (0.9, 0.3, 0.8), (0.7, 0.5, 0.6), (0.7, 0.2, 0.6),
             (0.5, 0.4, 0.5)]
 GOOD = 0.97
 MASTER = (
@@ -29,10 +29,15 @@ MASTER = (
 )
 
 
-def items():
+def items(since=1):
+    """الأسطر التي أُضيفت أو تغيّرت منذ إصدار الحزمة المطلوب."""
     for p in LINES["phrases"]:
+        if p.get("since", 1) < since:
+            continue
         yield "phrases", p["key"], p["text"]
     for n in LINES["names"]:
+        if n.get("since", 1) < since:
+            continue
         yield "names", n["key"], n.get("say", f"يا {n['text']}!")
 
 
@@ -100,7 +105,7 @@ def generate(args):
     asr = WhisperModel("large-v3-turbo", device="cpu", compute_type="int8")
     tts = ChatterboxMultilingualTTS.from_local(args.model, "cpu")
     out, report = pathlib.Path(args.out), []
-    for kind, key, text in list(items())[index::count]:
+    for kind, key, text in list(items(args.since))[index::count]:
         if args.only and key not in args.only.split(","):
             continue
         target, best = norm(text), None
@@ -136,6 +141,14 @@ def generate(args):
 
 def assemble(args):
     clips = pathlib.Path(args.clips)
+    if args.base:  # ما لم يتغيّر يبقى كما سُمع في الحزمة السابقة
+        fresh = {(k, n) for k, n, _ in items(args.since)}
+        with zipfile.ZipFile(args.base) as z:
+            for kind, key, _ in items():
+                if (kind, key) not in fresh:
+                    out = clips / kind / f"{key}.mp3"
+                    out.parent.mkdir(parents=True, exist_ok=True)
+                    out.write_bytes(z.read(f"{kind}/{key}.mp3"))
     missing = [f"{k}/{n}" for k, n, _ in items() if not (clips / k / f"{n}.mp3").is_file()]
     if missing:
         sys.exit(f"missing clips: {missing}")
@@ -156,12 +169,15 @@ if __name__ == "__main__":
     g = sub.add_parser("generate")
     g.add_argument("--shard", default="0/1")
     g.add_argument("--only", default="", help="مفاتيح محددة مفصولة بفاصلة لإعادة توليدها")
+    g.add_argument("--since", type=int, default=1, help="ولّد الجديد منذ هذا الإصدار فقط")
     g.add_argument("--seed", type=int, default=1000)
     g.add_argument("--model", required=True)
     g.add_argument("--out", required=True)
     g.set_defaults(run=generate)
     a = sub.add_parser("assemble")
     a.add_argument("--clips", required=True)
+    a.add_argument("--base", default="", help="الحزمة السابقة")
+    a.add_argument("--since", type=int, default=1)
     a.add_argument("--out", required=True)
     a.set_defaults(run=assemble)
     parsed = parser.parse_args()

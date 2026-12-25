@@ -41,7 +41,7 @@
     <string name="setup_start_session">بدء الجلسة</string>
     <string name="setup_error_names">اكتب 4 أسماء مختلفة حتى تبدأ الجلسة.</string>
     <string name="score_round_label">الجولة %1$s</string>
-    <string name="score_kingdom_label">المملكة %1$s من 4، %2$s</string>
+    <string name="score_kingdom_label">مملكة %2$s (%1$s من 4)، الجولة %3$s من %4$s</string>
     <string name="score_add_round">تسجيل جولة</string>
     <string name="score_edit_round">تعديل الجولة</string>
     <string name="score_save_round">حفظ النتيجة</string>
@@ -66,12 +66,9 @@
     <string name="label_diamonds_count">عدد أوراق الديناري (المجموع = 13)</string>
     <string name="label_queens_count">عدد البنات (المجموع = 4)</string>
     <string name="label_ltoosh_count">عدد اللطوش (المجموع = 13)</string>
-    <string name="label_bidding_team">الفريق الطالب</string>
-    <string name="label_bid_value">قيمة الطلب</string>
     <string name="label_mult_normal">عادي (x1)</string>
     <string name="label_mult_double">دبل (x2)</string>
     <string name="label_mult_redouble">ريدبل (x4)</string>
-    <string name="label_kaboot_declared">كبوت مطلوبة (13)</string>
     <string name="label_player_bid">الطلب</string>
     <string name="label_player_tricks">اللمات</string>
     <string name="val_err_title">تنبيه خطأ حسابي</string>
@@ -129,9 +126,6 @@
     <string name="fast_balance_diff">فرق %1$s، هل يوجد تدبيل ذاتي؟</string>
     <string name="fast_trix_tap_hint">المس اللاعبين حسب ترتيب الانتهاء (الأول للثالث، والرابع تلقائي)</string>
     <string name="fast_trix_reset">إعادة الترتيب</string>
-    <string name="fast_tarneeb_preview">معاينة النتيجة</string>
-    <string name="fast_tarneeb_team_a_tricks">لمات %1$s</string>
-    <string name="fast_tarneeb_team_b_auto">لمات %1$s (تلقائي): %2$s</string>
     <string name="ledger_round_col">#</string>
     <string name="ledger_empty_hint">لم تُسجَّل أي جولة بعد. اضغط «تسجيل جولة» للبدء.</string>
     <string name="score_last_round_pill">آخر جولة: %1$s</string>
@@ -216,9 +210,55 @@
     <string name="voice_cat_winner">إعلان الفائز</string>
     <string name="voice_cat_banter">كلام عام للطاولة</string>
     <string name="voice_cat_idle">لما تطوّل الجولة</string>
+    <string name="voice_cat_start">بداية السهرة</string>
+    <string name="voice_cat_streak">سلسلة انتصارات</string>
+    <string name="voice_cat_close">نتيجة على الشعرة</string>
+    <string name="voice_cat_trix">الأول في التركس</string>
+    <string name="voice_cat_last_kingdom">المملكة الأخيرة</string>
+    <string name="voice_cat_big_bid">طلب كبير ناجح</string>
+    <string name="voice_cat_bid_fail">طلب فاشل</string>
     <string name="update_download_failed">لم يكتمل تحميل التحديث. تحقق من الاتصال وحاول مرة أخرى.</string>
     <string name="time_now">الآن</string>
     <string name="voice_pack_download">نزّل الصوت</string>
     <string name="home_hero_title">مين على الطاولة؟</string>
     <string name="home_hero_body">اختر اللعبة، والحسبة علينا.</string>
+    <string name="moment_kaboot">كبوت!</string>
+    <string name="moment_comeback">انقلبت الطاولة!</string>
+    <string name="moment_streak">على نار!</string>
+    <string name="moment_trix">أول واحد!</string>
+    <string name="moment_last_kingdom">المملكة الأخيرة</string>
+    <string name="moment_big_bid">طلبها وجابها!</string>
+    <string name="moment_near_win">على باب الفوز</string>
+    <string name="voice_cat_first_kingdom">المملكة الأولى</string>
+    <string name="voice_cat_next_kingdom">المملكة التالية</string>
+    <string name="kingdom_cell_desc">مملكة %1$s، لُعب %2$s من %3$s</string>
+    <string name="kingdom_of">مملكة %1$s</string>
+    <string name="moment_kingdom">المملكة %1$s من 4</string>
+    <string name="settings_bold_talk">كلام حامي (+20)</string>
+    <string name="settings_bold_talk_desc">طقطقة قوية بلا مجاملات، لمن فوق العشرين</string>
+    <string name="settings_bold_talk_confirm">الكلام هنا قوي ومحرج، وهو للكبار فقط. هل كل من على الطاولة فوق العشرين؟</string>
+    <string name="settings_bold_talk_yes">نعم، ولّعها</string>
+    <string name="team_join">\u0020و\u0020</string>
+    <string name="team_first">الفريق الأول</string>
+    <string name="team_second">الفريق الثاني</string>
+    <string name="team_player">اللاعب</string>
+    <string name="team_partner">شريكه</string>
+    <string name="team_partner_optional">شريكه (اختياري)</string>
+    <string name="setup_error_teams">اكتب اسماً واحداً على الأقل لكل فريق، وبلا تكرار.</string>
+    <string name="setup_allow_doubling_tarneeb">تفعيل الدبل والريدبل</string>
+    <string name="team_versus">%1$s ضد %2$s</string>
+    <string name="team_remaining">باقي %1$s</string>
+    <string name="team_reached">وصل الهدف</string>
+    <string name="team_who_bid">مين طلب؟</string>
+    <string name="team_how_much">كم الطلب؟</string>
+    <string name="team_how_much_kaboot">كم الطلب؟ (كبوت)</string>
+    <string name="team_result">النتيجة</string>
+    <string name="team_made">جابوها</string>
+    <string name="team_failed">خسروها</string>
+    <string name="team_bidder_tricks">كم لمّة جابوا؟</string>
+    <string name="team_other_tricks">كم لمّة جاب الفريق الثاني؟</string>
+    <string name="team_new_total">المجموع %1$s</string>
+    <string name="team_pick_first">اختر مين طلب</string>
+    <string name="team_edit_by_hand">تعديل النقاط باليد</string>
+    <string name="team_bid_note">طلب %1$s</string>
 </resources>

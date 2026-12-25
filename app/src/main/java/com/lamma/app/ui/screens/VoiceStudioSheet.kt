@@ -55,6 +55,15 @@ private fun CommentaryCategory.titleRes(): Int = when (this) {
     CommentaryCategory.WINNER_ANNOUNCE -> R.string.voice_cat_winner
     CommentaryCategory.RANDOM_BANTER -> R.string.voice_cat_banter
     CommentaryCategory.IDLE_SLEEPY -> R.string.voice_cat_idle
+    CommentaryCategory.GAME_START -> R.string.voice_cat_start
+    CommentaryCategory.STREAK -> R.string.voice_cat_streak
+    CommentaryCategory.CLOSE_RACE -> R.string.voice_cat_close
+    CommentaryCategory.TRIX_FIRST -> R.string.voice_cat_trix
+    CommentaryCategory.LAST_KINGDOM -> R.string.voice_cat_last_kingdom
+    CommentaryCategory.BIG_BID -> R.string.voice_cat_big_bid
+    CommentaryCategory.BID_FAIL -> R.string.voice_cat_bid_fail
+    CommentaryCategory.FIRST_KINGDOM -> R.string.voice_cat_first_kingdom
+    CommentaryCategory.NEXT_KINGDOM -> R.string.voice_cat_next_kingdom
 }
 
 /** كل عبارات المعلّق: اسمعها، أو سجّلها بصوتك، أو استورد لها مقطعاً جاهزاً. */
@@ -164,7 +173,7 @@ fun VoiceStudioSheet(
                         isCustom = phrase.audioKey in customKeys,
                         canPlay = recordingKey == null &&
                             (phrase.audioKey in customKeys || voicePackState == VoicePackState.Ready),
-                        onPlay = { audioManager.playCommentary(phrase, volume, enabled = true, withStinger = false) },
+                        onPlay = { audioManager.playCommentary(phrase, volume, enabled = true, withMusic = false) },
                         onRecord = { toggleRecording(phrase.audioKey) },
                         onImport = {
                             importKey = phrase.audioKey

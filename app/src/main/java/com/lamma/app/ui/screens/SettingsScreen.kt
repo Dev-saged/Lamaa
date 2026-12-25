@@ -22,6 +22,8 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -108,6 +110,7 @@ fun SettingsScreen(
     var showBackupSheet by remember { mutableStateOf(false) }
     var showPlayersSheet by remember { mutableStateOf(false) }
     var showVoicePackSheet by remember { mutableStateOf(false) }
+    var showBoldTalkDialog by remember { mutableStateOf(false) }
 
     val backupSuccessText = stringResource(R.string.settings_backup_success)
     val restoreSuccessText = stringResource(R.string.settings_restore_success)
@@ -196,7 +199,7 @@ fun SettingsScreen(
                                 onClick = {
                                     val phrase = commentaryEngine.pickPhrase(
                                         CommentaryCategory.LEADER_PRAISE,
-                                        settings.commentaryIntensity,
+                                        settings.spokenIntensity,
                                         listOf(savedPlayers.firstOrNull()?.name ?: "ساجد")
                                     )
                                     notify(phrase.arabicText)
@@ -208,6 +211,18 @@ fun SettingsScreen(
                                 Text(stringResource(R.string.settings_test_voice), style = MaterialTheme.typography.titleMedium)
                             }
                         }
+                        SettingsDivider()
+                        SettingsToggleRow(
+                            iconRes = R.drawable.ic_spark,
+                            iconTint = ext.negative,
+                            title = stringResource(R.string.settings_bold_talk),
+                            subtitle = stringResource(R.string.settings_bold_talk_desc),
+                            checked = settings.boldTalkEnabled,
+                            onCheckedChange = { enable ->
+                                if (enable) showBoldTalkDialog = true
+                                else scope.launch { preferences.setBoldTalkEnabled(false) }
+                            }
+                        )
                         SettingsDivider()
                         SettingsToggleRow(
                             iconRes = R.drawable.ic_clock,
@@ -398,9 +413,28 @@ fun SettingsScreen(
         }
     }
 
+    if (showBoldTalkDialog) {
+        AlertDialog(
+            onDismissRequest = { showBoldTalkDialog = false },
+            title = { Text(stringResource(R.string.settings_bold_talk)) },
+            text = { Text(stringResource(R.string.settings_bold_talk_confirm)) },
+            confirmButton = {
+                Button(onClick = {
+                    showBoldTalkDialog = false
+                    scope.launch { preferences.setBoldTalkEnabled(true) }
+                }) { Text(stringResource(R.string.settings_bold_talk_yes)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showBoldTalkDialog = false }) { Text(stringResource(R.string.score_cancel)) }
+            }
+        )
+    }
+
     if (showVoicePackSheet) {
         VoiceStudioSheet(
-            catalog = commentaryEngine.catalog,
+            catalog = commentaryEngine.catalog.filter {
+                settings.boldTalkEnabled || it.minIntensity != CommentaryIntensity.NO_LIMITS
+            },
             voicePackState = voiceState,
             volume = volume,
             audioManager = audioManager,
@@ -449,6 +483,7 @@ private fun SettingsToggleRow(
     iconTint: Color,
     title: String,
     checked: Boolean,
+    subtitle: String? = null,
     onCheckedChange: (Boolean) -> Unit
 ) {
     Row(
@@ -457,11 +492,16 @@ private fun SettingsToggleRow(
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Emblem(iconRes, iconTint)
-        Text(
-            text = title,
-            style = MaterialTheme.typography.bodyLarge,
-                        modifier = Modifier.weight(1f)
-        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = title, style = MaterialTheme.typography.bodyLarge)
+            if (subtitle != null) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
         Switch(checked = checked, onCheckedChange = onCheckedChange)
     }
 }

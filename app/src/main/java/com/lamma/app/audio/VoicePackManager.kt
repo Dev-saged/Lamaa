@@ -46,24 +46,36 @@ class VoicePackManager(private val context: Context, private val scope: Coroutin
     @Volatile
     private var networkReturned = false
 
-    private val _state = MutableStateFlow(if (isInstalled()) VoicePackState.Ready else VoicePackState.Missing)
+    /** حزمة إصدار سابق تبقى تتكلم إلى أن تجهز الجديدة. */
+    @Volatile
+    private var active: File? = if (isInstalled()) installed else olderPack()
+
+    private val _state = MutableStateFlow(if (active != null) VoicePackState.Ready else VoicePackState.Missing)
     val state: StateFlow<VoicePackState> = _state.asStateFlow()
 
     private fun isInstalled(): Boolean = File(installed, "phrases").isDirectory
 
+    private fun olderPack(): File? = root.listFiles()
+        ?.filter { it.name.matches(Regex("v\\d+")) && File(it, "phrases").isDirectory }
+        ?.maxByOrNull { it.name.drop(1).toInt() }
+
+    private fun report(state: VoicePackState) {
+        _state.value = if (active != null) VoicePackState.Ready else state
+    }
+
     /** يُستدعى عند الإقلاع؛ لا يلمس الشبكة إن كانت الحزمة موجودة. */
     fun ensureInstalled() {
-        if (_state.value == VoicePackState.Ready) return
+        if (active == installed) return
         scope.launch { download() }
     }
 
     fun retryWhenOnline() {
-        if (_state.value == VoicePackState.Ready || watchingNetwork) return
+        if (active == installed || watchingNetwork) return
         val connectivity = context.getSystemService(ConnectivityManager::class.java) ?: return
         runCatching {
             connectivity.registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
                 override fun onAvailable(network: Network) {
-                    if (_state.value == VoicePackState.Ready) {
+                    if (active == installed) {
                         runCatching { connectivity.unregisterNetworkCallback(this) }
                     } else {
                         networkReturned = true
@@ -76,12 +88,12 @@ class VoicePackManager(private val context: Context, private val scope: Coroutin
     }
 
     fun clipsFor(phrase: CommentaryPhrase): List<File> {
-        if (_state.value != VoicePackState.Ready) return emptyList()
-        val line = File(installed, "phrases/${phrase.audioKey}.mp3")
+        val pack = active ?: return emptyList()
+        val line = File(pack, "phrases/${phrase.audioKey}.mp3")
         if (!line.isFile) return emptyList()
         val calls = phrase.targetNames
             .mapNotNull { ArabicNameNormalizer.resolveBundledNameKey(it) }
-            .map { File(installed, "names/$it.mp3") }
+            .map { File(pack, "names/$it.mp3") }
             .filter { it.isFile }
         return calls + line
     }
@@ -90,10 +102,11 @@ class VoicePackManager(private val context: Context, private val scope: Coroutin
         if (!lock.tryLock()) return
         try {
             if (isInstalled()) {
-                _state.value = VoicePackState.Ready
+                active = installed
+                report(VoicePackState.Ready)
                 return
             }
-            _state.value = VoicePackState.Downloading(fraction(partial.length()))
+            report(VoicePackState.Downloading(fraction(partial.length())))
             withContext(Dispatchers.IO) {
                 root.mkdirs()
                 fetchWithRetry()
@@ -102,14 +115,15 @@ class VoicePackManager(private val context: Context, private val scope: Coroutin
                 } finally {
                     partial.delete()
                 }
+                active = installed
                 root.listFiles()?.filter { it != installed }?.forEach { it.deleteRecursively() }
             }
-            _state.value = VoicePackState.Ready
+            report(VoicePackState.Ready)
         } catch (e: CancellationException) {
-            _state.value = VoicePackState.Missing
+            report(VoicePackState.Missing)
             throw e
         } catch (e: Exception) {
-            _state.value = VoicePackState.Failed
+            report(VoicePackState.Failed)
         } finally {
             lock.unlock()
         }
@@ -155,7 +169,7 @@ class VoicePackManager(private val context: Context, private val scope: Coroutin
                         received += read
                         if (received > VoicePackSpec.SIZE_BYTES) throw IOException("Voice pack larger than expected")
                         output.write(buffer, 0, read)
-                        _state.value = VoicePackState.Downloading(fraction(received))
+                        report(VoicePackState.Downloading(fraction(received)))
                     }
                 }
             }

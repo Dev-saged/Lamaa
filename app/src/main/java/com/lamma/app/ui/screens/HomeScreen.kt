@@ -25,6 +25,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.lamma.app.ui.components.teamTitle
 import com.lamma.app.ui.theme.SuitOnyx
 import com.lamma.app.ui.theme.SuitCrimson
 import com.lamma.app.ui.theme.GoldPrimary
@@ -206,12 +207,11 @@ private fun ActiveSessionCard(session: SessionEntity, onResume: () -> Unit, modi
     }
     val names = session.playerNames()
     val totals = session.seatTotals()
-    // نفس قاعدة لوحة النتائج: الفرق تُعرض كفريقين إلا في 400
-    val teams = remember(session.rulesJson) { session.rules(type).isPartnership } && type != GameType.TARNEEB_400
+    val teams = remember(session.rulesJson) { session.rules(type).isPartnership }
     val entries = if (teams) {
         listOf(
-            "${names[0]} & ${names[2]}" to session.teamATotal,
-            "${names[1]} & ${names[3]}" to session.teamBTotal
+            teamTitle(names, 0) to session.teamATotal,
+            teamTitle(names, 1) to session.teamBTotal
         )
     } else {
         names.zip(totals)

@@ -36,6 +36,12 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import com.lamma.app.domain.engine.TarneebEngine
+import com.lamma.app.domain.model.TarneebRoundInput
+import com.lamma.app.domain.model.bidsAsTeam
+import com.lamma.app.domain.model.teamNames
+import com.lamma.app.ui.components.TeamBoard
+import com.lamma.app.ui.components.teamTitle
 import com.lamma.app.ui.components.felt
 import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.border
@@ -52,6 +58,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -70,6 +77,15 @@ import com.lamma.app.data.preferences.UserSettings
 import com.lamma.app.data.repository.LammaRepository
 import com.lamma.app.domain.commentary.CommentaryCategory
 import com.lamma.app.domain.commentary.PalestinianCommentaryEngine
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.CompletableDeferred
+import com.lamma.app.ui.components.KingdomStrip
+import com.lamma.app.domain.engine.KingdomStatus
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.lamma.app.ui.components.StampMoment
+import com.lamma.app.ui.components.MomentStamp
+import com.lamma.app.domain.commentary.RoundScene
+import com.lamma.app.domain.commentary.MatchDirector
 import com.lamma.app.domain.engine.TrixEngine
 import com.lamma.app.domain.model.GameRulesConfig
 import com.lamma.app.domain.model.GameType
@@ -123,13 +139,15 @@ fun ScoreboardScreen(
     var showEntrySheet by remember { mutableStateOf(false) }
     var showFinishDialog by remember { mutableStateOf(false) }
     var editingRound by remember { mutableStateOf<RoundEntity?>(null) }
+    var editByHand by remember { mutableStateOf(false) }
     val lifecycleOwner = LocalLifecycleOwner.current
     var lastCommentary by remember { mutableStateOf("") }
+    var stamp by remember { mutableStateOf<StampMoment?>(null) }
+    val director = remember(session.id) { MatchDirector() }
+    val talk = remember { mutableStateOf<Job?>(null) }
     var lastSubmitTime by remember { mutableStateOf(0L) }
 
     val names = session.playerNames()
-    val teamAName = "${names[0]} & ${names[2]}"
-    val teamBName = "${names[1]} & ${names[3]}"
     val totals = session.seatTotals()
     val lastRound = rounds.lastOrNull()
     val isTeamView = rules.isPartnership && gameType != GameType.TARNEEB_400
@@ -143,9 +161,11 @@ fun ScoreboardScreen(
             delay(95_000L)
             while (true) {
                 if (!showEntrySheet && editingRound == null && !showFinishDialog) {
-                    val idlePhrase = commentaryEngine.pickIdlePhrase(settings.commentaryIntensity)
+                    val idlePhrase = commentaryEngine.pickIdlePhrase(settings.spokenIntensity, audioManager::hasClip)
+                    audioManager.playSfx(SoundEffect.WAKE_UP, settings.volume, settings.sfxEnabled)
+                    if (settings.sfxEnabled) delay(SoundEffect.WAKE_UP.voiceCueMs)
                     lastCommentary = idlePhrase.arabicText
-                    audioManager.playCommentary(idlePhrase, settings.volume, true)
+                    audioManager.playCommentary(idlePhrase, settings.volume, true, withMusic = settings.sfxEnabled)
                 }
                 delay(115_000L)
             }
@@ -153,7 +173,7 @@ fun ScoreboardScreen(
     }
 
     // صوت المعلّق لا يلاحق المستخدم خارج الشاشة
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { audioManager.stopVoice() }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { audioManager.stopAll() }
 
     // يبقى النص ظاهراً أثناء حركة الاختفاء
     var shownCommentary by remember { mutableStateOf("") }
@@ -165,86 +185,99 @@ fun ScoreboardScreen(
         }
     }
 
-    fun triggerAudioAndCommentary(
-        updated: SessionEntity,
-        result: RoundCalculationResult,
-        prevLeader: Int,
-        roundCount: Int
-    ) {
-        val newTotals = updated.seatTotals()
-        val newLeader = (0..3).maxByOrNull { newTotals[it] } ?: 0
-        val newTrailer = (0..3).minByOrNull { newTotals[it] } ?: 0
-        val leadChanged = if (rules.isPartnership) {
-            (session.teamATotal >= session.teamBTotal) != (updated.teamATotal >= updated.teamBTotal)
-        } else {
-            prevLeader != newLeader
-        }
-        val biggestNeg = if (rules.isPartnership) {
-            minOf(result.teamADelta, result.teamBDelta)
-        } else {
-            result.seatDeltas.minOrNull() ?: 0
-        }
-        val isNearWin = !gameType.isTrix && !updated.isFinished && (
-            maxOf(updated.teamATotal, updated.teamBTotal, newTotals.maxOrNull() ?: 0) >= (rules.targetScore * 0.8).toInt()
-        )
+    fun sideNames(side: Int): List<String> =
+        if (rules.isPartnership) teamNames(names, side) else listOf(names[side])
 
-        val sfx = when {
-            updated.isFinished -> SoundEffect.CELEBRATION
-            result.isKaboot -> SoundEffect.KABOOT
-            biggestNeg <= (if (gameType.isTrix) -150 else -8) -> SoundEffect.BIG_LOSS
+    val firstKingdom = rounds.firstOrNull()?.kingdomIndex ?: session.currentKingdom
+    fun kingdomAt(roundsPlayed: Int): KingdomStatus =
+        TrixEngine.kingdomStatus(gameType, session.startingSeat, firstKingdom, roundsPlayed)
+    val kingdom = kingdomAt(rounds.size)
+
+    /** ينتظر المؤثر ثم يتكلم، ويعود عند انتهاء الكلام. يعيد false إن قُطع. */
+    suspend fun speak(category: CommentaryCategory, calledNames: List<String>, cueMs: Long): Boolean {
+        val phrase = commentaryEngine.pickPhrase(
+            category, settings.spokenIntensity, calledNames, audioManager::hasClip
+        )
+        delay(if (settings.sfxEnabled) cueMs else QUIET_CUE_MS)
+        if (!lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return false
+        if (!settings.commentaryEnabled) return true
+        lastCommentary = phrase.arabicText
+        val done = CompletableDeferred<Boolean>()
+        val playing = audioManager.playCommentary(
+            phrase, settings.volume, true, withMusic = settings.sfxEnabled, onDone = { done.complete(it) }
+        )
+        return if (playing) done.await() else true
+    }
+
+    suspend fun announceKingdom(category: CommentaryCategory, next: KingdomStatus) {
+        val owner = names[next.ownerSeat]
+        audioManager.playSfx(SoundEffect.KINGDOM, settings.volume, settings.sfxEnabled)
+        stamp = StampMoment(category, owner, kingdomNumber = next.index + 1)
+        speak(category, listOf(owner), SoundEffect.KINGDOM.voiceCueMs)
+    }
+
+    fun triggerAudioAndCommentary(updated: SessionEntity, result: RoundCalculationResult, label: String) {
+        val moment = director.read(
+            RoundScene(
+                isTrix = gameType.isTrix,
+                targetScore = rules.targetScore,
+                totalsBefore = if (rules.isPartnership) listOf(session.teamATotal, session.teamBTotal) else totals,
+                deltas = if (rules.isPartnership) listOf(result.teamADelta, result.teamBDelta) else result.seatDeltas,
+                earlierDeltas = rounds.map { if (rules.isPartnership) listOf(it.teamADelta, it.teamBDelta) else it.seatDeltas() },
+                isKaboot = result.isKaboot,
+                isFinished = updated.isFinished,
+                isTrixLayout = label == TrixContract.TRIX.name
+            )
+        )
+        val calledNames = when {
+            updated.isFinished -> updated.winnerNames()
+            // الأول في التركس لاعب واحد حتى في الشراكة
+            moment.category == CommentaryCategory.TRIX_FIRST ->
+                listOf(names[result.seatDeltas.indexOf(result.seatDeltas.max())])
+            else -> sideNames(moment.side)
+        }
+        val effect = when (moment.category) {
+            CommentaryCategory.WINNER_ANNOUNCE -> SoundEffect.CELEBRATION
+            CommentaryCategory.KABOOT -> SoundEffect.KABOOT
+            CommentaryCategory.COMEBACK_FLIP,
+            CommentaryCategory.TRIX_FIRST,
+            CommentaryCategory.STREAK -> SoundEffect.COMEBACK
+            CommentaryCategory.BIG_LOSS -> SoundEffect.BIG_LOSS
             else -> SoundEffect.ROUND_SAVED
         }
-        audioManager.playSfx(sfx, settings.volume, settings.sfxEnabled)
-
-        val category = commentaryEngine.selectContextCategory(
-            isFinished = updated.isFinished,
-            isKaboot = result.isKaboot,
-            leadChanged = leadChanged,
-            biggestNegativeDelta = biggestNeg,
-            isTrix = gameType.isTrix,
-            isNearWin = isNearWin,
-            roundNumber = roundCount
-        )
-
-        // Partnership & Name-Aware Voice Injection (middle/end of phrase)
-        val leaderNames = if (rules.isPartnership) {
-            if (updated.teamATotal >= updated.teamBTotal) listOf(names[0], names[2]) else listOf(names[1], names[3])
-        } else {
-            listOf(names[newLeader])
-        }
-        val trailerNames = if (rules.isPartnership) {
-            if (updated.teamATotal < updated.teamBTotal) listOf(names[0], names[2]) else listOf(names[1], names[3])
-        } else {
-            listOf(names[newTrailer])
-        }
-
-        // خسارة الجولة وكبوتها لصاحبها، لا للمتصدر أو الأخير في المجموع
-        fun roundNames(pick: (List<Int>) -> Int): List<String> = if (rules.isPartnership) {
-            val teams = listOf(result.teamADelta, result.teamBDelta)
-            val team = teams.indexOf(pick(teams))
-            listOf(names[team], names[team + 2])
-        } else {
-            listOf(names[result.seatDeltas.indexOf(pick(result.seatDeltas))])
-        }
-
-        val targetNamesList = when {
-            updated.isFinished -> updated.winnerLabel.split("&", " و ").map { it.trim() }.filter { it.isNotEmpty() }
-            category == CommentaryCategory.BIG_LOSS -> roundNames { deltas -> deltas.min() }
-            category == CommentaryCategory.KABOOT -> roundNames { deltas -> deltas.max() }
-            category == CommentaryCategory.TRAILER_ROAST -> trailerNames
-            else -> leaderNames
-        }
-        val phrase = commentaryEngine.pickPhrase(category, settings.commentaryIntensity, targetNamesList)
-        // Dramatic 1.2s delay after round-saved SFX so commentary hits cleanly as phone rests on table
-        scope.launch {
-            delay(1200L)
-            if (settings.commentaryEnabled && lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
-                lastCommentary = phrase.arabicText
-                audioManager.playCommentary(phrase, settings.volume, true)
-            }
+        val next = kingdomAt(rounds.size + 1)
+        val entersKingdom = gameType.isTrix && !updated.isFinished && next.passed != kingdom.passed
+        audioManager.stopVoice()
+        audioManager.playSfx(effect, settings.volume, settings.sfxEnabled)
+        stamp = StampMoment(moment.category, calledNames.joinToString(" و "))
+        talk.value?.cancel()
+        talk.value = scope.launch {
+            val completed = speak(moment.category, calledNames, effect.voiceCueMs)
+            if (!entersKingdom || !completed) return@launch
+            delay(BETWEEN_LINES_MS)
+            announceKingdom(
+                if (next.isLast) CommentaryCategory.LAST_KINGDOM else CommentaryCategory.NEXT_KINGDOM, next
+            )
         }
     }
 
+    // افتتاح السهرة: مرة واحدة للجلسة الجديدة، لا عند الرجوع إليها
+    var opened by rememberSaveable(session.id) { mutableStateOf(false) }
+    LaunchedEffect(session.id) {
+        val isNew = rounds.isEmpty() && !session.isFinished &&
+            System.currentTimeMillis() - session.createdAt < NEW_SESSION_MS
+        if (opened || !isNew) return@LaunchedEffect
+        opened = true
+        audioManager.playSfx(SoundEffect.GAME_START, settings.volume, settings.sfxEnabled)
+        talk.value = scope.launch {
+            val completed = speak(CommentaryCategory.GAME_START, emptyList(), SoundEffect.GAME_START.voiceCueMs)
+            if (!gameType.isTrix || !completed) return@launch
+            delay(BETWEEN_LINES_MS)
+            announceKingdom(CommentaryCategory.FIRST_KINGDOM, kingdom)
+        }
+    }
+
+    Box {
     Scaffold(
         topBar = {
             TopAppBar(
@@ -254,12 +287,11 @@ fun ScoreboardScreen(
                         val subtitle = if (session.isFinished) {
                             stringResource(R.string.score_finished)
                         } else if (gameType.isTrix) {
-                            val kingOwner = if (rules.isPartnership) {
-                                if ((session.startingSeat + session.currentKingdom) % 2 == 0) teamAName else teamBName
-                            } else {
-                                names[(session.startingSeat + session.currentKingdom) % 4]
-                            }
-                            stringResource(R.string.score_kingdom_label, session.currentKingdom + 1, kingOwner)
+                            stringResource(
+                                R.string.score_kingdom_label,
+                                (kingdom.index + 1).toString(), names[kingdom.ownerSeat],
+                                kingdom.round.toString(), kingdom.rounds.toString()
+                            )
                         } else {
                             stringResource(R.string.score_round_label, rounds.size + 1)
                         }
@@ -278,7 +310,8 @@ fun ScoreboardScreen(
                         }
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
+                expandedHeight = TopAppBarDefaults.TopAppBarExpandedHeight * LocalDensity.current.fontScale.coerceIn(1f, 1.6f)
             )
         },
         bottomBar = {
@@ -378,52 +411,24 @@ fun ScoreboardScreen(
         ) {
             if (session.isFinished) {
                 item {
-                    WinnerCard(session.winnerLabel)
+                    WinnerCard(session.winnerLabel.replace(" & ", stringResource(R.string.team_join)))
                 }
             }
 
+            if (gameType.isTrix) {
+                item { KingdomStrip(kingdom, session.startingSeat, names, session.isFinished) }
+            }
+
             item {
-                if (isTeamView) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        ScoreTile(
-                            name = teamAName,
-                            suit = SEAT_SUITS[0],
-                            total = session.teamATotal,
-                            lastDelta = lastRound?.teamADelta,
-                            isLeader = rounds.isNotEmpty() && session.teamATotal >= session.teamBTotal,
-                            modifier = Modifier.weight(1f)
-                        )
-                        ScoreTile(
-                            name = teamBName,
-                            suit = SEAT_SUITS[1],
-                            total = session.teamBTotal,
-                            lastDelta = lastRound?.teamBDelta,
-                            isLeader = rounds.isNotEmpty() && session.teamBTotal > session.teamATotal,
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
+                if (rules.isPartnership) {
+                    TeamBoard(
+                        names = names,
+                        teamTotals = listOf(session.teamATotal, session.teamBTotal),
+                        target = if (gameType.isTrix) 0 else TarneebEngine.targetFor(gameType, rules),
+                        partnerTotals = totals.takeIf { gameType == GameType.TARNEEB_400 }
+                    )
                 } else {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        if (rules.isPartnership) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Text(
-                                    text = "$teamAName: ${number(session.teamATotal)}",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = ext.goldAccent
-                                )
-                                Text(
-                                    text = "$teamBName: ${number(session.teamBTotal)}",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = ext.goldAccent
-                                )
-                            }
-                        }
                         for (row in 0..1) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -471,17 +476,26 @@ fun ScoreboardScreen(
                         )
                     }
                 }
-                item { Ledger(rounds, names, isTeamView, onEdit = { editingRound = it }) }
+                item {
+                    val owners = if (gameType.isTrix) rounds.indices.map { kingdomAt(it).ownerSeat } else emptyList()
+                    val bids = remember(rounds) { rounds.map { it.teamBid(gameType, rules) } }
+                    Ledger(rounds, names, rules.isPartnership, owners, bids, onEdit = {
+                        editByHand = false
+                        editingRound = it
+                    })
+                }
             }
         }
     }
+    MomentStamp(stamp)
+    }
 
     if (showEntrySheet) {
-        val usedContractsInKingdom = remember(rounds, session.currentKingdom, gameType) {
+        val usedContractsInKingdom = remember(rounds, kingdom.index, gameType) {
             if (TrixEngine.isComplexMode(gameType)) {
                 emptySet() // Palestinian Complex Free Mode: never lock contracts!
             } else {
-                rounds.filter { it.kingdomIndex == session.currentKingdom }
+                rounds.filter { it.kingdomIndex == kingdom.index }
                     .mapNotNull { runCatching { TrixContract.valueOf(it.contractOrBidLabel) }.getOrNull() }
                     .toSet()
             }
@@ -491,8 +505,9 @@ fun ScoreboardScreen(
             rules = rules,
             playerNames = names,
             currentSeatTotals = totals,
-            kingdomIndex = session.currentKingdom,
+            kingdomIndex = kingdom.index,
             usedContractsInKingdom = usedContractsInKingdom,
+            teamTotals = listOf(session.teamATotal, session.teamBTotal),
             onDismiss = { showEntrySheet = false },
             onValidationFailed = {
                 audioManager.playSfx(SoundEffect.ERROR, settings.volume, settings.sfxEnabled)
@@ -506,14 +521,14 @@ fun ScoreboardScreen(
                 scope.launch {
                     val updated = repository.recordRound(
                         sessionId = session.id,
-                        kingdomIndex = session.currentKingdom,
+                        kingdomIndex = kingdom.index,
                         contractOrBidLabel = label,
                         payloadJson = payloadJson,
                         result = result,
                         isManualOverride = isManualOverride
                     )
                     if (updated != null) {
-                        triggerAudioAndCommentary(updated, result, leaderSeat, rounds.size + 1)
+                        triggerAudioAndCommentary(updated, result, label)
                     }
                 }
             }
@@ -532,14 +547,13 @@ fun ScoreboardScreen(
                         val updated = repository.finishSessionManually(session.id)
                         if (updated != null) {
                             audioManager.playSfx(SoundEffect.CELEBRATION, settings.volume, settings.sfxEnabled)
-                            val phrase = commentaryEngine.pickPhrase(
-                                CommentaryCategory.WINNER_ANNOUNCE,
-                                settings.commentaryIntensity,
-                                updated.winnerLabel
-                            )
-                            if (settings.commentaryEnabled) {
-                                lastCommentary = phrase.arabicText
-                                audioManager.playCommentary(phrase, settings.volume, true)
+                            talk.value?.cancel()
+                            talk.value = scope.launch {
+                                speak(
+                                    CommentaryCategory.WINNER_ANNOUNCE,
+                                    updated.winnerNames(),
+                                    SoundEffect.CELEBRATION.voiceCueMs
+                                )
                             }
                         }
                     }
@@ -555,7 +569,45 @@ fun ScoreboardScreen(
         )
     }
 
-    editingRound?.let { round ->
+    val editingBid = editingRound?.takeIf { !editByHand }?.teamBid(gameType, rules)
+    if (editingBid != null) {
+        val round = editingRound ?: return
+        FastRoundEntrySheet(
+            gameType = gameType,
+            rules = rules,
+            playerNames = names,
+            currentSeatTotals = totals,
+            kingdomIndex = 0,
+            usedContractsInKingdom = emptySet(),
+            teamTotals = listOf(session.teamATotal - round.teamADelta, session.teamBTotal - round.teamBDelta),
+            initialTeamBid = editingBid,
+            onEditByHand = { editByHand = true },
+            onDismiss = { editingRound = null },
+            onValidationFailed = {
+                audioManager.playSfx(SoundEffect.ERROR, settings.volume, settings.sfxEnabled)
+            },
+            onSave = { label, payloadJson, result, _ ->
+                editingRound = null
+                scope.launch {
+                    repository.updateRound(
+                        round.copy(
+                            contractOrBidLabel = label,
+                            payloadJson = payloadJson,
+                            seat0Delta = result.seatDeltas[0],
+                            seat1Delta = result.seatDeltas[1],
+                            seat2Delta = result.seatDeltas[2],
+                            seat3Delta = result.seatDeltas[3],
+                            teamADelta = result.teamADelta,
+                            teamBDelta = result.teamBDelta,
+                            isKaboot = result.isKaboot
+                        ),
+                        "BID_CORRECTION"
+                    )
+                    audioManager.playSfx(SoundEffect.ROUND_SAVED, settings.volume, settings.sfxEnabled)
+                }
+            }
+        )
+    } else editingRound?.let { round ->
         EditRoundDialog(
             round = round,
             playerNames = names,
@@ -571,6 +623,23 @@ fun ScoreboardScreen(
         )
     }
 }
+
+private const val QUIET_CUE_MS = 400L
+private const val BETWEEN_LINES_MS = 1_300L
+private const val NEW_SESSION_MS = 60_000L
+
+private val roundJson = Json { ignoreUnknownKeys = true }
+
+/** طلب الفريق المسجّل في الجولة، أو null إن كانت النقاط معدّلة باليد ولا تطابقه. */
+private fun RoundEntity.teamBid(gameType: GameType, rules: GameRulesConfig): TarneebRoundInput? {
+    if (!rules.bidsAsTeam(gameType)) return null
+    val input = runCatching { roundJson.decodeFromString<TarneebRoundInput>(payloadJson) }.getOrNull() ?: return null
+    val result = TarneebEngine.calculateRound(gameType, input, rules)
+    return input.takeIf { result.isValid && result.teamADelta == teamADelta && result.teamBDelta == teamBDelta }
+}
+
+private fun SessionEntity.winnerNames(): List<String> =
+    winnerLabel.split("&", " و ").map { it.trim() }.filter { it.isNotEmpty() }
 
 @Composable
 private fun WinnerCard(winner: String) {
@@ -644,9 +713,16 @@ private fun ScoreTile(
 }
 
 @Composable
-private fun Ledger(rounds: List<RoundEntity>, names: List<String>, isTeamView: Boolean, onEdit: (RoundEntity) -> Unit) {
+private fun Ledger(
+    rounds: List<RoundEntity>,
+    names: List<String>,
+    isTeamView: Boolean,
+    kingdomOwners: List<Int>,
+    bids: List<TarneebRoundInput?>,
+    onEdit: (RoundEntity) -> Unit
+) {
     val ext = LocalLammaColors.current
-    val columns = if (isTeamView) listOf("${names[0]} & ${names[2]}", "${names[1]} & ${names[3]}") else names
+    val columns = if (isTeamView) listOf(teamTitle(names, 0), teamTitle(names, 1)) else names
     Surface(
         shape = RoundedCornerShape(24.dp),
         color = ext.cardFace,
@@ -666,21 +742,40 @@ private fun Ledger(rounds: List<RoundEntity>, names: List<String>, isTeamView: B
                         text = name,
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.weight(1f)
                     )
                 }
             }
-            rounds.asReversed().forEach { round ->
+            rounds.indices.reversed().forEach { position ->
+                val round = rounds[position]
+                val owner = kingdomOwners.getOrNull(position)
                 HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
+                if (owner != null && owner != kingdomOwners.getOrNull(position + 1)) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(ext.goldAccent.copy(alpha = 0.12f))
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        LammaIcon(R.drawable.ic_crown, null, modifier = Modifier.size(18.dp), tint = ext.goldAccent)
+                        Text(
+                            stringResource(R.string.kingdom_of, names[owner]),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                }
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable(onClickLabel = stringResource(R.string.score_edit_round)) { onEdit(round) }
                         .heightIn(min = 48.dp)
-                        .padding(horizontal = 12.dp),
+                        .padding(horizontal = 12.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
@@ -690,19 +785,26 @@ private fun Ledger(rounds: List<RoundEntity>, names: List<String>, isTeamView: B
                         modifier = Modifier.width(32.dp)
                     )
                     val cells = if (isTeamView) listOf(round.teamADelta, round.teamBDelta) else round.seatDeltas()
-                    cells.forEach { value ->
-                        Text(
-                            text = signed(value),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = when {
-                                value > 0 -> ext.positive
-                                value < 0 -> ext.negative
-                                else -> MaterialTheme.colorScheme.onSurfaceVariant
-                            },
-                            textAlign = TextAlign.Center,
-                            maxLines = 1,
-                            modifier = Modifier.weight(1f)
-                        )
+                    cells.forEachIndexed { side, value ->
+                        Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                text = signed(value),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = when {
+                                    value > 0 -> ext.positive
+                                    value < 0 -> ext.negative
+                                    else -> MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                                maxLines = 1
+                            )
+                            bids[position]?.takeIf { it.biddingTeam == side }?.let { bid ->
+                                Text(
+                                    text = stringResource(R.string.team_bid_note, number(bid.teamBid)),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -728,8 +830,8 @@ private fun EditRoundDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (isTeamView) {
-                    SignedNumberField("${playerNames[0]} & ${playerNames[2]}", teamA, 2000, { teamA = it })
-                    SignedNumberField("${playerNames[1]} & ${playerNames[3]}", teamB, 2000, { teamB = it })
+                    SignedNumberField(teamTitle(playerNames, 0), teamA, 2000, { teamA = it })
+                    SignedNumberField(teamTitle(playerNames, 1), teamB, 2000, { teamB = it })
                 } else {
                     for (i in 0..3) {
                         SignedNumberField(playerNames[i], deltas[i], 2000, { deltas[i] = it })
