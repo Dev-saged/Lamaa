@@ -36,6 +36,12 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import com.lamma.app.domain.engine.TarneebEngine
+import com.lamma.app.domain.model.TarneebRoundInput
+import com.lamma.app.domain.model.bidsAsTeam
+import com.lamma.app.domain.model.teamNames
+import com.lamma.app.ui.components.TeamBoard
+import com.lamma.app.ui.components.teamTitle
 import com.lamma.app.ui.components.felt
 import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.border
@@ -52,6 +58,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -132,6 +139,7 @@ fun ScoreboardScreen(
     var showEntrySheet by remember { mutableStateOf(false) }
     var showFinishDialog by remember { mutableStateOf(false) }
     var editingRound by remember { mutableStateOf<RoundEntity?>(null) }
+    var editByHand by remember { mutableStateOf(false) }
     val lifecycleOwner = LocalLifecycleOwner.current
     var lastCommentary by remember { mutableStateOf("") }
     var stamp by remember { mutableStateOf<StampMoment?>(null) }
@@ -140,8 +148,6 @@ fun ScoreboardScreen(
     var lastSubmitTime by remember { mutableStateOf(0L) }
 
     val names = session.playerNames()
-    val teamAName = "${names[0]} & ${names[2]}"
-    val teamBName = "${names[1]} & ${names[3]}"
     val totals = session.seatTotals()
     val lastRound = rounds.lastOrNull()
     val isTeamView = rules.isPartnership && gameType != GameType.TARNEEB_400
@@ -180,7 +186,7 @@ fun ScoreboardScreen(
     }
 
     fun sideNames(side: Int): List<String> =
-        if (rules.isPartnership) listOf(names[side], names[side + 2]) else listOf(names[side])
+        if (rules.isPartnership) teamNames(names, side) else listOf(names[side])
 
     val firstKingdom = rounds.firstOrNull()?.kingdomIndex ?: session.currentKingdom
     fun kingdomAt(roundsPlayed: Int): KingdomStatus =
@@ -304,7 +310,8 @@ fun ScoreboardScreen(
                         }
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
+                expandedHeight = TopAppBarDefaults.TopAppBarExpandedHeight * LocalDensity.current.fontScale.coerceIn(1f, 1.6f)
             )
         },
         bottomBar = {
@@ -404,7 +411,7 @@ fun ScoreboardScreen(
         ) {
             if (session.isFinished) {
                 item {
-                    WinnerCard(session.winnerLabel)
+                    WinnerCard(session.winnerLabel.replace(" & ", stringResource(R.string.team_join)))
                 }
             }
 
@@ -413,47 +420,15 @@ fun ScoreboardScreen(
             }
 
             item {
-                if (isTeamView) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        ScoreTile(
-                            name = teamAName,
-                            suit = SEAT_SUITS[0],
-                            total = session.teamATotal,
-                            lastDelta = lastRound?.teamADelta,
-                            isLeader = rounds.isNotEmpty() && session.teamATotal >= session.teamBTotal,
-                            modifier = Modifier.weight(1f)
-                        )
-                        ScoreTile(
-                            name = teamBName,
-                            suit = SEAT_SUITS[1],
-                            total = session.teamBTotal,
-                            lastDelta = lastRound?.teamBDelta,
-                            isLeader = rounds.isNotEmpty() && session.teamBTotal > session.teamATotal,
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
+                if (rules.isPartnership) {
+                    TeamBoard(
+                        names = names,
+                        teamTotals = listOf(session.teamATotal, session.teamBTotal),
+                        target = if (gameType.isTrix) 0 else TarneebEngine.targetFor(gameType, rules),
+                        partnerTotals = totals.takeIf { gameType == GameType.TARNEEB_400 }
+                    )
                 } else {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        if (rules.isPartnership) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Text(
-                                    text = "$teamAName: ${number(session.teamATotal)}",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = ext.goldAccent
-                                )
-                                Text(
-                                    text = "$teamBName: ${number(session.teamBTotal)}",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = ext.goldAccent
-                                )
-                            }
-                        }
                         for (row in 0..1) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -503,7 +478,11 @@ fun ScoreboardScreen(
                 }
                 item {
                     val owners = if (gameType.isTrix) rounds.indices.map { kingdomAt(it).ownerSeat } else emptyList()
-                    Ledger(rounds, names, isTeamView, owners, onEdit = { editingRound = it })
+                    val bids = remember(rounds) { rounds.map { it.teamBid(gameType, rules) } }
+                    Ledger(rounds, names, rules.isPartnership, owners, bids, onEdit = {
+                        editByHand = false
+                        editingRound = it
+                    })
                 }
             }
         }
@@ -528,6 +507,7 @@ fun ScoreboardScreen(
             currentSeatTotals = totals,
             kingdomIndex = kingdom.index,
             usedContractsInKingdom = usedContractsInKingdom,
+            teamTotals = listOf(session.teamATotal, session.teamBTotal),
             onDismiss = { showEntrySheet = false },
             onValidationFailed = {
                 audioManager.playSfx(SoundEffect.ERROR, settings.volume, settings.sfxEnabled)
@@ -589,7 +569,45 @@ fun ScoreboardScreen(
         )
     }
 
-    editingRound?.let { round ->
+    val editingBid = editingRound?.takeIf { !editByHand }?.teamBid(gameType, rules)
+    if (editingBid != null) {
+        val round = editingRound ?: return
+        FastRoundEntrySheet(
+            gameType = gameType,
+            rules = rules,
+            playerNames = names,
+            currentSeatTotals = totals,
+            kingdomIndex = 0,
+            usedContractsInKingdom = emptySet(),
+            teamTotals = listOf(session.teamATotal - round.teamADelta, session.teamBTotal - round.teamBDelta),
+            initialTeamBid = editingBid,
+            onEditByHand = { editByHand = true },
+            onDismiss = { editingRound = null },
+            onValidationFailed = {
+                audioManager.playSfx(SoundEffect.ERROR, settings.volume, settings.sfxEnabled)
+            },
+            onSave = { label, payloadJson, result, _ ->
+                editingRound = null
+                scope.launch {
+                    repository.updateRound(
+                        round.copy(
+                            contractOrBidLabel = label,
+                            payloadJson = payloadJson,
+                            seat0Delta = result.seatDeltas[0],
+                            seat1Delta = result.seatDeltas[1],
+                            seat2Delta = result.seatDeltas[2],
+                            seat3Delta = result.seatDeltas[3],
+                            teamADelta = result.teamADelta,
+                            teamBDelta = result.teamBDelta,
+                            isKaboot = result.isKaboot
+                        ),
+                        "BID_CORRECTION"
+                    )
+                    audioManager.playSfx(SoundEffect.ROUND_SAVED, settings.volume, settings.sfxEnabled)
+                }
+            }
+        )
+    } else editingRound?.let { round ->
         EditRoundDialog(
             round = round,
             playerNames = names,
@@ -609,6 +627,16 @@ fun ScoreboardScreen(
 private const val QUIET_CUE_MS = 400L
 private const val BETWEEN_LINES_MS = 1_300L
 private const val NEW_SESSION_MS = 60_000L
+
+private val roundJson = Json { ignoreUnknownKeys = true }
+
+/** طلب الفريق المسجّل في الجولة، أو null إن كانت النقاط معدّلة باليد ولا تطابقه. */
+private fun RoundEntity.teamBid(gameType: GameType, rules: GameRulesConfig): TarneebRoundInput? {
+    if (!rules.bidsAsTeam(gameType)) return null
+    val input = runCatching { roundJson.decodeFromString<TarneebRoundInput>(payloadJson) }.getOrNull() ?: return null
+    val result = TarneebEngine.calculateRound(gameType, input, rules)
+    return input.takeIf { result.isValid && result.teamADelta == teamADelta && result.teamBDelta == teamBDelta }
+}
 
 private fun SessionEntity.winnerNames(): List<String> =
     winnerLabel.split("&", " و ").map { it.trim() }.filter { it.isNotEmpty() }
@@ -690,10 +718,11 @@ private fun Ledger(
     names: List<String>,
     isTeamView: Boolean,
     kingdomOwners: List<Int>,
+    bids: List<TarneebRoundInput?>,
     onEdit: (RoundEntity) -> Unit
 ) {
     val ext = LocalLammaColors.current
-    val columns = if (isTeamView) listOf("${names[0]} & ${names[2]}", "${names[1]} & ${names[3]}") else names
+    val columns = if (isTeamView) listOf(teamTitle(names, 0), teamTitle(names, 1)) else names
     Surface(
         shape = RoundedCornerShape(24.dp),
         color = ext.cardFace,
@@ -713,7 +742,7 @@ private fun Ledger(
                         text = name,
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.weight(1f)
@@ -746,7 +775,7 @@ private fun Ledger(
                         .fillMaxWidth()
                         .clickable(onClickLabel = stringResource(R.string.score_edit_round)) { onEdit(round) }
                         .heightIn(min = 48.dp)
-                        .padding(horizontal = 12.dp),
+                        .padding(horizontal = 12.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
@@ -756,19 +785,26 @@ private fun Ledger(
                         modifier = Modifier.width(32.dp)
                     )
                     val cells = if (isTeamView) listOf(round.teamADelta, round.teamBDelta) else round.seatDeltas()
-                    cells.forEach { value ->
-                        Text(
-                            text = signed(value),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = when {
-                                value > 0 -> ext.positive
-                                value < 0 -> ext.negative
-                                else -> MaterialTheme.colorScheme.onSurfaceVariant
-                            },
-                            textAlign = TextAlign.Center,
-                            maxLines = 1,
-                            modifier = Modifier.weight(1f)
-                        )
+                    cells.forEachIndexed { side, value ->
+                        Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                text = signed(value),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = when {
+                                    value > 0 -> ext.positive
+                                    value < 0 -> ext.negative
+                                    else -> MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                                maxLines = 1
+                            )
+                            bids[position]?.takeIf { it.biddingTeam == side }?.let { bid ->
+                                Text(
+                                    text = stringResource(R.string.team_bid_note, number(bid.teamBid)),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -794,8 +830,8 @@ private fun EditRoundDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (isTeamView) {
-                    SignedNumberField("${playerNames[0]} & ${playerNames[2]}", teamA, 2000, { teamA = it })
-                    SignedNumberField("${playerNames[1]} & ${playerNames[3]}", teamB, 2000, { teamB = it })
+                    SignedNumberField(teamTitle(playerNames, 0), teamA, 2000, { teamA = it })
+                    SignedNumberField(teamTitle(playerNames, 1), teamB, 2000, { teamB = it })
                 } else {
                     for (i in 0..3) {
                         SignedNumberField(playerNames[i], deltas[i], 2000, { deltas[i] = it })

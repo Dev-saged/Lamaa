@@ -1,6 +1,7 @@
 package com.lamma.app.data.repository
 
 import androidx.room.withTransaction
+import com.lamma.app.domain.model.teamNames
 import com.lamma.app.data.local.LammaDatabase
 import com.lamma.app.data.local.entity.AuditLogEntity
 import com.lamma.app.data.local.entity.PlayerEntity
@@ -294,6 +295,7 @@ internal fun computeStatistics(sessions: List<SessionEntity>): FullStatisticsRep
         } else emptyList()
 
         names.forEachIndexed { idx, name ->
+            if (name.isBlank()) return@forEachIndexed
             val list = playerMap.getOrPut(name) { mutableListOf() }
             val score = if (rules.isPartnership && gameType != GameType.TARNEEB_400) {
                 if (idx == 0 || idx == 2) session.teamATotal else session.teamBTotal
@@ -304,14 +306,13 @@ internal fun computeStatistics(sessions: List<SessionEntity>): FullStatisticsRep
         }
 
         if (rules.isPartnership && session.isFinished) {
-            val teamAKey = listOf(names[0], names[2]).sorted().joinToString(" & ")
-            val teamBKey = listOf(names[1], names[3]).sorted().joinToString(" & ")
-            val aWon = 0 in winnerSeats
-            val bWon = 1 in winnerSeats
-            val prevA = partnershipMap[teamAKey] ?: (0 to 0)
-            partnershipMap[teamAKey] = (prevA.first + 1) to (prevA.second + if (aWon) 1 else 0)
-            val prevB = partnershipMap[teamBKey] ?: (0 to 0)
-            partnershipMap[teamBKey] = (prevB.first + 1) to (prevB.second + if (bWon) 1 else 0)
+            for (side in 0..1) {
+                val team = teamNames(names, side)
+                if (team.size < 2) continue
+                val key = team.sorted().joinToString(" & ")
+                val (matches, wins) = partnershipMap[key] ?: (0 to 0)
+                partnershipMap[key] = (matches + 1) to (wins + if (side in winnerSeats) 1 else 0)
+            }
         }
 
         if (session.isFinished) {
@@ -319,7 +320,7 @@ internal fun computeStatistics(sessions: List<SessionEntity>): FullStatisticsRep
                 for (j in i + 1..3) {
                     val a = names[i]
                     val b = names[j]
-                    if (a == b) continue
+                    if (a == b || a.isBlank() || b.isBlank()) continue
                     val key = if (a < b) a to b else b to a
                     val cur = h2hMap[key] ?: Triple(0, 0, 0)
                     val firstWon = if (a < b) (i in winnerSeats && j !in winnerSeats) else (j in winnerSeats && i !in winnerSeats)

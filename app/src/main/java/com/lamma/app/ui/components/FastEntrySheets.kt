@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import com.lamma.app.domain.model.bidsAsTeam
 import com.lamma.app.domain.engine.BalanceSlot
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -97,6 +98,9 @@ fun FastRoundEntrySheet(
     usedContractsInKingdom: Set<TrixContract>,
     onDismiss: () -> Unit,
     onValidationFailed: () -> Unit,
+    teamTotals: List<Int> = listOf(0, 0),
+    initialTeamBid: TarneebRoundInput? = null,
+    onEditByHand: (() -> Unit)? = null,
     onSave: (label: String, payloadJson: String, result: RoundCalculationResult, isManualOverride: Boolean) -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -112,7 +116,7 @@ fun FastRoundEntrySheet(
                 .navigationBarsPadding()
                 .padding(horizontal = 16.dp, vertical = 4.dp)
                 .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(if (rules.bidsAsTeam(gameType)) 16.dp else 12.dp)
         ) {
             if (gameType.isTrix) {
                 LuxuryTrixEntryPanel(
@@ -123,6 +127,18 @@ fun FastRoundEntrySheet(
                     usedContractsInKingdom = usedContractsInKingdom,
                     onValidationFailed = onValidationFailed,
                     onSave = onSave
+                )
+            } else if (rules.bidsAsTeam(gameType)) {
+                TeamBidEntry(
+                    gameType = gameType,
+                    rules = rules,
+                    names = playerNames,
+                    teamTotals = teamTotals,
+                    initial = initialTeamBid,
+                    onEditByHand = onEditByHand,
+                    onSave = { input, result ->
+                        onSave(result.summaryLabel, Json.encodeToString(input), result, false)
+                    }
                 )
             } else {
                 LuxuryTarneebEntryPanel(
@@ -177,9 +193,11 @@ private fun LuxuryTrixEntryPanel(
 
     val isPartnershipTrix = gameType == GameType.TRIX_PARTNERSHIP || gameType == GameType.TRIX_COMPLEX_PARTNERSHIP
     val slotCount = if (isPartnershipTrix) 2 else 4
-    val slotLabels = remember(playerNames, isPartnershipTrix) {
+    val teamA = teamTitle(playerNames, 0)
+    val teamB = teamTitle(playerNames, 1)
+    val slotLabels = remember(teamA, teamB, playerNames, isPartnershipTrix) {
         if (isPartnershipTrix) {
-            listOf("${playerNames[0]} & ${playerNames[2]}", "${playerNames[1]} & ${playerNames[3]}")
+            listOf(teamA, teamB)
         } else {
             playerNames
         }
@@ -972,16 +990,6 @@ private fun LuxuryTarneebEntryPanel(
     val json = remember { Json { ignoreUnknownKeys = true } }
     var issues by remember { mutableStateOf<List<ValidationIssue>>(emptyList()) }
 
-    val isIndividual = gameType == GameType.TARNEEB_SYRIAN_41 ||
-        gameType == GameType.TARNEEB_400 ||
-        (gameType == GameType.TARNEEB_CUSTOM && !rules.isPartnership)
-
-    var biddingTeam by remember { mutableIntStateOf(0) }
-    var teamBid by remember { mutableIntStateOf(rules.minBid.coerceAtLeast(7)) }
-    var teamATricks by remember { mutableIntStateOf(7) }
-    var multiplier by remember { mutableStateOf(Multiplier.NORMAL) }
-    var kabootDeclared by remember { mutableStateOf(false) }
-
     val indBids = remember { mutableStateListOf(3, 3, 3, 2) }
     var tricksBalance by remember { mutableStateOf(SmartScoreBalancer.initial(4, 13)) }
 
@@ -996,284 +1004,97 @@ private fun LuxuryTarneebEntryPanel(
 
     ValidationErrorBanner(issues = issues)
 
-    if (!isIndividual) {
-        val teamAName = "${playerNames[0]} & ${playerNames[2]}"
-        val teamBName = "${playerNames[1]} & ${playerNames[3]}"
-
-        // 1. Luxury Playing-Card Team Selector
-        Text(stringResource(R.string.label_bidding_team), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            listOf(Triple(0, teamAName, SEAT_SUITS[0]), Triple(1, teamBName, SEAT_SUITS[1])).forEach { (teamIdx, label, suit) ->
-                val selected = biddingTeam == teamIdx
-                LuxuryPlayingCard(
-                    suit = suit,
-                    borderColor = if (selected) ext.goldAccent else MaterialTheme.colorScheme.outline.copy(alpha = 0.6f),
-                    borderWidthDp = if (selected) 2.2f else 1f,
-                    elevationDp = if (selected) 5f else 2f,
-                    modifier = Modifier.weight(1f).bouncyClickable { biddingTeam = teamIdx }
-                ) {
-                    Column(
-                        modifier = Modifier.fillMaxWidth().padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        CardCornerPip(suit = suit)
-                        Text(
-                            text = label,
-                            style = MaterialTheme.typography.titleMedium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-            }
-        }
-
-        // 2. Crisp Horizontal Bid Strip (7..13)
-        Text(stringResource(R.string.label_bid_value), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            for (b in rules.minBid..rules.maxBid) {
-                val sel = teamBid == b
-                Surface(
-                    modifier = Modifier.weight(1f).height(46.dp).bouncyClickable {
-                        teamBid = b
-                        kabootDeclared = b == 13
-                    },
-                    shape = RoundedCornerShape(12.dp),
-                    color = if (sel) MaterialTheme.colorScheme.primary else ext.cardFace,
-                    shadowElevation = if (sel) 4.dp else 1.dp,
-                    border = BorderStroke(1.dp, if (sel) ext.goldAccent else MaterialTheme.colorScheme.outline.copy(alpha = 0.55f))
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Text(
-                            text = b.toString(),
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = if (sel) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                }
-            }
-        }
-
-        // 3. Instant 2-Row Tricks Grid (0..13) with Auto Team B
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(stringResource(R.string.fast_tarneeb_team_a_tricks, teamAName), style = MaterialTheme.typography.labelLarge)
-            Surface(shape = RoundedCornerShape(8.dp), color = ext.goldAccent.copy(alpha = 0.14f)) {
-                Text(
-                    text = stringResource(R.string.fast_tarneeb_team_b_auto, teamBName, 13 - teamATricks),
-                    style = MaterialTheme.typography.labelLarge,
-                    fontSize = 12.sp,
-                    color = ext.goldAccent,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                )
-            }
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            for (row in 0..1) {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    for (col in 0..6) {
-                        val t = row * 7 + col
-                        val sel = teamATricks == t
-                        Surface(
-                            modifier = Modifier.weight(1f).height(42.dp).bouncyClickable { teamATricks = t },
-                            shape = RoundedCornerShape(11.dp),
-                            color = if (sel) ext.goldAccent else ext.cardFace,
-                            border = BorderStroke(1.dp, if (sel) ext.goldAccent else MaterialTheme.colorScheme.outline.copy(alpha = 0.55f))
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Text(
-                                    text = t.toString(),
-                                    fontWeight = FontWeight.ExtraBold,
-                                    color = if (sel) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onSurface
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        if (gameType == GameType.TARNEEB_EGYPTIAN || (gameType == GameType.TARNEEB_CUSTOM && rules.allowDoubling)) {
-            UniformSegmentedControl(
-                options = listOf(
-                    Multiplier.NORMAL to stringResource(R.string.label_mult_normal),
-                    Multiplier.DOUBLE to stringResource(R.string.label_mult_double),
-                    Multiplier.REDOUBLE to stringResource(R.string.label_mult_redouble)
-                ),
-                selected = multiplier,
-                onSelect = { multiplier = it }
-            )
-        }
-
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(14.dp),
-            color = ext.cardFace,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(stringResource(R.string.label_kaboot_declared), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
-                Switch(checked = kabootDeclared, onCheckedChange = { kabootDeclared = it })
-            }
-        }
-
-        // Live Round Outcome Preview Banner
-        val previewInput = TarneebRoundInput(
-            biddingTeam = biddingTeam,
-            teamBid = teamBid,
-            teamATricks = teamATricks,
-            teamBTricks = 13 - teamATricks,
-            multiplier = multiplier,
-            kabootDeclared = kabootDeclared
+    val minSum = TarneebEngine.requiredMinTotalBidForSyrianOr400(currentSeatTotals, rules.use400PointScale)
+    val tricksList = tricksBalance.values()
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        color = ext.goldAccent.copy(alpha = 0.12f),
+        border = BorderStroke(1.dp, ext.goldAccent.copy(alpha = 0.5f))
+    ) {
+        Text(
+            text = stringResource(R.string.fast_individual_summary, indBids.sum(), minSum, ltr("${tricksList.sum()}/13")),
+            style = MaterialTheme.typography.labelLarge,
+            color = ext.goldAccent,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
         )
-        val previewResult = TarneebEngine.calculateRound(gameType, previewInput, rules, currentSeatTotals)
-        Surface(
+    }
+
+    val isTeams = gameType == GameType.TARNEEB_400
+    for (i in if (isTeams) TEAM_SEAT_ORDER else listOf(0, 1, 2, 3)) {
+        if (isTeams && i < 2) {
+            Text(teamTitle(playerNames, i), style = MaterialTheme.typography.titleMedium, color = ext.goldAccent)
+        }
+        val slot = tricksBalance.slots[i]
+        Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(16.dp),
-            color = MaterialTheme.colorScheme.primaryContainer,
-            border = BorderStroke(1.2.dp, ext.goldAccent.copy(alpha = 0.7f))
+            colors = CardDefaults.cardColors(containerColor = ext.cardFace),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.55f))
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(14.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(stringResource(R.string.fast_tarneeb_preview), style = MaterialTheme.typography.labelLarge, color = ext.goldAccent)
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    val aCol = if (previewResult.teamADelta >= 0) ext.positive else ext.negative
-                    val bCol = if (previewResult.teamBDelta >= 0) ext.positive else ext.negative
-                    Text(
-                        text = signed(previewResult.teamADelta),
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = aCol
+            Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        CardCornerPip(suit = SEAT_SUITS[i])
+                        Text(playerNames[i], style = MaterialTheme.typography.titleMedium)
+                    }
+                    if (slot.state == SlotState.AUTO) {
+                        Surface(shape = RoundedCornerShape(8.dp), color = ext.positive.copy(alpha = 0.14f)) {
+                            Text(
+                                text = stringResource(R.string.fast_auto_badge),
+                                color = ext.positive,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
+                }
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    CompactStepper(
+                        label = stringResource(R.string.label_player_bid),
+                        value = indBids[i],
+                        range = rules.minBid..rules.maxBid,
+                        onChange = { indBids[i] = it },
+                        modifier = Modifier.weight(1f)
                     )
-                    Text("|", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(
-                        text = signed(previewResult.teamBDelta),
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = bCol
+                    CompactStepper(
+                        label = stringResource(R.string.label_player_tricks),
+                        value = tricksList[i],
+                        range = 0..13,
+                        onChange = { tricksBalance = SmartScoreBalancer.setManualValue(tricksBalance, i, it) },
+                        modifier = Modifier.weight(1f)
                     )
                 }
             }
         }
+    }
 
-        Button(
-            onClick = {
-                if (previewResult.isValid) {
-                    onSave(previewResult.summaryLabel, json.encodeToString(previewInput), previewResult, false)
-                } else {
-                    issues = previewResult.issues
-                    onValidationFailed()
-                }
-            },
-            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary),
-            modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
-            shape = RoundedCornerShape(16.dp)
-        ) {
-            LammaIcon(R.drawable.ic_check, null, tint = MaterialTheme.colorScheme.onPrimary)
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(R.string.score_save_round), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
-        }
-    } else {
-        // SYRIAN 41 & TARNEEB 400 (Clean Luxury Compact Rows + Auto 4th Tricks)
-        val minSum = TarneebEngine.requiredMinTotalBidForSyrianOr400(currentSeatTotals, rules.use400PointScale)
-        val tricksList = tricksBalance.values()
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp),
-            color = ext.goldAccent.copy(alpha = 0.12f),
-            border = BorderStroke(1.dp, ext.goldAccent.copy(alpha = 0.5f))
-        ) {
-            Text(
-                text = stringResource(R.string.fast_individual_summary, indBids.sum(), minSum, ltr("${tricksList.sum()}/13")),
-                style = MaterialTheme.typography.labelLarge,
-                color = ext.goldAccent,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
+    Button(
+        onClick = {
+            val input = TarneebRoundInput(
+                individualBids = indBids.toList(),
+                individualTricks = tricksBalance.values()
             )
-        }
-
-        for (i in 0..3) {
-            val slot = tricksBalance.slots[i]
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = ext.cardFace),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.55f))
-            ) {
-                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            CardCornerPip(suit = SEAT_SUITS[i])
-                            Text(playerNames[i], style = MaterialTheme.typography.titleMedium)
-                        }
-                        if (slot.state == SlotState.AUTO) {
-                            Surface(shape = RoundedCornerShape(8.dp), color = ext.positive.copy(alpha = 0.14f)) {
-                                Text(
-                                    text = stringResource(R.string.fast_auto_badge),
-                                    color = ext.positive,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                                )
-                            }
-                        }
-                    }
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        CompactStepper(
-                            label = stringResource(R.string.label_player_bid),
-                            value = indBids[i],
-                            range = rules.minBid..rules.maxBid,
-                            onChange = { indBids[i] = it },
-                            modifier = Modifier.weight(1f)
-                        )
-                        CompactStepper(
-                            label = stringResource(R.string.label_player_tricks),
-                            value = tricksList[i],
-                            range = 0..13,
-                            onChange = { tricksBalance = SmartScoreBalancer.setManualValue(tricksBalance, i, it) },
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                }
+            val res = TarneebEngine.calculateRound(gameType, input, rules, currentSeatTotals)
+            if (res.isValid) {
+                onSave(res.summaryLabel, json.encodeToString(input), res, false)
+            } else {
+                issues = res.issues
+                onValidationFailed()
             }
-        }
-
-        Button(
-            onClick = {
-                val input = TarneebRoundInput(
-                    individualBids = indBids.toList(),
-                    individualTricks = tricksBalance.values()
-                )
-                val res = TarneebEngine.calculateRound(gameType, input, rules, currentSeatTotals)
-                if (res.isValid) {
-                    onSave(res.summaryLabel, json.encodeToString(input), res, false)
-                } else {
-                    issues = res.issues
-                    onValidationFailed()
-                }
-            },
-            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary),
-            modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
-            shape = RoundedCornerShape(16.dp)
-        ) {
-            LammaIcon(R.drawable.ic_check, null, tint = MaterialTheme.colorScheme.onPrimary)
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(R.string.score_save_round), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
-        }
+        },
+        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
+        shape = RoundedCornerShape(16.dp)
+    ) {
+        LammaIcon(R.drawable.ic_check, null, tint = MaterialTheme.colorScheme.onPrimary)
+        Spacer(Modifier.width(8.dp))
+        Text(stringResource(R.string.score_save_round), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
     }
 }

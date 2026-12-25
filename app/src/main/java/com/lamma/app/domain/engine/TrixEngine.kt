@@ -1,5 +1,6 @@
 package com.lamma.app.domain.engine
 
+import com.lamma.app.domain.model.teamLabel
 import com.lamma.app.domain.model.GameRulesConfig
 import com.lamma.app.domain.model.GameType
 import com.lamma.app.domain.model.GameWinStatus
@@ -278,9 +279,9 @@ object TrixEngine {
         val isPartnership = gameType == GameType.TRIX_PARTNERSHIP || gameType == GameType.TRIX_COMPLEX_PARTNERSHIP
         return if (isPartnership) {
             if (teamATotal >= teamBTotal) {
-                GameWinStatus(true, "${playerNames[0]} & ${playerNames[2]}", listOf(0, 2))
+                GameWinStatus(true, teamLabel(playerNames, 0), listOf(0, 2))
             } else {
-                GameWinStatus(true, "${playerNames[1]} & ${playerNames[3]}", listOf(1, 3))
+                GameWinStatus(true, teamLabel(playerNames, 1), listOf(1, 3))
             }
         } else {
             val maxScore = seatTotals.maxOrNull() ?: 0

@@ -1,5 +1,6 @@
 package com.lamma.app.domain.engine
 
+import com.lamma.app.domain.model.teamLabel
 import com.lamma.app.domain.model.GameRulesConfig
 import com.lamma.app.domain.model.GameType
 import com.lamma.app.domain.model.GameWinStatus
@@ -244,8 +245,15 @@ object TarneebEngine {
             teamATotal >= teamBTotal -> listOf(0, 2)
             else -> listOf(1, 3)
         }
-        return GameWinStatus(true, winners.joinToString(" & ") { playerNames[it] }, winners)
+        return GameWinStatus(true, winners.map { playerNames[it] }.filter { it.isNotBlank() }.joinToString(" & "), winners)
     }
+
+    fun targetFor(gameType: GameType, rules: GameRulesConfig): Int =
+        if (gameType == GameType.TARNEEB_400 && rules.use400PointScale && rules.targetScore < 100) {
+            rules.targetScore * 10
+        } else {
+            rules.targetScore
+        }
 
     fun checkWinStatus(
         gameType: GameType,
@@ -255,11 +263,7 @@ object TarneebEngine {
         teamBTotal: Int,
         playerNames: List<String>
     ): GameWinStatus {
-        val target = if (gameType == GameType.TARNEEB_400 && rules.use400PointScale && rules.targetScore < 100) {
-            rules.targetScore * 10
-        } else {
-            rules.targetScore
-        }
+        val target = targetFor(gameType, rules)
 
         return when (gameType) {
             GameType.TARNEEB_SYRIAN_41 -> {
@@ -278,9 +282,9 @@ object TarneebEngine {
                     (!rules.requirePartnerNonNegativeToWin || (seatTotals[1] >= 0 && seatTotals[3] >= 0))
                 when {
                     teamAValid && (!teamBValid || teamATotal >= teamBTotal) ->
-                        GameWinStatus(true, "${playerNames[0]} & ${playerNames[2]}", listOf(0, 2))
+                        GameWinStatus(true, teamLabel(playerNames, 0), listOf(0, 2))
                     teamBValid ->
-                        GameWinStatus(true, "${playerNames[1]} & ${playerNames[3]}", listOf(1, 3))
+                        GameWinStatus(true, teamLabel(playerNames, 1), listOf(1, 3))
                     else -> GameWinStatus(false)
                 }
             }
@@ -294,9 +298,9 @@ object TarneebEngine {
                 } else {
                     when {
                         teamATotal >= target && teamATotal >= teamBTotal ->
-                            GameWinStatus(true, "${playerNames[0]} & ${playerNames[2]}", listOf(0, 2))
+                            GameWinStatus(true, teamLabel(playerNames, 0), listOf(0, 2))
                         teamBTotal >= target ->
-                            GameWinStatus(true, "${playerNames[1]} & ${playerNames[3]}", listOf(1, 3))
+                            GameWinStatus(true, teamLabel(playerNames, 1), listOf(1, 3))
                         else -> GameWinStatus(false)
                     }
                 }
@@ -304,9 +308,9 @@ object TarneebEngine {
             else -> {
                 when {
                     teamATotal >= target && teamATotal >= teamBTotal ->
-                        GameWinStatus(true, "${playerNames[0]} & ${playerNames[2]}", listOf(0, 2))
+                        GameWinStatus(true, teamLabel(playerNames, 0), listOf(0, 2))
                     teamBTotal >= target ->
-                        GameWinStatus(true, "${playerNames[1]} & ${playerNames[3]}", listOf(1, 3))
+                        GameWinStatus(true, teamLabel(playerNames, 1), listOf(1, 3))
                     else -> GameWinStatus(false)
                 }
             }

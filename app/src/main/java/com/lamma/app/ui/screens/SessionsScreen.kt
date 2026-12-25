@@ -23,6 +23,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import com.lamma.app.ui.components.teamTitle
+import com.lamma.app.data.repository.rules
 import com.lamma.app.ui.components.suitTintColor
 import com.lamma.app.ui.components.Emblem
 import androidx.compose.foundation.layout.width
@@ -87,7 +89,7 @@ fun SessionsScreen(
         AlertDialog(
             onDismissRequest = { pendingDelete = null },
             title = { Text(stringResource(R.string.sessions_delete_confirm)) },
-            text = { Text(session.playerNames().joinToString("، ")) },
+            text = { Text(playersLine(session)) },
             confirmButton = {
                 Button(
                     colors = ButtonDefaults.buttonColors(
@@ -157,7 +159,7 @@ private fun SessionRow(session: SessionEntity, onOpen: () -> Unit, onDelete: () 
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         LammaIcon(R.drawable.ic_crown, null, tint = ext.goldAccent, modifier = Modifier.size(18.dp))
                         Text(
-                            text = session.winnerLabel,
+                            text = session.winnerLabel.replace(" & ", stringResource(R.string.team_join)),
                             style = MaterialTheme.typography.titleMedium,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -171,7 +173,7 @@ private fun SessionRow(session: SessionEntity, onOpen: () -> Unit, onDelete: () 
                     )
                 }
                 Text(
-                    text = session.playerNames().joinToString("، "),
+                    text = playersLine(session),
                     style = MaterialTheme.typography.bodyMedium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -192,4 +194,15 @@ private fun SessionRow(session: SessionEntity, onOpen: () -> Unit, onDelete: () 
             }
         }
     }
+}
+
+@Composable
+private fun playersLine(session: SessionEntity): String {
+    val names = session.playerNames()
+    val teams = remember(session.rulesJson) {
+        val type = runCatching { GameType.valueOf(session.gameType) }.getOrDefault(GameType.TRIX_CLASSIC)
+        session.rules(type).isPartnership
+    }
+    return if (teams) stringResource(R.string.team_versus, teamTitle(names, 0), teamTitle(names, 1))
+    else names.joinToString("، ")
 }
