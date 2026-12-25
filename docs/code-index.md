@@ -4,8 +4,8 @@
 
 <!-- repomap:auto:start (tools/repomap.py — لا تعدّل يدوياً) -->
 ## Code index (auto)
-> 114 ملفاً · 13296 سطراً. للتفاصيل: Grep باسم الرمز ثم Read بنطاق أسطر، لا تقرأ الملفات الكبيرة كاملة.
-> الأكبر: FastEntrySheets.kt 1280 · lines.json 893 · ScoreboardScreen.kt 775 · StatsScreen.kt 507 · SettingsScreen.kt 498 · LammaRepository.kt 383 · 1.json 376 · SessionSetupScreen.kt 369
+> 125 ملفاً · 15946 سطراً. للتفاصيل: Grep باسم الرمز ثم Read بنطاق أسطر، لا تقرأ الملفات الكبيرة كاملة.
+> الأكبر: lines.json 1534 · FastEntrySheets.kt 1101 · ScoreboardScreen.kt 877 · SettingsScreen.kt 538 · StatsScreen.kt 507 · PalestinianCommentaryEngine.kt 450 · sound_kit.py 417 · SessionSetupScreen.kt 412
 
 ### ./
 - CLAUDE.md (59)
@@ -19,7 +19,7 @@
 - new-project.yml (95)
 - repomap.yml (41)
 - unpack-zip.yml (79)
-- voice-pack.yml (70)
+- voice-pack.yml (74)
 ### app/
 - build.gradle.kts (125)
 ### app/schemas/com.lamma.app.data.local.LammaDatabase/
@@ -31,9 +31,9 @@
 - LammaApplication.kt (14): LammaApplication
 - MainActivity.kt (66): MainActivity
 ### app/src/main/java/com/lamma/app/audio/
-- LammaAudioManager.kt (172): SoundEffect, LammaAudioManager
+- LammaAudioManager.kt (245): SoundEffect, LammaAudioManager
 - VoicePackInstaller.kt (64): VoicePackInstaller
-- VoicePackManager.kt (175): VoicePackState, VoicePackManager
+- VoicePackManager.kt (189): VoicePackState, VoicePackManager
 - VoicePackSpec.kt (15): VoicePackSpec
 - VoiceRecorderManager.kt (79): VoiceRecorderManager
 ### app/src/main/java/com/lamma/app/data/backup/
@@ -45,27 +45,34 @@
 ### app/src/main/java/com/lamma/app/data/local/entity/
 - Entities.kt (97): PlayerEntity, SessionEntity, RoundEntity, AuditLogEntity
 ### app/src/main/java/com/lamma/app/data/preferences/
-- UserPreferencesRepository.kt (90): ThemePreset, UserSettings, UserPreferencesRepository
+- UserPreferencesRepository.kt (100): ThemePreset, UserSettings, UserPreferencesRepository
 ### app/src/main/java/com/lamma/app/data/repository/
-- LammaRepository.kt (383): PlayerStatsSummary, HeadToHeadSummary, PartnershipStatsSummary, GameStatsSummary, FullStatisticsReport, SessionEntity.rules, LammaRepository +1
+- LammaRepository.kt (384): PlayerStatsSummary, HeadToHeadSummary, PartnershipStatsSummary, GameStatsSummary, FullStatisticsReport, SessionEntity.rules, LammaRepository +1
 ### app/src/main/java/com/lamma/app/domain/commentary/
-- PalestinianCommentaryEngine.kt (333): CommentaryCategory, CommentaryIntensity, CommentaryPhrase, ArabicNameNormalizer, CommentaryPhrase.addressedTo, PalestinianCommentaryEngine
+- MatchDirector.kt (97): RoundScene, MatchMoment, MatchDirector
+- PalestinianCommentaryEngine.kt (450): CommentaryCategory, CommentaryIntensity, CommentaryPhrase, ArabicNameNormalizer, CommentaryPhrase.addressedTo, PalestinianCommentaryEngine
 ### app/src/main/java/com/lamma/app/domain/engine/
 - SmartScoreBalancer.kt (117): SlotState, BalanceSlot, SmartBalanceState, SmartScoreBalancer
-- TarneebEngine.kt (316): TarneebEngine
-- TrixEngine.kt (290): TrixEngine
+- TarneebEngine.kt (320): TarneebEngine
+- TrixEngine.kt (308): KingdomStatus, TrixEngine
 ### app/src/main/java/com/lamma/app/domain/model/
 - GameModels.kt (188): GameType, TrixContract, Multiplier, GameRulesConfig, TrixRoundInput, TarneebRoundInput, ValidationErrorCode +3
+- Teams.kt (13): teamNames, teamLabel, GameRulesConfig.bidsAsTeam
 ### app/src/main/java/com/lamma/app/ui/
 - LammaApp.kt (235): LammaApp
 ### app/src/main/java/com/lamma/app/ui/components/
 - CommonComponents.kt (285): GameType.titleRes, GameType.descRes, GameType.iconRes, TrixContract.labelRes, ValidationIssue.localizedMessage, LammaIcon, NumberStepperRow +3
-- FastEntrySheets.kt (1280): FastRoundEntrySheet
+- FastEntrySheets.kt (1101): FastRoundEntrySheet
 - Felt.kt (67): Modifier.felt, Emblem
 - InteractiveComponents.kt (345): Modifier.bouncyClickable, DockNavItem, FloatingLuxuryNavBar, UniformSegmentedControl, AnimatedScoreText, ThemeSwatchCard, UpdateAvailableDialog
+- KingdomStrip.kt (88): KingdomStrip
+- MomentStamp.kt (147): StampMoment, MomentStamp
 - PlayingCardVisuals.kt (137): PlayingCardSuit, suitTintColor, LuxuryPlayingCard, CardCornerPip
 - ScoreFormat.kt (14): ltr, latinDigits, number, signed
 - SeatTable.kt (140): SeatTable
+- TeamBidEntry.kt (289): TeamBidEntry
+- TeamBoard.kt (157): teamTitle, TeamBoard
+- TeamSetup.kt (117): TeamSetup
 - ThemePickerSheet.kt (61): ThemePreset.titleRes, ThemePickerSheet
 - VoicePackStatus.kt (76): VoicePackStatus
 ### app/src/main/java/com/lamma/app/ui/motion/
@@ -77,12 +84,12 @@
 - Staggered.kt (27): Modifier.staggeredEntrance
 ### app/src/main/java/com/lamma/app/ui/screens/
 - HomeScreen.kt (343): GameType.cardSuit, HomeScreen
-- ScoreboardScreen.kt (775): ScoreboardScreen
-- SessionSetupScreen.kt (369): SessionSetupScreen
-- SessionsScreen.kt (196): SessionsScreen
-- SettingsScreen.kt (498): SettingsScreen
+- ScoreboardScreen.kt (877): ScoreboardScreen
+- SessionSetupScreen.kt (412): SessionSetupScreen
+- SessionsScreen.kt (209): SessionsScreen
+- SettingsScreen.kt (538): SettingsScreen
 - StatsScreen.kt (507): StatsScreen
-- VoiceStudioSheet.kt (239): VoiceStudioSheet
+- VoiceStudioSheet.kt (248): VoiceStudioSheet
 ### app/src/main/java/com/lamma/app/ui/theme/
 - Theme.kt (277): LammaExtendedColors, lammaPalette, LammaTheme
 ### app/src/main/java/com/lamma/app/update/
@@ -105,8 +112,9 @@
 - ic_globe.xml (24)
 - ic_heart.xml (11)
 - ic_history.xml (24)
-- ic_launcher_background.xml (18)
-- ic_launcher_foreground.xml (33)
+- ic_launcher_background.xml (26)
+- ic_launcher_foreground.xml (30)
+- ic_launcher_monochrome.xml (13)
 - ic_mic.xml (24)
 - ic_palette.xml (21)
 - ic_play.xml (11)
@@ -124,35 +132,38 @@
 - ic_update.xml (14)
 - ic_warning.xml (27)
 ### app/src/main/res/mipmap-anydpi-v26/
-- ic_launcher.xml (6)
-- ic_launcher_round.xml (6)
+- ic_launcher.xml (7)
+- ic_launcher_round.xml (7)
 ### app/src/main/res/values/
 - colors.xml (5)
-- strings.xml (225)
+- strings.xml (265)
 - themes.xml (8)
 ### app/src/main/res/values-ar/
-- strings.xml (225)
+- strings.xml (265)
 ### app/src/main/res/xml/
 - file_paths.xml (5)
 - locales_config.xml (6)
 ### app/src/test/java/com/lamma/app/audio/
 - VoicePackInstallerTest.kt (77): VoicePackInstallerTest
 ### app/src/test/java/com/lamma/app/data/
-- StatisticsTest.kt (69): StatisticsTest
+- StatisticsTest.kt (78): StatisticsTest
 ### app/src/test/java/com/lamma/app/domain/
+- MatchDirectorTest.kt (91): MatchDirectorTest
 - PalestinianCommentaryTest.kt (78): PalestinianCommentaryTest
-- PalestinianFeaturesTest.kt (57): PalestinianFeaturesTest
+- PalestinianFeaturesTest.kt (59): PalestinianFeaturesTest
 - SmartScoreBalancerTest.kt (82): SmartScoreBalancerTest
 - TarneebEngineTest.kt (157): TarneebEngineTest
+- TeamTarneebTest.kt (71): TeamTarneebTest
 - TrixEngineTest.kt (133): TrixEngineTest
 ### docs/
-- repo-map.md (50)
+- repo-map.md (62)
 ### scripts/
-- voice_pack.py (169): items, norm, best_prefix, cut_tail, master, generate, assemble
+- sound_kit.py (417): t, band, doum, tek, ka, riq, clap +29
+- voice_pack.py (185): items, norm, best_prefix, cut_tail, master, generate, assemble
 ### tools/
 - repomap.py (151): files, symbols, build, main
-- ui_audit.py (110): kt_files, audit, top, render, main
+- ui_audit.py (224): waived, code_files, chunks, call_rx, movers, indeterminate, missing_desc +5
 ### voice/
 - LICENSES.md (6)
-- lines.json (893)
+- lines.json (1534)
 <!-- repomap:auto:end -->
