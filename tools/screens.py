@@ -67,6 +67,8 @@ def emulator(out, apk):
     for scale in ("window_animation_scale", "transition_animation_scale"):
         shell("settings", "put", "global", scale, "0")
     shell("settings", "put", "global", "hide_error_dialogs", "1")
+    # بلا إنترنت: لا نافذة تحديث تغطي الشاشة، ولا اتصال بخوادم حقيقية
+    shell("cmd", "connectivity", "airplane-mode", "enable")
     shell("wm", "size", "%dx%d" % SIZE)
     shell("wm", "density", "440")
     result = run("adb", "install", "-r", "-g", apk)
