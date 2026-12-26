@@ -30,7 +30,14 @@ def shell(*cmd):
 
 
 def nodes():
-    shell("uiautomator", "dump", "/sdcard/ui.xml")
+    for _ in range(3):
+        said = shell("uiautomator", "dump", "/sdcard/ui.xml")
+        if "dumped" in said:
+            break
+        print("uiautomator:", said.strip()[:200])
+        time.sleep(2)
+    else:
+        return []
     text = run("adb", "exec-out", "cat", "/sdcard/ui.xml")
     start = text.find("<?xml")
     try:
@@ -80,6 +87,8 @@ def emulator(out, apk):
         data = run("adb", "exec-out", "screencap", "-p", binary=True)
         if data.startswith(b"\x89PNG"):
             open(os.path.join(out, name + ".png"), "wb").write(data)
+            return int.from_bytes(data[16:20], "big"), int.from_bytes(data[20:24], "big")
+        return SIZE
 
     def launch():
         shell("am", "force-stop", package)
@@ -95,8 +104,10 @@ def emulator(out, apk):
         shell("settings", "put", "system", "font_scale", font)
         time.sleep(2)
         launch()
-        snap(f"01-first-{mode}")
-        for i, (x, y) in enumerate(tabs(nodes(), package)[1:], 2):
+        size = snap(f"01-first-{mode}")
+        bar = tabs(nodes(), package, size)
+        print(mode, size, "tabs:", len(bar))
+        for i, (x, y) in enumerate(bar[1:], 2):
             shell("input", "tap", str(x), str(y))
             time.sleep(3)
             snap(f"{i:02d}-tab-{mode}")
