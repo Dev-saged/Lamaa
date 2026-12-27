@@ -15,10 +15,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -33,6 +31,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SnackbarHost
@@ -61,6 +60,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.lamma.app.BuildConfig
 import com.lamma.app.R
+import com.lamma.app.ui.components.sheetWindowInsets
 import com.lamma.app.audio.LammaAudioManager
 import com.lamma.app.audio.VoicePackManager
 import com.lamma.app.audio.VoicePackState
@@ -161,7 +161,7 @@ fun SettingsScreen(
 
     Box(modifier = Modifier.fillMaxSize()) {
     LazyColumn(
-        modifier = Modifier.fillMaxSize().statusBarsPadding(),
+        modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
@@ -396,9 +396,9 @@ fun SettingsScreen(
     }
 
     if (showBackupSheet) {
-        ModalBottomSheet(onDismissRequest = { showBackupSheet = false }, containerColor = MaterialTheme.colorScheme.background) {
+        ModalBottomSheet(contentWindowInsets = { sheetWindowInsets() }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), onDismissRequest = { showBackupSheet = false }, containerColor = MaterialTheme.colorScheme.background) {
             Column(
-                modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 10.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text(stringResource(R.string.settings_backup), style = MaterialTheme.typography.titleLarge)
@@ -426,9 +426,9 @@ fun SettingsScreen(
     }
 
     if (showPlayersSheet) {
-        ModalBottomSheet(onDismissRequest = { showPlayersSheet = false }, containerColor = MaterialTheme.colorScheme.background) {
+        ModalBottomSheet(contentWindowInsets = { sheetWindowInsets() }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), onDismissRequest = { showPlayersSheet = false }, containerColor = MaterialTheme.colorScheme.background) {
             Column(
-                modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 10.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(stringResource(R.string.settings_players), style = MaterialTheme.typography.titleLarge)

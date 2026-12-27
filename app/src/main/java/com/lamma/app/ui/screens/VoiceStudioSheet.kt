@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -35,6 +34,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.lamma.app.R
+import com.lamma.app.ui.components.sheetWindowInsets
 import com.lamma.app.audio.LammaAudioManager
 import com.lamma.app.audio.VoicePackState
 import com.lamma.app.audio.VoiceRecorderManager
@@ -137,6 +137,7 @@ fun VoiceStudioSheet(
     }
 
     ModalBottomSheet(
+        contentWindowInsets = { sheetWindowInsets() },
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = MaterialTheme.colorScheme.background
@@ -150,7 +151,6 @@ fun VoiceStudioSheet(
             )
         }
         LazyColumn(
-            modifier = Modifier.navigationBarsPadding(),
             contentPadding = PaddingValues(start = 20.dp, end = 12.dp, bottom = 24.dp)
         ) {
             item {

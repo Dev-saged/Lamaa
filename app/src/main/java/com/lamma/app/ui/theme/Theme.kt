@@ -41,7 +41,9 @@ data class LammaExtendedColors(
     val felt: Color,
     val feltEdge: Color,
     val onFelt: Color,
-    val isDark: Boolean
+    val isDark: Boolean,
+    // حزام شريط الحالة: أغمق من رأس التطبيق، وأيقونات النظام فوقه فاتحة
+    val statusBand: Color
 )
 
 val LocalLammaColors = staticCompositionLocalOf {
@@ -56,7 +58,8 @@ val LocalLammaColors = staticCompositionLocalOf {
         felt = Color(0xFF1F5A45),
         feltEdge = Color(0xFF6B4A2B),
         onFelt = Color(0xFFF3EAD6),
-        isDark = false
+        isDark = false,
+        statusBand = Color(0xFF17402F)
     )
 }
 
@@ -214,7 +217,8 @@ fun lammaPalette(themePreset: ThemePreset): Pair<ColorScheme, LammaExtendedColor
             felt = Color(0xFF1F5A45),
             feltEdge = Color(0xFF6B4A2B),
             onFelt = Color(0xFFF3EAD6),
-            isDark = false
+            isDark = false,
+            statusBand = Color(0xFF17402F)
         )
         ThemePreset.PEARL_CRIMSON -> LammaExtendedColors(
             cardFace = CardPaperWhite,
@@ -227,7 +231,8 @@ fun lammaPalette(themePreset: ThemePreset): Pair<ColorScheme, LammaExtendedColor
             felt = Color(0xFF7A1620),
             feltEdge = Color(0xFF6B4A2B),
             onFelt = Color(0xFFF3EAD6),
-            isDark = false
+            isDark = false,
+            statusBand = Color(0xFF5C0F17)
         )
         ThemePreset.WARM_DIWAN -> LammaExtendedColors(
             cardFace = CardPaperIvory,
@@ -240,7 +245,8 @@ fun lammaPalette(themePreset: ThemePreset): Pair<ColorScheme, LammaExtendedColor
             felt = Color(0xFF0F5132),
             feltEdge = Color(0xFF6B4A2B),
             onFelt = Color(0xFFF3EAD6),
-            isDark = false
+            isDark = false,
+            statusBand = Color(0xFF0A3A24)
         )
         ThemePreset.NIGHT_FELT -> LammaExtendedColors(
             cardFace = Color(0xFF0E4133),
@@ -253,7 +259,8 @@ fun lammaPalette(themePreset: ThemePreset): Pair<ColorScheme, LammaExtendedColor
             felt = Color(0xFF155A45),
             feltEdge = Color(0xFFB08A3E),
             onFelt = Color(0xFFF3EAD6),
-            isDark = true
+            isDark = true,
+            statusBand = Color(0xFF010705)
         )
     }
 
