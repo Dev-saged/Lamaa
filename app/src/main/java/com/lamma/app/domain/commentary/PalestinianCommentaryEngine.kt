@@ -22,7 +22,14 @@ enum class CommentaryCategory {
     BIG_BID,
     BID_FAIL,
     FIRST_KINGDOM,
-    NEXT_KINGDOM
+    NEXT_KINGDOM,
+    ROLL_CALL,
+    TIME_WARNING,
+    TIME_UP,
+    RIVAL_JAB,
+    WINNER_CHANT,
+    SCORE_FIX,
+    SCORE_ERROR
 }
 
 @Serializable
@@ -46,170 +53,77 @@ data class CommentaryPhrase(
 
     val callsPlayer: Boolean get() = category !in TABLE_TALK
 
+    /** لحظة كبيرة: يُنادى الاسم قبل الجملة وبعدها. */
+    val callsTwice: Boolean get() = category in HEADLINES
+
     private companion object {
+        val HEADLINES = setOf(
+            CommentaryCategory.WINNER_ANNOUNCE,
+            CommentaryCategory.KABOOT,
+            CommentaryCategory.COMEBACK_FLIP,
+            CommentaryCategory.STREAK
+        )
+
         /** كلام موجّه للطاولة كلها فلا يُنادى فيه لاعب. */
         val TABLE_TALK = setOf(
             CommentaryCategory.RANDOM_BANTER,
             CommentaryCategory.IDLE_SLEEPY,
-            CommentaryCategory.GAME_START,
-            CommentaryCategory.CLOSE_RACE
+            CommentaryCategory.GAME_START
         )
     }
 }
 
 object ArabicNameNormalizer {
-    private val tashkeelRegex = Regex("[\u064B-\u065F\u0670]")
+    private val tashkeelRegex = Regex("[\u064B-\u065F\u0670\u0640]")
     private val spacesRegex = Regex("\\s+")
+    private val compoundStarts = setOf("عبد", "ابو", "ام", "ابن")
 
-    fun normalize(raw: String): String {
-        return raw.trim()
-            .replace(tashkeelRegex, "")
-            .replace('أ', 'ا')
-            .replace('إ', 'ا')
-            .replace('آ', 'ا')
-            .replace('ة', 'ه')
-            .replace('ى', 'ي')
-            .replace(spacesRegex, " ")
-            .lowercase()
-    }
+    fun normalize(raw: String): String = raw.trim()
+        .replace(tashkeelRegex, "")
+        .replace('أ', 'ا')
+        .replace('إ', 'ا')
+        .replace('آ', 'ا')
+        .replace('ة', 'ه')
+        .replace('ى', 'ي')
+        .replace('ؤ', 'و')
+        .replace('ئ', 'ي')
+        .replace("ء", "")
+        .replace(spacesRegex, " ")
+        .lowercase()
 
-    val bundledNameKeys: Map<String, String> = mapOf(
-        "ساجد" to "sajed",
-        "محمد" to "mohammad",
-        "احمد" to "ahmad",
-        "محمود" to "mahmoud",
-        "شادي" to "shadi",
-        "خالد" to "khaled",
-        "عمر" to "omar",
-        "علي" to "ali",
-        "حسن" to "hasan",
-        "حسين" to "hussein",
-        "يوسف" to "yousef",
-        "ابراهيم" to "ibrahim",
-        "عبدالله" to "abdullah",
-        "عبد" to "abed",
-        "طارق" to "tareq",
-        "رامي" to "rami",
-        "سامي" to "sami",
-        "فادي" to "fadi",
-        "هاني" to "hani",
-        "كريم" to "kareem",
-        "زياد" to "ziad",
-        "مصطفي" to "mustafa",
-        "اسلام" to "islam",
-        "بلال" to "bilal",
-        "انس" to "anas",
-        "يزن" to "yazan",
-        "حمزه" to "hamza",
-        "معاذ" to "moath",
-        "عبدالرحمن" to "abdulrahman",
-        "البرو" to "alpro",
-        "برو" to "alpro",
-        "وسيم" to "wasim",
-        "نديم" to "nadeem",
-        "تامر" to "tamer",
-        "ايمن" to "ayman",
-        "باسل" to "basel",
-        "مؤمن" to "momen",
-        "معتز" to "moataz",
-        "صالح" to "saleh",
-        "سعيد" to "saeed",
-        "ناصر" to "nasser",
-        "جمال" to "jamal",
-        "كمال" to "kamal",
-        "علاء" to "alaa",
-        "بهاء" to "bahaa",
-        "ضياء" to "diyaa",
-        "وليد" to "waleed",
-        "ماجد" to "majed",
-        "رائد" to "raed",
-        "عادل" to "adel",
-        "نبيل" to "nabil",
-        "سالم" to "salem",
-        "مازن" to "mazen",
-        "فارس" to "fares",
-        "مراد" to "murad",
-        "عصام" to "issam",
-        "حسام" to "hussam",
-        "بشار" to "bashar",
-        "نضال" to "nidal",
-        "جهاد" to "jihad",
-        "اسامه" to "osama",
-        "قاسم" to "qasem",
-        "هيثم" to "haitham",
-        "اياد" to "iyad",
-        "عماد" to "imad",
-        "اشرف" to "ashraf",
-        "اكرم" to "akram",
-        "منذر" to "munther",
-        "توفيق" to "tawfiq",
-        "رفيق" to "rafiq",
-        "صلاح" to "salah",
-        "ياسر" to "yasser",
-        "تيسير" to "tayseer",
-        "سمير" to "samir",
-        "منير" to "munir",
-        "شريف" to "sharif",
-        "مهدي" to "mahdi",
-        "راشد" to "rashed",
-        "سيف" to "saif",
-        "ليث" to "laith",
-        "غيث" to "ghaith",
-        "زيد" to "zaid",
-        "ادم" to "adam",
-        "نور" to "noor",
-        "سراج" to "siraj",
-        "حازم" to "hazem",
-        "حاتم" to "hatem",
-        "يحيي" to "yahya",
-        "زكريا" to "zakaria",
-        "موسي" to "mousa",
-        "عيسي" to "issa",
-        "داود" to "dawoud",
-        "سليمان" to "sulaiman",
-        "فهد" to "fahad",
-        "امجد" to "amjad",
-        "مروان" to "marwan",
-        "غسان" to "ghassan",
-        "عدنان" to "adnan",
-        "فراس" to "firas",
-        "يزيد" to "ziyad2",
-        "عباده" to "obada",
-        "عمار" to "ammar",
-        "براء" to "baraa",
-        "حمودي" to "hamoudi",
-        "عبود" to "abood",
-        "سوسو" to "soso",
-        "ميدو" to "mido",
-        "ابو العبد" to "abo_abed",
-        "ابو محمد" to "abo_mohammad",
-        "ابو احمد" to "abo_ahmad",
-        "ابو علي" to "abo_ali",
-        "ابو خالد" to "abo_khaled",
-        "ابو عمر" to "abo_omar",
-        "ابو يوسف" to "abo_yousef",
-        "ابو حسن" to "abo_hasan",
-        "ابو طارق" to "abo_tareq",
-        "ابو شادي" to "abo_shadi",
-        "ابو محمود" to "abo_mahmoud",
-        "ابو ساجد" to "abo_sajed",
-        "ابو العز" to "abo_ezz",
-        "ابو السعيد" to "abo_saeed",
-        "كبير" to "ya_kbeer",
-        "البطل" to "al_batal"
+    private fun joined(text: String) = normalize(text).replace(" ", "")
+
+    val bundledNameKeys: Map<String, String> = NAME_BANK.trim().split('|', '\n')
+        .associate { entry -> joined(entry.substringBefore(':')) to entry.substringAfter(':').trim() }
+
+    /** نداء عام حين لا يعرف المعلّق الاسم، فلا يمرّ دور لاعب بصمت. */
+    val genericCallKeys = listOf("generic_1", "generic_2", "generic_3", "generic_4")
+
+    private val latinKeys = bundledNameKeys.values.toSet()
+    private val latinAliases = mapOf(
+        "mohammed" to "mohammad", "mohamed" to "mohammad", "muhammad" to "mohammad", "mohamad" to "mohammad",
+        "ahmed" to "ahmad", "youssef" to "yousef", "yusuf" to "yousef", "hassan" to "hasan", "sajid" to "sajed",
+        "khalid" to "khaled", "mahmood" to "mahmoud", "osamah" to "osama", "karim" to "kareem", "tarek" to "tareq"
     )
 
     fun resolveBundledNameKey(playerName: String): String? {
-        val norm = normalize(playerName)
-        bundledNameKeys[norm]?.let { return it }
-        // "عبد الله" و"عبد الرحمن" تُكتب مفصولة كثيراً
-        if (norm.startsWith("عبد ")) {
-            return bundledNameKeys["عبد" + norm.removePrefix("عبد ").substringBefore(" ")]
-        }
-        // Try first word if user typed full name (e.g., "ساجد المصري" -> "ساجد")
-        val firstWord = norm.substringBefore(" ")
-        return bundledNameKeys[firstWord]
+        val words = normalize(playerName).split(" ").filter { it.isNotEmpty() }
+        if (words.isEmpty()) return null
+        lookup(words.joinToString(""))?.let { return it }
+        // "عبد الله خالد" و"أبو سامي المصري": الكلمتان الأوليان اسم واحد
+        if (words.size > 1 && words[0] in compoundStarts) return lookup(words[0] + words[1])
+        return lookup(words[0])
     }
+
+    private fun lookup(name: String): String? = bundledNameKeys[name]
+        ?: bundledNameKeys["ال$name"]
+        ?: name.removePrefix("ال").takeIf { it != name && it.length > 2 }?.let { bundledNameKeys[it] }
+        ?: latinAliases[name]
+        ?: name.takeIf { it in latinKeys }
+
+    /** اسم ملف النداء الذي سجّله المستخدم لهذا اللاعب. */
+    fun customClipKey(playerName: String): String =
+        "name_" + joined(playerName).toByteArray().joinToString("") { "%02x".format(it) }.takeLast(120)
 }
 
 /** يا ساجد ويا محمد، <الجملة> */
@@ -237,6 +151,10 @@ class PalestinianCommentaryEngine {
         CommentaryPhrase("hot_lp_1", CommentaryCategory.LEADER_PRAISE, CommentaryIntensity.NO_LIMITS, "ولّعت الطاولة تحتهم، وإنت قاعد مبسوط!"),
         CommentaryPhrase("hot_lp_2", CommentaryCategory.LEADER_PRAISE, CommentaryIntensity.NO_LIMITS, "إنت بتلعب، وهم بيتعذّبوا قدامك!"),
         CommentaryPhrase("hot_lp_3", CommentaryCategory.LEADER_PRAISE, CommentaryIntensity.NO_LIMITS, "دعست عليهم دعسة، والأثر باين على وجوههم!"),
+        CommentaryPhrase("lp_10", CommentaryCategory.LEADER_PRAISE, CommentaryIntensity.MILD, "الله الله! هاد لعب معلّمين!"),
+        CommentaryPhrase("lp_11", CommentaryCategory.LEADER_PRAISE, CommentaryIntensity.MILD, "ماسك الطاولة بإيدك، والكل بيمشي على كيفك!"),
+        CommentaryPhrase("lp_12", CommentaryCategory.LEADER_PRAISE, CommentaryIntensity.BALANCED, "اسمك لحاله بيخوّفهم، كمّل عليهم!"),
+        CommentaryPhrase("lp_13", CommentaryCategory.LEADER_PRAISE, CommentaryIntensity.MILD, "يا سلام عليك! ولا غلطة من أول السهرة!"),
 
         CommentaryPhrase("tr_1", CommentaryCategory.TRAILER_ROAST, CommentaryIntensity.MILD, "ولا يهمّك، الجولات الجاية إلك!"),
         CommentaryPhrase("tr_2", CommentaryCategory.TRAILER_ROAST, CommentaryIntensity.BALANCED, "شكلها الليلة مش ليلتك بالمرّة!"),
@@ -251,6 +169,9 @@ class PalestinianCommentaryEngine {
         CommentaryPhrase("hot_tr_4", CommentaryCategory.TRAILER_ROAST, CommentaryIntensity.NO_LIMITS, "ضبّ ورقك وانضبّ معه، وخلّي الزلام تلعب!"),
         CommentaryPhrase("hot_tr_5", CommentaryCategory.TRAILER_ROAST, CommentaryIntensity.NO_LIMITS, "والله الكرسي اللي قاعد عليه بيلعب أحسن منك!"),
         CommentaryPhrase("hot_tr_6", CommentaryCategory.TRAILER_ROAST, CommentaryIntensity.NO_LIMITS, "شو هالمسخرة؟ حتى الورق مستحي يضل بإيدك!"),
+        CommentaryPhrase("tr_8", CommentaryCategory.TRAILER_ROAST, CommentaryIntensity.BALANCED, "الكل طلع فوق، وإنت لسا بتدوّر على الدرج!"),
+        CommentaryPhrase("tr_9", CommentaryCategory.TRAILER_ROAST, CommentaryIntensity.BALANCED, "شدّ حالك شوي، النتيجة صارت تحت الصفر!"),
+        CommentaryPhrase("tr_10", CommentaryCategory.TRAILER_ROAST, CommentaryIntensity.HEAVY_ROAST, "بدنا نحطّلك كرسي احتياط، ريّح حالك!"),
 
         CommentaryPhrase("bl_1", CommentaryCategory.BIG_LOSS, CommentaryIntensity.MILD, "الله يعينك على هالنتيجة، بتتعوّض!"),
         CommentaryPhrase("bl_2", CommentaryCategory.BIG_LOSS, CommentaryIntensity.BALANCED, "أوف أوف أوف، هالجولة كسرت الظهر كسر!"),
@@ -263,6 +184,8 @@ class PalestinianCommentaryEngine {
         CommentaryPhrase("hot_bl_1", CommentaryCategory.BIG_LOSS, CommentaryIntensity.NO_LIMITS, "أكلتها كاملة، ومسحت الصحن وراها!"),
         CommentaryPhrase("hot_bl_2", CommentaryCategory.BIG_LOSS, CommentaryIntensity.NO_LIMITS, "هاي مش خسارة، هاي بهدلة قدام العالم كله!"),
         CommentaryPhrase("hot_bl_3", CommentaryCategory.BIG_LOSS, CommentaryIntensity.NO_LIMITS, "نشّفوا ريقك وضحكوا عليك، وإنت لسا بتعدّ ورقك!"),
+        CommentaryPhrase("bl_9", CommentaryCategory.BIG_LOSS, CommentaryIntensity.BALANCED, "آخ على هالضربة! سمعنا صوتها من آخر الحارة!"),
+        CommentaryPhrase("bl_10", CommentaryCategory.BIG_LOSS, CommentaryIntensity.MILD, "راحت النقاط ورا بعض، امسك حالك!"),
 
         CommentaryPhrase("cf_1", CommentaryCategory.COMEBACK_FLIP, CommentaryIntensity.MILD, "يا سلام على هالقلبة، رجعت بقوّة!"),
         CommentaryPhrase("cf_2", CommentaryCategory.COMEBACK_FLIP, CommentaryIntensity.BALANCED, "قلبت الطاولة عليهم كلهم، شو هالريمونتادا!"),
@@ -273,12 +196,14 @@ class PalestinianCommentaryEngine {
         CommentaryPhrase("cf_7", CommentaryCategory.COMEBACK_FLIP, CommentaryIntensity.BALANCED, "لا تقولوا خلصت قبل ما تخلص! شايفين شو صار؟"),
         CommentaryPhrase("hot_cf_1", CommentaryCategory.COMEBACK_FLIP, CommentaryIntensity.NO_LIMITS, "كانوا يتمسخروا عليك، هسّا مين اللي بينضحك عليه؟"),
         CommentaryPhrase("hot_cf_2", CommentaryCategory.COMEBACK_FLIP, CommentaryIntensity.NO_LIMITS, "رجعت وسكّرت ثمّهم واحد واحد!"),
+        CommentaryPhrase("cf_8", CommentaryCategory.COMEBACK_FLIP, CommentaryIntensity.MILD, "كان آخر واحد وصار أول واحد، شفتوا؟!"),
 
         CommentaryPhrase("nw_1", CommentaryCategory.NEAR_WIN, CommentaryIntensity.MILD, "ضايل تكّة وحدة وتخلص السهرة إلك!"),
         CommentaryPhrase("nw_2", CommentaryCategory.NEAR_WIN, CommentaryIntensity.BALANCED, "عالباب، خطوة وحدة وبتسكّر الطاولة!"),
         CommentaryPhrase("nw_3", CommentaryCategory.NEAR_WIN, CommentaryIntensity.HEAVY_ROAST, "جهّزوا الكاس يا شباب، شكله بده ينهيها بدري!"),
         CommentaryPhrase("nw_4", CommentaryCategory.NEAR_WIN, CommentaryIntensity.BALANCED, "دقّت ساعة الحسم، جولة وحدة وبتصير بطل اللمّة!"),
         CommentaryPhrase("hot_nw_1", CommentaryCategory.NEAR_WIN, CommentaryIntensity.NO_LIMITS, "جهّزوا المناديل، ريحة الخسارة طالعة من هون!"),
+        CommentaryPhrase("nw_8", CommentaryCategory.NEAR_WIN, CommentaryIntensity.MILD, "خطوة وحدة بس وبتصير كبير الليلة!"),
 
         CommentaryPhrase("kb_1", CommentaryCategory.KABOOT, CommentaryIntensity.MILD, "كبوت عالمي، ما خلّيتلهم ولا لطش!"),
         CommentaryPhrase("kb_2", CommentaryCategory.KABOOT, CommentaryIntensity.BALANCED, "كبوت ناري، مسحت فيهم الطاولة مسح!"),
@@ -289,6 +214,7 @@ class PalestinianCommentaryEngine {
         CommentaryPhrase("kb_7", CommentaryCategory.KABOOT, CommentaryIntensity.MILD, "سجّل عندك يا تاريخ، هاي الليلة فيها كبوت!"),
         CommentaryPhrase("hot_kb_1", CommentaryCategory.KABOOT, CommentaryIntensity.NO_LIMITS, "كبوت على المكشوف! خلّيتهم يدوّروا على وجوههم!"),
         CommentaryPhrase("hot_kb_2", CommentaryCategory.KABOOT, CommentaryIntensity.NO_LIMITS, "شلّحتهم الورق ورقة ورقة، وطلعوا بإيدين فاضية!"),
+        CommentaryPhrase("kb_8", CommentaryCategory.KABOOT, CommentaryIntensity.MILD, "كبوت يا عالم! هاد اللي بينحكى عنه سنين!"),
 
         CommentaryPhrase("wn_1", CommentaryCategory.WINNER_ANNOUNCE, CommentaryIntensity.MILD, "ألف مبروك الفوز يا أبطال الطاولة!"),
         CommentaryPhrase("wn_2", CommentaryCategory.WINNER_ANNOUNCE, CommentaryIntensity.BALANCED, "انتهت السهرة رسمي، والكبير بضلّه كبير!"),
@@ -349,6 +275,7 @@ class PalestinianCommentaryEngine {
         CommentaryPhrase("st_6", CommentaryCategory.STREAK, CommentaryIntensity.BALANCED, "هيك اللعب ولا بلاش! كمّل وما ترحم حدا!"),
         CommentaryPhrase("hot_st_1", CommentaryCategory.STREAK, CommentaryIntensity.NO_LIMITS, "ماسح فيهم الأرض من أول السهرة، مسحة وتلميع!"),
         CommentaryPhrase("hot_st_2", CommentaryCategory.STREAK, CommentaryIntensity.NO_LIMITS, "كل ما رفعوا راسهم، رجّعتهم على مقاعدهم!"),
+        CommentaryPhrase("st_7", CommentaryCategory.STREAK, CommentaryIntensity.MILD, "ولّعت معك! حدا يوقّف هالزلمة!"),
 
         CommentaryPhrase("cr_1", CommentaryCategory.CLOSE_RACE, CommentaryIntensity.MILD, "ولا أحلى من هيك! النتيجة على الشعرة!"),
         CommentaryPhrase("cr_2", CommentaryCategory.CLOSE_RACE, CommentaryIntensity.MILD, "الفرق ورقة وحدة بس، احبسوا أنفاسكم!"),
@@ -392,7 +319,50 @@ class PalestinianCommentaryEngine {
         CommentaryPhrase("nk_3", CommentaryCategory.NEXT_KINGDOM, CommentaryIntensity.MILD, "انقلب الدور، والمملكة التالية عندك!"),
         CommentaryPhrase("nk_4", CommentaryCategory.NEXT_KINGDOM, CommentaryIntensity.MILD, "سكّرنا المملكة، والمملكة التالية من عندك!"),
         CommentaryPhrase("nk_5", CommentaryCategory.NEXT_KINGDOM, CommentaryIntensity.BALANCED, "إجا دورك! المملكة التالية بإيدك، لا تفضحنا!"),
-        CommentaryPhrase("hot_nk_1", CommentaryCategory.NEXT_KINGDOM, CommentaryIntensity.NO_LIMITS, "المملكة التالية إلك، يا بتكسبها يا بتنفضح قدام الكل!")
+        CommentaryPhrase("hot_nk_1", CommentaryCategory.NEXT_KINGDOM, CommentaryIntensity.NO_LIMITS, "المملكة التالية إلك، يا بتكسبها يا بتنفضح قدام الكل!"),
+
+        CommentaryPhrase("rc_1", CommentaryCategory.ROLL_CALL, CommentaryIntensity.MILD, "هدول أبطال الليلة، صفّقولهم يا جماعة!"),
+        CommentaryPhrase("rc_2", CommentaryCategory.ROLL_CALL, CommentaryIntensity.MILD, "اكتملت الطاولة، والليلة إلها كبير واحد بس!"),
+        CommentaryPhrase("rc_3", CommentaryCategory.ROLL_CALL, CommentaryIntensity.BALANCED, "جاهزين ولا لسا خايفين؟ يلا نولّعها!"),
+        CommentaryPhrase("rc_4", CommentaryCategory.ROLL_CALL, CommentaryIntensity.MILD, "الكل حاضر، والورق ناطر، وزّع يا معلّم!"),
+
+        CommentaryPhrase("tw_1", CommentaryCategory.TIME_WARNING, CommentaryIntensity.MILD, "باقي نص دقيقة! خلّصوا الجولة!"),
+        CommentaryPhrase("tw_2", CommentaryCategory.TIME_WARNING, CommentaryIntensity.MILD, "الوقت عم يركض، نص دقيقة وبتخلص المهلة!"),
+        CommentaryPhrase("tw_3", CommentaryCategory.TIME_WARNING, CommentaryIntensity.BALANCED, "نص دقيقة يا شباب! اللي بإيده ورقة يرميها!"),
+
+        CommentaryPhrase("tu_1", CommentaryCategory.TIME_UP, CommentaryIntensity.MILD, "خلصت المهلة! وين الورقة؟"),
+        CommentaryPhrase("tu_2", CommentaryCategory.TIME_UP, CommentaryIntensity.MILD, "الوقت خلص، والطاولة كلها بتستنى فيك!"),
+        CommentaryPhrase("tu_3", CommentaryCategory.TIME_UP, CommentaryIntensity.BALANCED, "شو قاعد بتعمل؟ المهلة خلصت من زمان!"),
+        CommentaryPhrase("tu_4", CommentaryCategory.TIME_UP, CommentaryIntensity.BALANCED, "حرّك إيدك شوي، الورقة مش رح تلعب لحالها!"),
+        CommentaryPhrase("tu_5", CommentaryCategory.TIME_UP, CommentaryIntensity.BALANCED, "صحصح معنا! نسينا شو لون الورق وإحنا نستنى!"),
+        CommentaryPhrase("tu_6", CommentaryCategory.TIME_UP, CommentaryIntensity.MILD, "يلا يا بطل، سجّل الجولة وخلّينا نكمّل!"),
+        CommentaryPhrase("tu_7", CommentaryCategory.TIME_UP, CommentaryIntensity.HEAVY_ROAST, "بتفكّر بالورقة ولا بتكتب رسالة دكتوراه؟"),
+        CommentaryPhrase("tu_8", CommentaryCategory.TIME_UP, CommentaryIntensity.HEAVY_ROAST, "القهوة بردت والسهرة خلصت، وإنت لسا بتفكّر!"),
+        CommentaryPhrase("hot_tu_1", CommentaryCategory.TIME_UP, CommentaryIntensity.NO_LIMITS, "ارمي الورقة وخلّصنا، طقّت روحنا من الملل!"),
+        CommentaryPhrase("hot_tu_2", CommentaryCategory.TIME_UP, CommentaryIntensity.NO_LIMITS, "كل هالتفكير وبالآخر بترمي أغبى ورقة!"),
+
+        CommentaryPhrase("rj_1", CommentaryCategory.RIVAL_JAB, CommentaryIntensity.MILD, "وين ردّك؟ الكل بيستنى فيك!"),
+        CommentaryPhrase("rj_2", CommentaryCategory.RIVAL_JAB, CommentaryIntensity.MILD, "دورك هسّا، ورجينا شو عندك!"),
+        CommentaryPhrase("rj_3", CommentaryCategory.RIVAL_JAB, CommentaryIntensity.BALANCED, "سامع هالحكي ولا لسا نايم؟"),
+        CommentaryPhrase("rj_4", CommentaryCategory.RIVAL_JAB, CommentaryIntensity.BALANCED, "بدك تسكت على هالشي؟ قوم ردّ عليه!"),
+        CommentaryPhrase("rj_5", CommentaryCategory.RIVAL_JAB, CommentaryIntensity.MILD, "لا تستسلم، الجولة الجاي جولتك!"),
+        CommentaryPhrase("rj_6", CommentaryCategory.RIVAL_JAB, CommentaryIntensity.BALANCED, "شو رأيك بهالضربة؟ وجعتك شوي؟"),
+        CommentaryPhrase("rj_7", CommentaryCategory.RIVAL_JAB, CommentaryIntensity.HEAVY_ROAST, "اكتب عندك، هيك بيلعبوا الكبار!"),
+        CommentaryPhrase("rj_8", CommentaryCategory.RIVAL_JAB, CommentaryIntensity.HEAVY_ROAST, "شايفك ساكت، القطة أكلت لسانك؟"),
+        CommentaryPhrase("hot_rj_1", CommentaryCategory.RIVAL_JAB, CommentaryIntensity.NO_LIMITS, "لمّ كرامتك عن الطاولة قبل ما ندعس عليها!"),
+        CommentaryPhrase("hot_rj_2", CommentaryCategory.RIVAL_JAB, CommentaryIntensity.NO_LIMITS, "روح غسّل وجهك، الخسارة باينة عليك!"),
+        CommentaryPhrase("hot_rj_3", CommentaryCategory.RIVAL_JAB, CommentaryIntensity.NO_LIMITS, "بدك منديل ولا بتكمّل لعب وإنت بتبكي؟"),
+
+        CommentaryPhrase("sf_1", CommentaryCategory.SCORE_FIX, CommentaryIntensity.MILD, "رجّعناها! ركّزوا بالحساب هالمرّة!"),
+        CommentaryPhrase("sf_2", CommentaryCategory.SCORE_FIX, CommentaryIntensity.MILD, "مسحنا الجولة، ولا كأنه صار إشي!"),
+        CommentaryPhrase("sf_3", CommentaryCategory.SCORE_FIX, CommentaryIntensity.BALANCED, "مين اللي غلط بالحساب؟ يلا نعيدها!"),
+
+        CommentaryPhrase("se_1", CommentaryCategory.SCORE_ERROR, CommentaryIntensity.MILD, "الحسبة مش زابطة، راجعوا الأرقام!"),
+        CommentaryPhrase("se_2", CommentaryCategory.SCORE_ERROR, CommentaryIntensity.MILD, "في إشي غلط بالأرقام، عدّوا من جديد!"),
+
+        CommentaryPhrase("wc_1", CommentaryCategory.WINNER_CHANT, CommentaryIntensity.MILD, "ارفعوه على الأكتاف، هاد بطل الليلة!"),
+        CommentaryPhrase("wc_2", CommentaryCategory.WINNER_CHANT, CommentaryIntensity.MILD, "سمّعوني صوتكم، مين الكبير؟"),
+        CommentaryPhrase("wc_3", CommentaryCategory.WINNER_CHANT, CommentaryIntensity.BALANCED, "اللي عنده كلمة يحكيها هسّا، البطل واقف قدامكم!")
     )
 
     fun pickPhrase(

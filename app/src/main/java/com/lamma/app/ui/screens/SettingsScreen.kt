@@ -40,6 +40,9 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.lamma.app.ui.components.NameVoiceSheet
+import com.lamma.app.ui.components.PrivacySheet
+import com.lamma.app.ui.components.RoundLimitStepper
 import com.lamma.app.ui.components.Emblem
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.runtime.collectAsState
@@ -111,6 +114,8 @@ fun SettingsScreen(
     var showPlayersSheet by remember { mutableStateOf(false) }
     var showVoicePackSheet by remember { mutableStateOf(false) }
     var showBoldTalkDialog by remember { mutableStateOf(false) }
+    var showNameSheet by remember { mutableStateOf(false) }
+    var showPrivacySheet by remember { mutableStateOf(false) }
 
     val backupSuccessText = stringResource(R.string.settings_backup_success)
     val restoreSuccessText = stringResource(R.string.settings_restore_success)
@@ -227,9 +232,25 @@ fun SettingsScreen(
                         SettingsToggleRow(
                             iconRes = R.drawable.ic_clock,
                             iconTint = ext.goldAccent,
-                            title = stringResource(R.string.settings_idle_banter),
+                            title = stringResource(R.string.settings_round_limit),
+                            subtitle = stringResource(R.string.settings_round_limit_desc),
                             checked = settings.idleBanterEnabled,
                             onCheckedChange = { scope.launch { preferences.setIdleBanterEnabled(it) } }
+                        )
+                        AnimatedVisibility(visible = settings.idleBanterEnabled) {
+                            Column(modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) {
+                                RoundLimitStepper(settings.roundLimitMinutes) {
+                                    scope.launch { preferences.setRoundLimitMinutes(it) }
+                                }
+                            }
+                        }
+                        SettingsDivider()
+                        SettingsActionRow(
+                            iconRes = R.drawable.ic_mic,
+                            iconTint = ext.goldAccent,
+                            title = stringResource(R.string.name_voice_title),
+                            subtitle = stringResource(R.string.name_voice_row_desc),
+                            onClick = { showNameSheet = true }
                         )
                         SettingsDivider()
                         SettingsActionRow(
@@ -270,6 +291,15 @@ fun SettingsScreen(
 
         item {
             SettingsGroup(title = stringResource(R.string.settings_group_appearance)) {
+                SettingsToggleRow(
+                    iconRes = R.drawable.ic_screen,
+                    iconTint = ext.goldAccent,
+                    title = stringResource(R.string.settings_keep_screen),
+                    subtitle = stringResource(R.string.settings_keep_screen_desc),
+                    checked = settings.keepScreenOn,
+                    onCheckedChange = { scope.launch { preferences.setKeepScreenOn(it) } }
+                )
+                SettingsDivider()
                 Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Emblem(R.drawable.ic_globe, ext.goldAccent)
@@ -300,31 +330,33 @@ fun SettingsScreen(
 
         item {
             SettingsGroup(title = stringResource(R.string.settings_group_data)) {
-                SettingsActionRow(
-                    iconRes = R.drawable.ic_update,
-                    iconTint = ext.goldAccent,
-                    title = stringResource(R.string.settings_updates),
-                    subtitle = stringResource(R.string.update_current_build, BuildConfig.VERSION_NAME, BuildConfig.BUILD_NUMBER),
-                    onClick = {
-                        if (checkingUpdate) return@SettingsActionRow
-                        checkingUpdate = true
-                        notify(checkingText)
-                        scope.launch {
-                            val res = updateManager.checkForUpdate()
-                            checkingUpdate = false
-                            res.onSuccess { info ->
-                                if (info != null) {
-                                    onUpdateFound(info)
-                                } else {
-                                    notify(upToDateText)
+                if (!BuildConfig.FOR_PLAY) {
+                    SettingsActionRow(
+                        iconRes = R.drawable.ic_update,
+                        iconTint = ext.goldAccent,
+                        title = stringResource(R.string.settings_updates),
+                        subtitle = stringResource(R.string.update_current_build, BuildConfig.VERSION_NAME, BuildConfig.BUILD_NUMBER),
+                        onClick = {
+                            if (checkingUpdate) return@SettingsActionRow
+                            checkingUpdate = true
+                            notify(checkingText)
+                            scope.launch {
+                                val res = updateManager.checkForUpdate()
+                                checkingUpdate = false
+                                res.onSuccess { info ->
+                                    if (info != null) {
+                                        onUpdateFound(info)
+                                    } else {
+                                        notify(upToDateText)
+                                    }
+                                }.onFailure {
+                                    notify(updateErrText)
                                 }
-                            }.onFailure {
-                                notify(updateErrText)
                             }
                         }
-                    }
-                )
-                SettingsDivider()
+                    )
+                    SettingsDivider()
+                }
                 SettingsActionRow(
                     iconRes = R.drawable.ic_backup,
                     iconTint = ext.goldAccent,
@@ -339,6 +371,14 @@ fun SettingsScreen(
                     title = stringResource(R.string.settings_players),
                     subtitle = stringResource(R.string.settings_players_count, savedPlayers.size),
                     onClick = { showPlayersSheet = true }
+                )
+                SettingsDivider()
+                SettingsActionRow(
+                    iconRes = R.drawable.ic_shield,
+                    iconTint = ext.goldAccent,
+                    title = stringResource(R.string.settings_privacy),
+                    subtitle = stringResource(R.string.settings_privacy_desc),
+                    onClick = { showPrivacySheet = true }
                 )
             }
         }
@@ -412,6 +452,18 @@ fun SettingsScreen(
             }
         }
     }
+
+    if (showNameSheet) {
+        NameVoiceSheet(
+            names = savedPlayers.map { it.name },
+            volume = volume,
+            audioManager = audioManager,
+            recorder = voiceRecorder,
+            onDismiss = { showNameSheet = false }
+        )
+    }
+
+    if (showPrivacySheet) PrivacySheet(onDismiss = { showPrivacySheet = false })
 
     if (showBoldTalkDialog) {
         AlertDialog(

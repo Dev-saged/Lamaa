@@ -4,7 +4,6 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
 import com.lamma.app.BuildConfig
-import com.lamma.app.domain.commentary.ArabicNameNormalizer
 import com.lamma.app.domain.commentary.CommentaryPhrase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CancellationException
@@ -70,7 +69,7 @@ class VoicePackManager(private val context: Context, private val scope: Coroutin
     }
 
     fun retryWhenOnline() {
-        if (active == installed || watchingNetwork) return
+        if (BuildConfig.FOR_PLAY || active == installed || watchingNetwork) return
         val connectivity = context.getSystemService(ConnectivityManager::class.java) ?: return
         runCatching {
             connectivity.registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
@@ -87,16 +86,11 @@ class VoicePackManager(private val context: Context, private val scope: Coroutin
         }
     }
 
-    fun clipsFor(phrase: CommentaryPhrase): List<File> {
-        val pack = active ?: return emptyList()
-        val line = File(pack, "phrases/${phrase.audioKey}.mp3")
-        if (!line.isFile) return emptyList()
-        val calls = phrase.targetNames
-            .mapNotNull { ArabicNameNormalizer.resolveBundledNameKey(it) }
-            .map { File(pack, "names/$it.mp3") }
-            .filter { it.isFile }
-        return calls + line
-    }
+    fun lineClip(phrase: CommentaryPhrase): File? = clip("phrases/${phrase.audioKey}.mp3")
+
+    fun nameClip(key: String): File? = clip("names/$key.mp3")
+
+    private fun clip(path: String): File? = active?.let { File(it, path) }?.takeIf { it.isFile }
 
     private suspend fun download() {
         if (!lock.tryLock()) return
@@ -130,6 +124,11 @@ class VoicePackManager(private val context: Context, private val scope: Coroutin
     }
 
     private suspend fun fetchWithRetry() {
+        if (BuildConfig.FOR_PLAY) {
+            // نسخة المتجر تحمل الصوت معها، فلا تلمس الشبكة أبداً
+            context.assets.open(BUNDLED_PACK).use { input -> partial.outputStream().use { input.copyTo(it) } }
+            return
+        }
         var failures = 0
         while (partial.length() != VoicePackSpec.SIZE_BYTES) {
             networkReturned = false
@@ -184,5 +183,6 @@ class VoicePackManager(private val context: Context, private val scope: Coroutin
 
     private companion object {
         const val MAX_ATTEMPTS = 3
+        const val BUNDLED_PACK = "voice_pack.zip"
     }
 }

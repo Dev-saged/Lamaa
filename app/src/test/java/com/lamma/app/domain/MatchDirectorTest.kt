@@ -87,4 +87,16 @@ class MatchDirectorTest {
         val scene = teams(listOf(0, 0), listOf(7, -7))
         assertNotEquals(director.read(scene).category, director.read(scene).category)
     }
+
+    @Test
+    fun rivalAnswersBigMomentsAndEverySecondRound() {
+        val director = MatchDirector()
+        val kaboot = teams(listOf(0, 0), listOf(26, 0)).copy(isKaboot = true)
+        assertEquals(1, director.rivalOf(kaboot, director.read(kaboot)))
+        assertEquals(null, director.rivalOf(kaboot.copy(isFinished = true), MatchMoment(WINNER_ANNOUNCE, 0)))
+        val quiet = trix(listOf(0, 0, 0, 0), listOf(0, -20, -60, -40))
+        assertEquals(null, director.rivalOf(quiet, MatchMoment(TRIX_FIRST, 0)))
+        val second = quiet.copy(earlierDeltas = listOf(listOf(0, 0, 0, 0)))
+        assertEquals(2, director.rivalOf(second, MatchMoment(TRIX_FIRST, 0)))
+    }
 }

@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.lamma.app.domain.commentary.CommentaryIntensity
@@ -21,6 +22,8 @@ enum class ThemePreset(val isDark: Boolean) {
     NIGHT_FELT(true)         // Optional Dark Night Table
 }
 
+const val DEFAULT_ROUND_MINUTES = 3
+
 data class UserSettings(
     val languageCode: String = "ar",
     val themePreset: ThemePreset = ThemePreset.ROYAL_IVORY,
@@ -29,7 +32,9 @@ data class UserSettings(
     val volume: Float = 0.90f,
     val commentaryIntensity: CommentaryIntensity = CommentaryIntensity.BALANCED,
     val idleBanterEnabled: Boolean = true,
-    val boldTalkEnabled: Boolean = false
+    val boldTalkEnabled: Boolean = false,
+    val roundLimitMinutes: Int = DEFAULT_ROUND_MINUTES,
+    val keepScreenOn: Boolean = true
 ) {
     val spokenIntensity: CommentaryIntensity
         get() = if (boldTalkEnabled) CommentaryIntensity.NO_LIMITS else commentaryIntensity
@@ -46,6 +51,8 @@ class UserPreferencesRepository(private val context: Context) {
         val INTENSITY = stringPreferencesKey("commentary_intensity")
         val IDLE_BANTER = booleanPreferencesKey("idle_banter_enabled")
         val BOLD_TALK = booleanPreferencesKey("bold_talk_enabled")
+        val ROUND_LIMIT = intPreferencesKey("round_limit_minutes")
+        val KEEP_SCREEN_ON = booleanPreferencesKey("keep_screen_on")
     }
 
     val settingsFlow: Flow<UserSettings> = context.dataStore.data.map { prefs ->
@@ -61,7 +68,9 @@ class UserPreferencesRepository(private val context: Context) {
                 CommentaryIntensity.valueOf(prefs[Keys.INTENSITY] ?: CommentaryIntensity.BALANCED.name)
             }.getOrDefault(CommentaryIntensity.BALANCED),
             idleBanterEnabled = prefs[Keys.IDLE_BANTER] ?: true,
-            boldTalkEnabled = prefs[Keys.BOLD_TALK] ?: false
+            boldTalkEnabled = prefs[Keys.BOLD_TALK] ?: false,
+            roundLimitMinutes = prefs[Keys.ROUND_LIMIT] ?: DEFAULT_ROUND_MINUTES,
+            keepScreenOn = prefs[Keys.KEEP_SCREEN_ON] ?: true
         )
     }
 
@@ -91,6 +100,14 @@ class UserPreferencesRepository(private val context: Context) {
 
     suspend fun setBoldTalkEnabled(enabled: Boolean) {
         context.dataStore.edit { it[Keys.BOLD_TALK] = enabled }
+    }
+
+    suspend fun setRoundLimitMinutes(minutes: Int) {
+        context.dataStore.edit { it[Keys.ROUND_LIMIT] = minutes }
+    }
+
+    suspend fun setKeepScreenOn(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.KEEP_SCREEN_ON] = enabled }
     }
 
     suspend fun setIdleBanterEnabled(enabled: Boolean) {

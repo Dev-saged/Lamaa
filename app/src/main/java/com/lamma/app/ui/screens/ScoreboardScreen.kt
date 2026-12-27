@@ -36,6 +36,11 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import com.lamma.app.ui.components.RoundClock
+import com.lamma.app.ui.components.RoundClockChip
+import com.lamma.app.ui.components.RoundClockSheet
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.platform.LocalView
 import com.lamma.app.domain.engine.TarneebEngine
 import com.lamma.app.domain.model.TarneebRoundInput
 import com.lamma.app.domain.model.bidsAsTeam
@@ -117,6 +122,7 @@ fun ScoreboardScreen(
     repository: LammaRepository,
     audioManager: LammaAudioManager,
     commentaryEngine: PalestinianCommentaryEngine,
+    onRoundMinutes: (Int) -> Unit,
     onBack: () -> Unit,
     onStartNewSession: (GameType) -> Unit
 ) {
@@ -140,6 +146,7 @@ fun ScoreboardScreen(
     var showFinishDialog by remember { mutableStateOf(false) }
     var editingRound by remember { mutableStateOf<RoundEntity?>(null) }
     var editByHand by remember { mutableStateOf(false) }
+    var showClockSheet by remember { mutableStateOf(false) }
     val lifecycleOwner = LocalLifecycleOwner.current
     var lastCommentary by remember { mutableStateOf("") }
     var stamp by remember { mutableStateOf<StampMoment?>(null) }
@@ -153,24 +160,6 @@ fun ScoreboardScreen(
     val isTeamView = rules.isPartnership && gameType != GameType.TARNEEB_400
 
     val leaderSeat = (0..3).maxByOrNull { totals[it] } ?: 0
-
-    // الطقطقة عند التأخر: فقط والشاشة ظاهرة، وتتوقف بمجرد خروج التطبيق للخلفية
-    LaunchedEffect(session.id, rounds.size, session.isFinished, settings) {
-        if (session.isFinished || !settings.idleBanterEnabled || !settings.commentaryEnabled) return@LaunchedEffect
-        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            delay(95_000L)
-            while (true) {
-                if (!showEntrySheet && editingRound == null && !showFinishDialog) {
-                    val idlePhrase = commentaryEngine.pickIdlePhrase(settings.spokenIntensity, audioManager::hasClip)
-                    audioManager.playSfx(SoundEffect.WAKE_UP, settings.volume, settings.sfxEnabled)
-                    if (settings.sfxEnabled) delay(SoundEffect.WAKE_UP.voiceCueMs)
-                    lastCommentary = idlePhrase.arabicText
-                    audioManager.playCommentary(idlePhrase, settings.volume, true, withMusic = settings.sfxEnabled)
-                }
-                delay(115_000L)
-            }
-        }
-    }
 
     // صوت المعلّق لا يلاحق المستخدم خارج الشاشة
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { audioManager.stopAll() }
@@ -209,6 +198,58 @@ fun ScoreboardScreen(
         return if (playing) done.await() else true
     }
 
+    // كل اللاعبين بالدور وبترتيب عشوائي، فلا يتكرر اسم قبل أن يُذكر الباقون
+    val callQueue = remember(session.id) { ArrayDeque<String>() }
+    fun nextCalled(): List<String> {
+        if (callQueue.isEmpty()) callQueue.addAll(names.filter { it.isNotBlank() }.shuffled())
+        return listOfNotNull(callQueue.removeFirstOrNull())
+    }
+
+    fun react(category: CommentaryCategory, cueMs: Long) {
+        talk.value?.cancel()
+        talk.value = scope.launch { speak(category, nextCalled(), cueMs) }
+    }
+
+    val clock = rememberSaveable(session.id, rounds.size, saver = RoundClock.Saver) { RoundClock() }
+    val clockRuns = settings.idleBanterEnabled && !session.isFinished
+    val limitMs = settings.roundLimitMinutes * 60_000L
+    val canNag = !showEntrySheet && editingRound == null && !showFinishDialog
+
+    LaunchedEffect(clock, clock.isPaused, clockRuns, settings, canNag) {
+        if (!clockRuns || !settings.commentaryEnabled || clock.isPaused || !canNag) return@LaunchedEffect
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            var nags = 0
+            while (true) {
+                val left = limitMs - clock.elapsed()
+                if (left > WARNING_MS) {
+                    // مهلة الدقيقة أقصر من أن يسبقها تنبيه
+                    val warns = limitMs >= 2 * 60_000L
+                    delay(if (warns) left - WARNING_MS else left)
+                    if (!warns) continue
+                    talk.value?.join()
+                    speak(CommentaryCategory.TIME_WARNING, nextCalled(), 0L)
+                } else if (left > 0) {
+                    delay(left)
+                } else {
+                    talk.value?.join()
+                    audioManager.playSfx(SoundEffect.WAKE_UP, settings.volume, settings.sfxEnabled)
+                    val category = when (nags++ % 4) {
+                        2 -> CommentaryCategory.IDLE_SLEEPY
+                        else -> CommentaryCategory.TIME_UP
+                    }
+                    speak(category, nextCalled(), SoundEffect.WAKE_UP.voiceCueMs)
+                    delay((limitMs / 3).coerceIn(35_000L, 90_000L))
+                }
+            }
+        }
+    }
+
+    val view = LocalView.current
+    DisposableEffect(view, settings.keepScreenOn, session.isFinished) {
+        view.keepScreenOn = settings.keepScreenOn && !session.isFinished
+        onDispose { view.keepScreenOn = false }
+    }
+
     suspend fun announceKingdom(category: CommentaryCategory, next: KingdomStatus) {
         val owner = names[next.ownerSeat]
         audioManager.playSfx(SoundEffect.KINGDOM, settings.volume, settings.sfxEnabled)
@@ -217,18 +258,18 @@ fun ScoreboardScreen(
     }
 
     fun triggerAudioAndCommentary(updated: SessionEntity, result: RoundCalculationResult, label: String) {
-        val moment = director.read(
-            RoundScene(
-                isTrix = gameType.isTrix,
-                targetScore = rules.targetScore,
-                totalsBefore = if (rules.isPartnership) listOf(session.teamATotal, session.teamBTotal) else totals,
-                deltas = if (rules.isPartnership) listOf(result.teamADelta, result.teamBDelta) else result.seatDeltas,
-                earlierDeltas = rounds.map { if (rules.isPartnership) listOf(it.teamADelta, it.teamBDelta) else it.seatDeltas() },
-                isKaboot = result.isKaboot,
-                isFinished = updated.isFinished,
-                isTrixLayout = label == TrixContract.TRIX.name
-            )
+        val scene = RoundScene(
+            isTrix = gameType.isTrix,
+            targetScore = rules.targetScore,
+            totalsBefore = if (rules.isPartnership) listOf(session.teamATotal, session.teamBTotal) else totals,
+            deltas = if (rules.isPartnership) listOf(result.teamADelta, result.teamBDelta) else result.seatDeltas,
+            earlierDeltas = rounds.map { if (rules.isPartnership) listOf(it.teamADelta, it.teamBDelta) else it.seatDeltas() },
+            isKaboot = result.isKaboot,
+            isFinished = updated.isFinished,
+            isTrixLayout = label == TrixContract.TRIX.name
         )
+        val moment = director.read(scene)
+        val rival = director.rivalOf(scene, moment)
         val calledNames = when {
             updated.isFinished -> updated.winnerNames()
             // الأول في التركس لاعب واحد حتى في الشراكة
@@ -253,7 +294,17 @@ fun ScoreboardScreen(
         talk.value?.cancel()
         talk.value = scope.launch {
             val completed = speak(moment.category, calledNames, effect.voiceCueMs)
-            if (!entersKingdom || !completed) return@launch
+            if (!completed) return@launch
+            if (updated.isFinished) {
+                delay(BETWEEN_LINES_MS / 2)
+                speak(CommentaryCategory.WINNER_CHANT, calledNames, 0L)
+                return@launch
+            }
+            if (rival != null && !entersKingdom) {
+                delay(BETWEEN_LINES_MS / 2)
+                speak(CommentaryCategory.RIVAL_JAB, sideNames(rival), 0L)
+            }
+            if (!entersKingdom) return@launch
             delay(BETWEEN_LINES_MS)
             announceKingdom(
                 if (next.isLast) CommentaryCategory.LAST_KINGDOM else CommentaryCategory.NEXT_KINGDOM, next
@@ -270,7 +321,8 @@ fun ScoreboardScreen(
         opened = true
         audioManager.playSfx(SoundEffect.GAME_START, settings.volume, settings.sfxEnabled)
         talk.value = scope.launch {
-            val completed = speak(CommentaryCategory.GAME_START, emptyList(), SoundEffect.GAME_START.voiceCueMs)
+            val completed = speak(CommentaryCategory.GAME_START, emptyList(), SoundEffect.GAME_START.voiceCueMs) &&
+                speak(CommentaryCategory.ROLL_CALL, names.filter { it.isNotBlank() }, 0L)
             if (!gameType.isTrix || !completed) return@launch
             delay(BETWEEN_LINES_MS)
             announceKingdom(CommentaryCategory.FIRST_KINGDOM, kingdom)
@@ -283,7 +335,7 @@ fun ScoreboardScreen(
             TopAppBar(
                 title = {
                     Column {
-                        Text(stringResource(gameType.titleRes()), style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(gameType.titleRes()), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         val subtitle = if (session.isFinished) {
                             stringResource(R.string.score_finished)
                         } else if (gameType.isTrix) {
@@ -295,7 +347,7 @@ fun ScoreboardScreen(
                         } else {
                             stringResource(R.string.score_round_label, rounds.size + 1)
                         }
-                        Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 },
                 navigationIcon = {
@@ -304,6 +356,7 @@ fun ScoreboardScreen(
                     }
                 },
                 actions = {
+                    if (clockRuns) RoundClockChip(clock, limitMs, onClick = { showClockSheet = true })
                     if (!session.isFinished && rounds.isNotEmpty()) {
                         IconButton(onClick = { showFinishDialog = true }) {
                             LammaIcon(R.drawable.ic_finish, stringResource(R.string.score_finish_session), tint = ext.goldAccent)
@@ -346,6 +399,7 @@ fun ScoreboardScreen(
                                     changingRounds = false
                                 }
                                 audioManager.playSfx(SoundEffect.UNDO, settings.volume, settings.sfxEnabled)
+                                react(CommentaryCategory.SCORE_FIX, 400L)
                             }
                         },
                         modifier = Modifier.size(56.dp)
@@ -490,6 +544,10 @@ fun ScoreboardScreen(
     MomentStamp(stamp)
     }
 
+    if (showClockSheet) {
+        RoundClockSheet(clock, settings.roundLimitMinutes, onRoundMinutes, onDismiss = { showClockSheet = false })
+    }
+
     if (showEntrySheet) {
         val usedContractsInKingdom = remember(rounds, kingdom.index, gameType) {
             if (TrixEngine.isComplexMode(gameType)) {
@@ -511,6 +569,7 @@ fun ScoreboardScreen(
             onDismiss = { showEntrySheet = false },
             onValidationFailed = {
                 audioManager.playSfx(SoundEffect.ERROR, settings.volume, settings.sfxEnabled)
+                react(CommentaryCategory.SCORE_ERROR, 500L)
             },
             onSave = { label, payloadJson, result, isManualOverride ->
                 val now = System.currentTimeMillis()
@@ -585,6 +644,7 @@ fun ScoreboardScreen(
             onDismiss = { editingRound = null },
             onValidationFailed = {
                 audioManager.playSfx(SoundEffect.ERROR, settings.volume, settings.sfxEnabled)
+                react(CommentaryCategory.SCORE_ERROR, 500L)
             },
             onSave = { label, payloadJson, result, _ ->
                 editingRound = null
@@ -626,6 +686,7 @@ fun ScoreboardScreen(
 
 private const val QUIET_CUE_MS = 400L
 private const val BETWEEN_LINES_MS = 1_300L
+private const val WARNING_MS = 30_000L
 private const val NEW_SESSION_MS = 60_000L
 
 private val roundJson = Json { ignoreUnknownKeys = true }

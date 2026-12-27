@@ -27,6 +27,17 @@ class MatchDirector {
         return chosen
     }
 
+    /**
+     * الطرف الذي يُوجَّه له الردّ بعد تعليق [moment]: في اللحظات الكبيرة دائماً، وفي غيرها جولة وجولة
+     * حتى لا يطول الكلام. لا ردّ عند نهاية اللعبة لأن الفرحة للفائز.
+     */
+    fun rivalOf(scene: RoundScene, moment: MatchMoment): Int? {
+        if (scene.isFinished) return null
+        if (moment.category !in HEADLINES && scene.earlierDeltas.size % 2 == 0) return null
+        val others = scene.deltas.indices.filter { it != moment.side }
+        return if (moment.category in LOSING) others.maxBy { scene.totalsAfter[it] } else others.minBy { scene.deltas[it] }
+    }
+
     private fun moments(scene: RoundScene): List<MatchMoment> = buildList {
         val totals = scene.totalsAfter
         val leader = totals.indexOfMax()
@@ -87,6 +98,7 @@ class MatchDirector {
         const val STREAK = 3
         const val TRIX_HEAVY_LOSS = -150
         const val TARNEEB_HEAVY_LOSS = -8
+        val LOSING = setOf(CommentaryCategory.BIG_LOSS, CommentaryCategory.BID_FAIL, CommentaryCategory.TRAILER_ROAST)
         val HEADLINES = setOf(
             CommentaryCategory.WINNER_ANNOUNCE,
             CommentaryCategory.KABOOT,

@@ -998,6 +998,349 @@
    "intensity": "NO_LIMITS",
    "text": "طلبت الكبيرة وأخذتها، وهم بلعوا لسانهم!",
    "since": 3
+  },
+  {
+   "key": "rc_1",
+   "category": "ROLL_CALL",
+   "intensity": "MILD",
+   "text": "هدول أبطال الليلة، صفّقولهم يا جماعة!",
+   "since": 4
+  },
+  {
+   "key": "rc_2",
+   "category": "ROLL_CALL",
+   "intensity": "MILD",
+   "text": "اكتملت الطاولة، والليلة إلها كبير واحد بس!",
+   "since": 4
+  },
+  {
+   "key": "rc_3",
+   "category": "ROLL_CALL",
+   "intensity": "BALANCED",
+   "text": "جاهزين ولا لسا خايفين؟ يلا نولّعها!",
+   "since": 4
+  },
+  {
+   "key": "rc_4",
+   "category": "ROLL_CALL",
+   "intensity": "MILD",
+   "text": "الكل حاضر، والورق ناطر، وزّع يا معلّم!",
+   "since": 4
+  },
+  {
+   "key": "tw_1",
+   "category": "TIME_WARNING",
+   "intensity": "MILD",
+   "text": "باقي نص دقيقة! خلّصوا الجولة!",
+   "since": 4
+  },
+  {
+   "key": "tw_2",
+   "category": "TIME_WARNING",
+   "intensity": "MILD",
+   "text": "الوقت عم يركض، نص دقيقة وبتخلص المهلة!",
+   "since": 4
+  },
+  {
+   "key": "tw_3",
+   "category": "TIME_WARNING",
+   "intensity": "BALANCED",
+   "text": "نص دقيقة يا شباب! اللي بإيده ورقة يرميها!",
+   "since": 4
+  },
+  {
+   "key": "tu_1",
+   "category": "TIME_UP",
+   "intensity": "MILD",
+   "text": "خلصت المهلة! وين الورقة؟",
+   "since": 4
+  },
+  {
+   "key": "tu_2",
+   "category": "TIME_UP",
+   "intensity": "MILD",
+   "text": "الوقت خلص، والطاولة كلها بتستنى فيك!",
+   "since": 4
+  },
+  {
+   "key": "tu_3",
+   "category": "TIME_UP",
+   "intensity": "BALANCED",
+   "text": "شو قاعد بتعمل؟ المهلة خلصت من زمان!",
+   "since": 4
+  },
+  {
+   "key": "tu_4",
+   "category": "TIME_UP",
+   "intensity": "BALANCED",
+   "text": "حرّك إيدك شوي، الورقة مش رح تلعب لحالها!",
+   "since": 4
+  },
+  {
+   "key": "tu_5",
+   "category": "TIME_UP",
+   "intensity": "BALANCED",
+   "text": "صحصح معنا! نسينا شو لون الورق وإحنا نستنى!",
+   "since": 4
+  },
+  {
+   "key": "tu_6",
+   "category": "TIME_UP",
+   "intensity": "MILD",
+   "text": "يلا يا بطل، سجّل الجولة وخلّينا نكمّل!",
+   "since": 4
+  },
+  {
+   "key": "tu_7",
+   "category": "TIME_UP",
+   "intensity": "HEAVY_ROAST",
+   "text": "بتفكّر بالورقة ولا بتكتب رسالة دكتوراه؟",
+   "since": 4
+  },
+  {
+   "key": "tu_8",
+   "category": "TIME_UP",
+   "intensity": "HEAVY_ROAST",
+   "text": "القهوة بردت والسهرة خلصت، وإنت لسا بتفكّر!",
+   "since": 4
+  },
+  {
+   "key": "hot_tu_1",
+   "category": "TIME_UP",
+   "intensity": "NO_LIMITS",
+   "text": "ارمي الورقة وخلّصنا، طقّت روحنا من الملل!",
+   "since": 4
+  },
+  {
+   "key": "hot_tu_2",
+   "category": "TIME_UP",
+   "intensity": "NO_LIMITS",
+   "text": "كل هالتفكير وبالآخر بترمي أغبى ورقة!",
+   "since": 4
+  },
+  {
+   "key": "rj_1",
+   "category": "RIVAL_JAB",
+   "intensity": "MILD",
+   "text": "وين ردّك؟ الكل بيستنى فيك!",
+   "since": 4
+  },
+  {
+   "key": "rj_2",
+   "category": "RIVAL_JAB",
+   "intensity": "MILD",
+   "text": "دورك هسّا، ورجينا شو عندك!",
+   "since": 4
+  },
+  {
+   "key": "rj_3",
+   "category": "RIVAL_JAB",
+   "intensity": "BALANCED",
+   "text": "سامع هالحكي ولا لسا نايم؟",
+   "since": 4
+  },
+  {
+   "key": "rj_4",
+   "category": "RIVAL_JAB",
+   "intensity": "BALANCED",
+   "text": "بدك تسكت على هالشي؟ قوم ردّ عليه!",
+   "since": 4
+  },
+  {
+   "key": "rj_5",
+   "category": "RIVAL_JAB",
+   "intensity": "MILD",
+   "text": "لا تستسلم، الجولة الجاي جولتك!",
+   "since": 4
+  },
+  {
+   "key": "rj_6",
+   "category": "RIVAL_JAB",
+   "intensity": "BALANCED",
+   "text": "شو رأيك بهالضربة؟ وجعتك شوي؟",
+   "since": 4
+  },
+  {
+   "key": "rj_7",
+   "category": "RIVAL_JAB",
+   "intensity": "HEAVY_ROAST",
+   "text": "اكتب عندك، هيك بيلعبوا الكبار!",
+   "since": 4
+  },
+  {
+   "key": "rj_8",
+   "category": "RIVAL_JAB",
+   "intensity": "HEAVY_ROAST",
+   "text": "شايفك ساكت، القطة أكلت لسانك؟",
+   "since": 4
+  },
+  {
+   "key": "hot_rj_1",
+   "category": "RIVAL_JAB",
+   "intensity": "NO_LIMITS",
+   "text": "لمّ كرامتك عن الطاولة قبل ما ندعس عليها!",
+   "since": 4
+  },
+  {
+   "key": "hot_rj_2",
+   "category": "RIVAL_JAB",
+   "intensity": "NO_LIMITS",
+   "text": "روح غسّل وجهك، الخسارة باينة عليك!",
+   "since": 4
+  },
+  {
+   "key": "hot_rj_3",
+   "category": "RIVAL_JAB",
+   "intensity": "NO_LIMITS",
+   "text": "بدك منديل ولا بتكمّل لعب وإنت بتبكي؟",
+   "since": 4
+  },
+  {
+   "key": "sf_1",
+   "category": "SCORE_FIX",
+   "intensity": "MILD",
+   "text": "رجّعناها! ركّزوا بالحساب هالمرّة!",
+   "since": 4
+  },
+  {
+   "key": "sf_2",
+   "category": "SCORE_FIX",
+   "intensity": "MILD",
+   "text": "مسحنا الجولة، ولا كأنه صار إشي!",
+   "since": 4
+  },
+  {
+   "key": "sf_3",
+   "category": "SCORE_FIX",
+   "intensity": "BALANCED",
+   "text": "مين اللي غلط بالحساب؟ يلا نعيدها!",
+   "since": 4
+  },
+  {
+   "key": "se_1",
+   "category": "SCORE_ERROR",
+   "intensity": "MILD",
+   "text": "الحسبة مش زابطة، راجعوا الأرقام!",
+   "since": 4
+  },
+  {
+   "key": "se_2",
+   "category": "SCORE_ERROR",
+   "intensity": "MILD",
+   "text": "في إشي غلط بالأرقام، عدّوا من جديد!",
+   "since": 4
+  },
+  {
+   "key": "wc_1",
+   "category": "WINNER_CHANT",
+   "intensity": "MILD",
+   "text": "ارفعوه على الأكتاف، هاد بطل الليلة!",
+   "since": 4
+  },
+  {
+   "key": "wc_2",
+   "category": "WINNER_CHANT",
+   "intensity": "MILD",
+   "text": "سمّعوني صوتكم، مين الكبير؟",
+   "since": 4
+  },
+  {
+   "key": "wc_3",
+   "category": "WINNER_CHANT",
+   "intensity": "BALANCED",
+   "text": "اللي عنده كلمة يحكيها هسّا، البطل واقف قدامكم!",
+   "since": 4
+  },
+  {
+   "key": "lp_10",
+   "category": "LEADER_PRAISE",
+   "intensity": "MILD",
+   "text": "الله الله! هاد لعب معلّمين!",
+   "since": 4
+  },
+  {
+   "key": "lp_11",
+   "category": "LEADER_PRAISE",
+   "intensity": "MILD",
+   "text": "ماسك الطاولة بإيدك، والكل بيمشي على كيفك!",
+   "since": 4
+  },
+  {
+   "key": "lp_12",
+   "category": "LEADER_PRAISE",
+   "intensity": "BALANCED",
+   "text": "اسمك لحاله بيخوّفهم، كمّل عليهم!",
+   "since": 4
+  },
+  {
+   "key": "lp_13",
+   "category": "LEADER_PRAISE",
+   "intensity": "MILD",
+   "text": "يا سلام عليك! ولا غلطة من أول السهرة!",
+   "since": 4
+  },
+  {
+   "key": "tr_8",
+   "category": "TRAILER_ROAST",
+   "intensity": "BALANCED",
+   "text": "الكل طلع فوق، وإنت لسا بتدوّر على الدرج!",
+   "since": 4
+  },
+  {
+   "key": "tr_9",
+   "category": "TRAILER_ROAST",
+   "intensity": "BALANCED",
+   "text": "شدّ حالك شوي، النتيجة صارت تحت الصفر!",
+   "since": 4
+  },
+  {
+   "key": "tr_10",
+   "category": "TRAILER_ROAST",
+   "intensity": "HEAVY_ROAST",
+   "text": "بدنا نحطّلك كرسي احتياط، ريّح حالك!",
+   "since": 4
+  },
+  {
+   "key": "bl_9",
+   "category": "BIG_LOSS",
+   "intensity": "BALANCED",
+   "text": "آخ على هالضربة! سمعنا صوتها من آخر الحارة!",
+   "since": 4
+  },
+  {
+   "key": "bl_10",
+   "category": "BIG_LOSS",
+   "intensity": "MILD",
+   "text": "راحت النقاط ورا بعض، امسك حالك!",
+   "since": 4
+  },
+  {
+   "key": "st_7",
+   "category": "STREAK",
+   "intensity": "MILD",
+   "text": "ولّعت معك! حدا يوقّف هالزلمة!",
+   "since": 4
+  },
+  {
+   "key": "nw_8",
+   "category": "NEAR_WIN",
+   "intensity": "MILD",
+   "text": "خطوة وحدة بس وبتصير كبير الليلة!",
+   "since": 4
+  },
+  {
+   "key": "cf_8",
+   "category": "COMEBACK_FLIP",
+   "intensity": "MILD",
+   "text": "كان آخر واحد وصار أول واحد، شفتوا؟!",
+   "since": 4
+  },
+  {
+   "key": "kb_8",
+   "category": "KABOOT",
+   "intensity": "MILD",
+   "text": "كبوت يا عالم! هاد اللي بينحكى عنه سنين!",
+   "since": 4
   }
  ],
  "names": [
@@ -1529,6 +1872,1854 @@
   {
    "key": "al_batal",
    "text": "البطل"
+  },
+  {
+   "key": "abdulkareem",
+   "text": "عبد الكريم",
+   "say": "يا عبد الكريم!",
+   "since": 4
+  },
+  {
+   "key": "abdulaziz",
+   "text": "عبد العزيز",
+   "say": "يا عبد العزيز!",
+   "since": 4
+  },
+  {
+   "key": "abdulqader",
+   "text": "عبد القادر",
+   "say": "يا عبد القادر!",
+   "since": 4
+  },
+  {
+   "key": "abdulsalam",
+   "text": "عبد السلام",
+   "say": "يا عبد السلام!",
+   "since": 4
+  },
+  {
+   "key": "abdulhamid",
+   "text": "عبد الحميد",
+   "say": "يا عبد الحميد!",
+   "since": 4
+  },
+  {
+   "key": "abdulmajid",
+   "text": "عبد المجيد",
+   "say": "يا عبد المجيد!",
+   "since": 4
+  },
+  {
+   "key": "abdulhadi",
+   "text": "عبد الهادي",
+   "say": "يا عبد الهادي!",
+   "since": 4
+  },
+  {
+   "key": "abdulnasser",
+   "text": "عبد الناصر",
+   "say": "يا عبد الناصر!",
+   "since": 4
+  },
+  {
+   "key": "abdulhalim",
+   "text": "عبد الحليم",
+   "say": "يا عبد الحليم!",
+   "since": 4
+  },
+  {
+   "key": "abdulraouf",
+   "text": "عبد الرؤوف",
+   "say": "يا عبد الرؤوف!",
+   "since": 4
+  },
+  {
+   "key": "ramzi",
+   "text": "رمزي",
+   "say": "يا رمزي!",
+   "since": 4
+  },
+  {
+   "key": "ramadan",
+   "text": "رمضان",
+   "say": "يا رمضان!",
+   "since": 4
+  },
+  {
+   "key": "shaaban",
+   "text": "شعبان",
+   "say": "يا شعبان!",
+   "since": 4
+  },
+  {
+   "key": "rajab",
+   "text": "رجب",
+   "say": "يا رجب!",
+   "since": 4
+  },
+  {
+   "key": "saber",
+   "text": "صابر",
+   "say": "يا صابر!",
+   "since": 4
+  },
+  {
+   "key": "subhi",
+   "text": "صبحي",
+   "say": "يا صبحي!",
+   "since": 4
+  },
+  {
+   "key": "suhaib",
+   "text": "صهيب",
+   "say": "يا صهيب!",
+   "since": 4
+  },
+  {
+   "key": "saqr",
+   "text": "صقر",
+   "say": "يا صقر!",
+   "since": 4
+  },
+  {
+   "key": "dergham",
+   "text": "ضرغام",
+   "say": "يا ضرغام!",
+   "since": 4
+  },
+  {
+   "key": "talal",
+   "text": "طلال",
+   "say": "يا طلال!",
+   "since": 4
+  },
+  {
+   "key": "talaat",
+   "text": "طلعت",
+   "say": "يا طلعت!",
+   "since": 4
+  },
+  {
+   "key": "taha",
+   "text": "طه",
+   "say": "يا طه!",
+   "since": 4
+  },
+  {
+   "key": "aref",
+   "text": "عارف",
+   "say": "يا عارف!",
+   "since": 4
+  },
+  {
+   "key": "asem",
+   "text": "عاصم",
+   "say": "يا عاصم!",
+   "since": 4
+  },
+  {
+   "key": "atef",
+   "text": "عاطف",
+   "say": "يا عاطف!",
+   "since": 4
+  },
+  {
+   "key": "amer",
+   "text": "عامر",
+   "say": "يا عامر!",
+   "since": 4
+  },
+  {
+   "key": "ayed",
+   "text": "عايد",
+   "say": "يا عايد!",
+   "since": 4
+  },
+  {
+   "key": "obaida",
+   "text": "عبيدة",
+   "say": "يا عبيدة!",
+   "since": 4
+  },
+  {
+   "key": "othman",
+   "text": "عثمان",
+   "say": "يا عثمان!",
+   "since": 4
+  },
+  {
+   "key": "oday",
+   "text": "عدي",
+   "say": "يا عدي!",
+   "since": 4
+  },
+  {
+   "key": "arafat",
+   "text": "عرفات",
+   "say": "يا عرفات!",
+   "since": 4
+  },
+  {
+   "key": "azzam",
+   "text": "عزام",
+   "say": "يا عزام!",
+   "since": 4
+  },
+  {
+   "key": "ezzat",
+   "text": "عزت",
+   "say": "يا عزت!",
+   "since": 4
+  },
+  {
+   "key": "aziz",
+   "text": "عزيز",
+   "say": "يا عزيز!",
+   "since": 4
+  },
+  {
+   "key": "ata",
+   "text": "عطا",
+   "say": "يا عطا!",
+   "since": 4
+  },
+  {
+   "key": "awni",
+   "text": "عوني",
+   "say": "يا عوني!",
+   "since": 4
+  },
+  {
+   "key": "fouad",
+   "text": "فؤاد",
+   "say": "يا فؤاد!",
+   "since": 4
+  },
+  {
+   "key": "fayez",
+   "text": "فايز",
+   "say": "يا فايز!",
+   "since": 4
+  },
+  {
+   "key": "fathi",
+   "text": "فتحي",
+   "say": "يا فتحي!",
+   "since": 4
+  },
+  {
+   "key": "faraj",
+   "text": "فرج",
+   "say": "يا فرج!",
+   "since": 4
+  },
+  {
+   "key": "fareed",
+   "text": "فريد",
+   "say": "يا فريد!",
+   "since": 4
+  },
+  {
+   "key": "fadel",
+   "text": "فضل",
+   "say": "يا فضل!",
+   "since": 4
+  },
+  {
+   "key": "fawzi",
+   "text": "فوزي",
+   "say": "يا فوزي!",
+   "since": 4
+  },
+  {
+   "key": "faisal",
+   "text": "فيصل",
+   "say": "يا فيصل!",
+   "since": 4
+  },
+  {
+   "key": "qusai",
+   "text": "قصي",
+   "say": "يا قصي!",
+   "since": 4
+  },
+  {
+   "key": "qais",
+   "text": "قيس",
+   "say": "يا قيس!",
+   "since": 4
+  },
+  {
+   "key": "kayed",
+   "text": "كايد",
+   "say": "يا كايد!",
+   "since": 4
+  },
+  {
+   "key": "kenan",
+   "text": "كنان",
+   "say": "يا كنان!",
+   "since": 4
+  },
+  {
+   "key": "loay",
+   "text": "لؤي",
+   "say": "يا لؤي!",
+   "since": 4
+  },
+  {
+   "key": "maher",
+   "text": "ماهر",
+   "say": "يا ماهر!",
+   "since": 4
+  },
+  {
+   "key": "malek",
+   "text": "مالك",
+   "say": "يا مالك!",
+   "since": 4
+  },
+  {
+   "key": "mamoun",
+   "text": "مأمون",
+   "say": "يا مأمون!",
+   "since": 4
+  },
+  {
+   "key": "majd",
+   "text": "مجد",
+   "say": "يا مجد!",
+   "since": 4
+  },
+  {
+   "key": "majdi",
+   "text": "مجدي",
+   "say": "يا مجدي!",
+   "since": 4
+  },
+  {
+   "key": "mohsen",
+   "text": "محسن",
+   "say": "يا محسن!",
+   "since": 4
+  },
+  {
+   "key": "musab",
+   "text": "مصعب",
+   "say": "يا مصعب!",
+   "since": 4
+  },
+  {
+   "key": "moayad",
+   "text": "مؤيد",
+   "say": "يا مؤيد!",
+   "since": 4
+  },
+  {
+   "key": "moeen",
+   "text": "معين",
+   "say": "يا معين!",
+   "since": 4
+  },
+  {
+   "key": "mufid",
+   "text": "مفيد",
+   "say": "يا مفيد!",
+   "since": 4
+  },
+  {
+   "key": "mamdouh",
+   "text": "ممدوح",
+   "say": "يا ممدوح!",
+   "since": 4
+  },
+  {
+   "key": "mansour",
+   "text": "منصور",
+   "say": "يا منصور!",
+   "since": 4
+  },
+  {
+   "key": "mohannad",
+   "text": "مهند",
+   "say": "يا مهند!",
+   "since": 4
+  },
+  {
+   "key": "naji",
+   "text": "ناجي",
+   "say": "يا ناجي!",
+   "since": 4
+  },
+  {
+   "key": "nader",
+   "text": "نادر",
+   "say": "يا نادر!",
+   "since": 4
+  },
+  {
+   "key": "nahed",
+   "text": "ناهض",
+   "say": "يا ناهض!",
+   "since": 4
+  },
+  {
+   "key": "nael",
+   "text": "نائل",
+   "say": "يا نائل!",
+   "since": 4
+  },
+  {
+   "key": "nasr",
+   "text": "نصر",
+   "say": "يا نصر!",
+   "since": 4
+  },
+  {
+   "key": "naeem",
+   "text": "نعيم",
+   "say": "يا نعيم!",
+   "since": 4
+  },
+  {
+   "key": "nimer",
+   "text": "نمر",
+   "say": "يا نمر!",
+   "since": 4
+  },
+  {
+   "key": "nouh",
+   "text": "نوح",
+   "say": "يا نوح!",
+   "since": 4
+  },
+  {
+   "key": "hadi",
+   "text": "هادي",
+   "say": "يا هادي!",
+   "since": 4
+  },
+  {
+   "key": "hashem",
+   "text": "هاشم",
+   "say": "يا هاشم!",
+   "since": 4
+  },
+  {
+   "key": "hisham",
+   "text": "هشام",
+   "say": "يا هشام!",
+   "since": 4
+  },
+  {
+   "key": "hammam",
+   "text": "همام",
+   "say": "يا همام!",
+   "since": 4
+  },
+  {
+   "key": "hilal",
+   "text": "هلال",
+   "say": "يا هلال!",
+   "since": 4
+  },
+  {
+   "key": "wael",
+   "text": "وائل",
+   "say": "يا وائل!",
+   "since": 4
+  },
+  {
+   "key": "wajdi",
+   "text": "وجدي",
+   "say": "يا وجدي!",
+   "since": 4
+  },
+  {
+   "key": "wisam",
+   "text": "وسام",
+   "say": "يا وسام!",
+   "since": 4
+  },
+  {
+   "key": "wafiq",
+   "text": "وفيق",
+   "say": "يا وفيق!",
+   "since": 4
+  },
+  {
+   "key": "yaqoub",
+   "text": "يعقوب",
+   "say": "يا يعقوب!",
+   "since": 4
+  },
+  {
+   "key": "younes",
+   "text": "يونس",
+   "say": "يا يونس!",
+   "since": 4
+  },
+  {
+   "key": "ayham",
+   "text": "أيهم",
+   "say": "يا أيهم!",
+   "since": 4
+  },
+  {
+   "key": "ayoub",
+   "text": "أيوب",
+   "say": "يا أيوب!",
+   "since": 4
+  },
+  {
+   "key": "ihab",
+   "text": "إيهاب",
+   "say": "يا إيهاب!",
+   "since": 4
+  },
+  {
+   "key": "adham",
+   "text": "أدهم",
+   "say": "يا أدهم!",
+   "since": 4
+  },
+  {
+   "key": "adeeb",
+   "text": "أديب",
+   "say": "يا أديب!",
+   "since": 4
+  },
+  {
+   "key": "asaad",
+   "text": "أسعد",
+   "say": "يا أسعد!",
+   "since": 4
+  },
+  {
+   "key": "ismail",
+   "text": "إسماعيل",
+   "say": "يا إسماعيل!",
+   "since": 4
+  },
+  {
+   "key": "elias",
+   "text": "إلياس",
+   "say": "يا إلياس!",
+   "since": 4
+  },
+  {
+   "key": "ameer",
+   "text": "أمير",
+   "say": "يا أمير!",
+   "since": 4
+  },
+  {
+   "key": "ameen",
+   "text": "أمين",
+   "say": "يا أمين!",
+   "since": 4
+  },
+  {
+   "key": "anwar",
+   "text": "أنور",
+   "say": "يا أنور!",
+   "since": 4
+  },
+  {
+   "key": "aws",
+   "text": "أوس",
+   "say": "يا أوس!",
+   "since": 4
+  },
+  {
+   "key": "aysar",
+   "text": "أيسر",
+   "say": "يا أيسر!",
+   "since": 4
+  },
+  {
+   "key": "bassem",
+   "text": "باسم",
+   "say": "يا باسم!",
+   "since": 4
+  },
+  {
+   "key": "badr",
+   "text": "بدر",
+   "say": "يا بدر!",
+   "since": 4
+  },
+  {
+   "key": "bassam",
+   "text": "بسام",
+   "say": "يا بسام!",
+   "since": 4
+  },
+  {
+   "key": "bakr",
+   "text": "بكر",
+   "say": "يا بكر!",
+   "since": 4
+  },
+  {
+   "key": "tamim",
+   "text": "تميم",
+   "say": "يا تميم!",
+   "since": 4
+  },
+  {
+   "key": "tahseen",
+   "text": "تحسين",
+   "say": "يا تحسين!",
+   "since": 4
+  },
+  {
+   "key": "thaer",
+   "text": "ثائر",
+   "say": "يا ثائر!",
+   "since": 4
+  },
+  {
+   "key": "jaber",
+   "text": "جابر",
+   "say": "يا جابر!",
+   "since": 4
+  },
+  {
+   "key": "jasser",
+   "text": "جاسر",
+   "say": "يا جاسر!",
+   "since": 4
+  },
+  {
+   "key": "jabr",
+   "text": "جبر",
+   "say": "يا جبر!",
+   "since": 4
+  },
+  {
+   "key": "jaafar",
+   "text": "جعفر",
+   "say": "يا جعفر!",
+   "since": 4
+  },
+  {
+   "key": "jamil",
+   "text": "جميل",
+   "say": "يا جميل!",
+   "since": 4
+  },
+  {
+   "key": "jawad",
+   "text": "جواد",
+   "say": "يا جواد!",
+   "since": 4
+  },
+  {
+   "key": "george",
+   "text": "جورج",
+   "say": "يا جورج!",
+   "since": 4
+  },
+  {
+   "key": "hamed",
+   "text": "حامد",
+   "say": "يا حامد!",
+   "since": 4
+  },
+  {
+   "key": "habib",
+   "text": "حبيب",
+   "say": "يا حبيب!",
+   "since": 4
+  },
+  {
+   "key": "huthaifa",
+   "text": "حذيفة",
+   "say": "يا حذيفة!",
+   "since": 4
+  },
+  {
+   "key": "harbi",
+   "text": "حربي",
+   "say": "يا حربي!",
+   "since": 4
+  },
+  {
+   "key": "hamad",
+   "text": "حمد",
+   "say": "يا حمد!",
+   "since": 4
+  },
+  {
+   "key": "hamdan",
+   "text": "حمدان",
+   "say": "يا حمدان!",
+   "since": 4
+  },
+  {
+   "key": "hamdi",
+   "text": "حمدي",
+   "say": "يا حمدي!",
+   "since": 4
+  },
+  {
+   "key": "hamada",
+   "text": "حمادة",
+   "say": "يا حمادة!",
+   "since": 4
+  },
+  {
+   "key": "hanna",
+   "text": "حنا",
+   "say": "يا حنا!",
+   "since": 4
+  },
+  {
+   "key": "haidar",
+   "text": "حيدر",
+   "say": "يا حيدر!",
+   "since": 4
+  },
+  {
+   "key": "khader",
+   "text": "خضر",
+   "say": "يا خضر!",
+   "since": 4
+  },
+  {
+   "key": "khalil",
+   "text": "خليل",
+   "say": "يا خليل!",
+   "since": 4
+  },
+  {
+   "key": "khamis",
+   "text": "خميس",
+   "say": "يا خميس!",
+   "since": 4
+  },
+  {
+   "key": "darwish",
+   "text": "درويش",
+   "say": "يا درويش!",
+   "since": 4
+  },
+  {
+   "key": "ragheb",
+   "text": "راغب",
+   "say": "يا راغب!",
+   "since": 4
+  },
+  {
+   "key": "raafat",
+   "text": "رأفت",
+   "say": "يا رأفت!",
+   "since": 4
+  },
+  {
+   "key": "rabee",
+   "text": "ربيع",
+   "say": "يا ربيع!",
+   "since": 4
+  },
+  {
+   "key": "rajai",
+   "text": "رجائي",
+   "say": "يا رجائي!",
+   "since": 4
+  },
+  {
+   "key": "rashad",
+   "text": "رشاد",
+   "say": "يا رشاد!",
+   "since": 4
+  },
+  {
+   "key": "rasheed",
+   "text": "رشيد",
+   "say": "يا رشيد!",
+   "since": 4
+  },
+  {
+   "key": "reda",
+   "text": "رضا",
+   "say": "يا رضا!",
+   "since": 4
+  },
+  {
+   "key": "radwan",
+   "text": "رضوان",
+   "say": "يا رضوان!",
+   "since": 4
+  },
+  {
+   "key": "riyad",
+   "text": "رياض",
+   "say": "يا رياض!",
+   "since": 4
+  },
+  {
+   "key": "rayan",
+   "text": "ريان",
+   "say": "يا ريان!",
+   "since": 4
+  },
+  {
+   "key": "zaher",
+   "text": "زاهر",
+   "say": "يا زاهر!",
+   "since": 4
+  },
+  {
+   "key": "zuhair",
+   "text": "زهير",
+   "say": "يا زهير!",
+   "since": 4
+  },
+  {
+   "key": "zain",
+   "text": "زين",
+   "say": "يا زين!",
+   "since": 4
+  },
+  {
+   "key": "saher",
+   "text": "ساهر",
+   "say": "يا ساهر!",
+   "since": 4
+  },
+  {
+   "key": "saad",
+   "text": "سعد",
+   "say": "يا سعد!",
+   "since": 4
+  },
+  {
+   "key": "saadi",
+   "text": "سعدي",
+   "say": "يا سعدي!",
+   "since": 4
+  },
+  {
+   "key": "sufyan",
+   "text": "سفيان",
+   "say": "يا سفيان!",
+   "since": 4
+  },
+  {
+   "key": "sultan",
+   "text": "سلطان",
+   "say": "يا سلطان!",
+   "since": 4
+  },
+  {
+   "key": "salman",
+   "text": "سلمان",
+   "say": "يا سلمان!",
+   "since": 4
+  },
+  {
+   "key": "saleem",
+   "text": "سليم",
+   "say": "يا سليم!",
+   "since": 4
+  },
+  {
+   "key": "sanad",
+   "text": "سند",
+   "say": "يا سند!",
+   "since": 4
+  },
+  {
+   "key": "shaker",
+   "text": "شاكر",
+   "say": "يا شاكر!",
+   "since": 4
+  },
+  {
+   "key": "shaher",
+   "text": "شاهر",
+   "say": "يا شاهر!",
+   "since": 4
+  },
+  {
+   "key": "shawqi",
+   "text": "شوقي",
+   "say": "يا شوقي!",
+   "since": 4
+  },
+  {
+   "key": "jalal",
+   "text": "جلال",
+   "say": "يا جلال!",
+   "since": 4
+  },
+  {
+   "key": "jumaa",
+   "text": "جمعة",
+   "say": "يا جمعة!",
+   "since": 4
+  },
+  {
+   "key": "husni",
+   "text": "حسني",
+   "say": "يا حسني!",
+   "since": 4
+  },
+  {
+   "key": "taher",
+   "text": "طاهر",
+   "say": "يا طاهر!",
+   "since": 4
+  },
+  {
+   "key": "abdo",
+   "text": "عبدو",
+   "say": "يا عبدو!",
+   "since": 4
+  },
+  {
+   "key": "karam",
+   "text": "كرم",
+   "say": "يا كرم!",
+   "since": 4
+  },
+  {
+   "key": "luqman",
+   "text": "لقمان",
+   "say": "يا لقمان!",
+   "since": 4
+  },
+  {
+   "key": "misbah",
+   "text": "مصباح",
+   "say": "يا مصباح!",
+   "since": 4
+  },
+  {
+   "key": "mishal",
+   "text": "مشعل",
+   "say": "يا مشعل!",
+   "since": 4
+  },
+  {
+   "key": "nizar",
+   "text": "نزار",
+   "say": "يا نزار!",
+   "since": 4
+  },
+  {
+   "key": "nawaf",
+   "text": "نواف",
+   "say": "يا نواف!",
+   "since": 4
+  },
+  {
+   "key": "nayef",
+   "text": "نايف",
+   "say": "يا نايف!",
+   "since": 4
+  },
+  {
+   "key": "wadee",
+   "text": "وديع",
+   "say": "يا وديع!",
+   "since": 4
+  },
+  {
+   "key": "yamen",
+   "text": "يامن",
+   "say": "يا يامن!",
+   "since": 4
+  },
+  {
+   "key": "yaman",
+   "text": "يمان",
+   "say": "يا يمان!",
+   "since": 4
+  },
+  {
+   "key": "monis",
+   "text": "مؤنس",
+   "say": "يا مؤنس!",
+   "since": 4
+  },
+  {
+   "key": "maan",
+   "text": "معن",
+   "say": "يا معن!",
+   "since": 4
+  },
+  {
+   "key": "muheeb",
+   "text": "مهيب",
+   "say": "يا مهيب!",
+   "since": 4
+  },
+  {
+   "key": "thabet",
+   "text": "ثابت",
+   "say": "يا ثابت!",
+   "since": 4
+  },
+  {
+   "key": "eid",
+   "text": "عيد",
+   "say": "يا عيد!",
+   "since": 4
+  },
+  {
+   "key": "hakeem",
+   "text": "حكيم",
+   "say": "يا حكيم!",
+   "since": 4
+  },
+  {
+   "key": "shihab",
+   "text": "شهاب",
+   "say": "يا شهاب!",
+   "since": 4
+  },
+  {
+   "key": "raef",
+   "text": "رائف",
+   "say": "يا رائف!",
+   "since": 4
+  },
+  {
+   "key": "falah",
+   "text": "فلاح",
+   "say": "يا فلاح!",
+   "since": 4
+  },
+  {
+   "key": "mujahed",
+   "text": "مجاهد",
+   "say": "يا مجاهد!",
+   "since": 4
+  },
+  {
+   "key": "numan",
+   "text": "نعمان",
+   "say": "يا نعمان!",
+   "since": 4
+  },
+  {
+   "key": "fatima",
+   "text": "فاطمة",
+   "say": "يا فاطمة!",
+   "since": 4
+  },
+  {
+   "key": "maryam",
+   "text": "مريم",
+   "say": "يا مريم!",
+   "since": 4
+  },
+  {
+   "key": "sara",
+   "text": "سارة",
+   "say": "يا سارة!",
+   "since": 4
+  },
+  {
+   "key": "aya",
+   "text": "آية",
+   "say": "يا آية!",
+   "since": 4
+  },
+  {
+   "key": "asmaa",
+   "text": "أسماء",
+   "say": "يا أسماء!",
+   "since": 4
+  },
+  {
+   "key": "salma",
+   "text": "سلمى",
+   "say": "يا سلمى!",
+   "since": 4
+  },
+  {
+   "key": "huda",
+   "text": "هدى",
+   "say": "يا هدى!",
+   "since": 4
+  },
+  {
+   "key": "reem",
+   "text": "ريم",
+   "say": "يا ريم!",
+   "since": 4
+  },
+  {
+   "key": "rana",
+   "text": "رنا",
+   "say": "يا رنا!",
+   "since": 4
+  },
+  {
+   "key": "dina",
+   "text": "دينا",
+   "say": "يا دينا!",
+   "since": 4
+  },
+  {
+   "key": "lina",
+   "text": "لينا",
+   "say": "يا لينا!",
+   "since": 4
+  },
+  {
+   "key": "yasmin",
+   "text": "ياسمين",
+   "say": "يا ياسمين!",
+   "since": 4
+  },
+  {
+   "key": "heba",
+   "text": "هبة",
+   "say": "يا هبة!",
+   "since": 4
+  },
+  {
+   "key": "raghad",
+   "text": "رغد",
+   "say": "يا رغد!",
+   "since": 4
+  },
+  {
+   "key": "shahd",
+   "text": "شهد",
+   "say": "يا شهد!",
+   "since": 4
+  },
+  {
+   "key": "malak",
+   "text": "ملك",
+   "say": "يا ملك!",
+   "since": 4
+  },
+  {
+   "key": "jana",
+   "text": "جنى",
+   "say": "يا جنى!",
+   "since": 4
+  },
+  {
+   "key": "lama",
+   "text": "لمى",
+   "say": "يا لمى!",
+   "since": 4
+  },
+  {
+   "key": "samar",
+   "text": "سمر",
+   "say": "يا سمر!",
+   "since": 4
+  },
+  {
+   "key": "mona",
+   "text": "منى",
+   "say": "يا منى!",
+   "since": 4
+  },
+  {
+   "key": "amal",
+   "text": "أمل",
+   "say": "يا أمل!",
+   "since": 4
+  },
+  {
+   "key": "eman",
+   "text": "إيمان",
+   "say": "يا إيمان!",
+   "since": 4
+  },
+  {
+   "key": "khulood",
+   "text": "خلود",
+   "say": "يا خلود!",
+   "since": 4
+  },
+  {
+   "key": "rasha",
+   "text": "رشا",
+   "say": "يا رشا!",
+   "since": 4
+  },
+  {
+   "key": "suad",
+   "text": "سعاد",
+   "say": "يا سعاد!",
+   "since": 4
+  },
+  {
+   "key": "nadine",
+   "text": "نادين",
+   "say": "يا نادين!",
+   "since": 4
+  },
+  {
+   "key": "tala",
+   "text": "تالا",
+   "say": "يا تالا!",
+   "since": 4
+  },
+  {
+   "key": "sama",
+   "text": "سما",
+   "say": "يا سما!",
+   "since": 4
+  },
+  {
+   "key": "zizo",
+   "text": "زيزو",
+   "say": "يا زيزو!",
+   "since": 4
+  },
+  {
+   "key": "hammouda",
+   "text": "حمودة",
+   "say": "يا حمودة!",
+   "since": 4
+  },
+  {
+   "key": "abo_saleh",
+   "text": "أبو صالح",
+   "say": "يا أبو صالح!",
+   "since": 4
+  },
+  {
+   "key": "al_muallem",
+   "text": "المعلم",
+   "say": "يا المعلم!",
+   "since": 4
+  },
+  {
+   "key": "al_kbeer",
+   "text": "الكبير",
+   "say": "يا الكبير!",
+   "since": 4
+  },
+  {
+   "key": "al_haj",
+   "text": "الحاج",
+   "say": "يا الحاج!",
+   "since": 4
+  },
+  {
+   "key": "ustaz",
+   "text": "أستاذ",
+   "say": "يا أستاذ!",
+   "since": 4
+  },
+  {
+   "key": "doctor",
+   "text": "دكتور",
+   "say": "يا دكتور!",
+   "since": 4
+  },
+  {
+   "key": "abo_sami",
+   "text": "أبو سامي",
+   "say": "يا أبو سامي!",
+   "since": 4
+  },
+  {
+   "key": "abo_rami",
+   "text": "أبو رامي",
+   "say": "يا أبو رامي!",
+   "since": 4
+  },
+  {
+   "key": "abo_fadi",
+   "text": "أبو فادي",
+   "say": "يا أبو فادي!",
+   "since": 4
+  },
+  {
+   "key": "abo_hani",
+   "text": "أبو هاني",
+   "say": "يا أبو هاني!",
+   "since": 4
+  },
+  {
+   "key": "abo_kareem",
+   "text": "أبو كريم",
+   "say": "يا أبو كريم!",
+   "since": 4
+  },
+  {
+   "key": "abo_ziad",
+   "text": "أبو زياد",
+   "say": "يا أبو زياد!",
+   "since": 4
+  },
+  {
+   "key": "abo_mustafa",
+   "text": "أبو مصطفى",
+   "say": "يا أبو مصطفى!",
+   "since": 4
+  },
+  {
+   "key": "abo_islam",
+   "text": "أبو إسلام",
+   "say": "يا أبو إسلام!",
+   "since": 4
+  },
+  {
+   "key": "abo_bilal",
+   "text": "أبو بلال",
+   "say": "يا أبو بلال!",
+   "since": 4
+  },
+  {
+   "key": "abo_anas",
+   "text": "أبو أنس",
+   "say": "يا أبو أنس!",
+   "since": 4
+  },
+  {
+   "key": "abo_yazan",
+   "text": "أبو يزن",
+   "say": "يا أبو يزن!",
+   "since": 4
+  },
+  {
+   "key": "abo_hamza",
+   "text": "أبو حمزة",
+   "say": "يا أبو حمزة!",
+   "since": 4
+  },
+  {
+   "key": "abo_moath",
+   "text": "أبو معاذ",
+   "say": "يا أبو معاذ!",
+   "since": 4
+  },
+  {
+   "key": "abo_wasim",
+   "text": "أبو وسيم",
+   "say": "يا أبو وسيم!",
+   "since": 4
+  },
+  {
+   "key": "abo_nadeem",
+   "text": "أبو نديم",
+   "say": "يا أبو نديم!",
+   "since": 4
+  },
+  {
+   "key": "abo_tamer",
+   "text": "أبو تامر",
+   "say": "يا أبو تامر!",
+   "since": 4
+  },
+  {
+   "key": "abo_ayman",
+   "text": "أبو أيمن",
+   "say": "يا أبو أيمن!",
+   "since": 4
+  },
+  {
+   "key": "abo_basel",
+   "text": "أبو باسل",
+   "say": "يا أبو باسل!",
+   "since": 4
+  },
+  {
+   "key": "abo_momen",
+   "text": "أبو مؤمن",
+   "say": "يا أبو مؤمن!",
+   "since": 4
+  },
+  {
+   "key": "abo_saeed_b",
+   "text": "أبو سعيد",
+   "say": "يا أبو سعيد!",
+   "since": 4
+  },
+  {
+   "key": "abo_nasser",
+   "text": "أبو ناصر",
+   "say": "يا أبو ناصر!",
+   "since": 4
+  },
+  {
+   "key": "abo_jamal",
+   "text": "أبو جمال",
+   "say": "يا أبو جمال!",
+   "since": 4
+  },
+  {
+   "key": "abo_kamal",
+   "text": "أبو كمال",
+   "say": "يا أبو كمال!",
+   "since": 4
+  },
+  {
+   "key": "abo_alaa",
+   "text": "أبو علاء",
+   "say": "يا أبو علاء!",
+   "since": 4
+  },
+  {
+   "key": "abo_bahaa",
+   "text": "أبو بهاء",
+   "say": "يا أبو بهاء!",
+   "since": 4
+  },
+  {
+   "key": "abo_diyaa",
+   "text": "أبو ضياء",
+   "say": "يا أبو ضياء!",
+   "since": 4
+  },
+  {
+   "key": "abo_waleed",
+   "text": "أبو وليد",
+   "say": "يا أبو وليد!",
+   "since": 4
+  },
+  {
+   "key": "abo_majed",
+   "text": "أبو ماجد",
+   "say": "يا أبو ماجد!",
+   "since": 4
+  },
+  {
+   "key": "abo_raed",
+   "text": "أبو رائد",
+   "say": "يا أبو رائد!",
+   "since": 4
+  },
+  {
+   "key": "abo_adel",
+   "text": "أبو عادل",
+   "say": "يا أبو عادل!",
+   "since": 4
+  },
+  {
+   "key": "abo_nabil",
+   "text": "أبو نبيل",
+   "say": "يا أبو نبيل!",
+   "since": 4
+  },
+  {
+   "key": "abo_salem",
+   "text": "أبو سالم",
+   "say": "يا أبو سالم!",
+   "since": 4
+  },
+  {
+   "key": "abo_mazen",
+   "text": "أبو مازن",
+   "say": "يا أبو مازن!",
+   "since": 4
+  },
+  {
+   "key": "abo_fares",
+   "text": "أبو فارس",
+   "say": "يا أبو فارس!",
+   "since": 4
+  },
+  {
+   "key": "abo_murad",
+   "text": "أبو مراد",
+   "say": "يا أبو مراد!",
+   "since": 4
+  },
+  {
+   "key": "abo_issam",
+   "text": "أبو عصام",
+   "say": "يا أبو عصام!",
+   "since": 4
+  },
+  {
+   "key": "abo_hussam",
+   "text": "أبو حسام",
+   "say": "يا أبو حسام!",
+   "since": 4
+  },
+  {
+   "key": "abo_bashar",
+   "text": "أبو بشار",
+   "say": "يا أبو بشار!",
+   "since": 4
+  },
+  {
+   "key": "abo_nidal",
+   "text": "أبو نضال",
+   "say": "يا أبو نضال!",
+   "since": 4
+  },
+  {
+   "key": "abo_jihad",
+   "text": "أبو جهاد",
+   "say": "يا أبو جهاد!",
+   "since": 4
+  },
+  {
+   "key": "abo_osama",
+   "text": "أبو أسامة",
+   "say": "يا أبو أسامة!",
+   "since": 4
+  },
+  {
+   "key": "abo_qasem",
+   "text": "أبو قاسم",
+   "say": "يا أبو قاسم!",
+   "since": 4
+  },
+  {
+   "key": "abo_haitham",
+   "text": "أبو هيثم",
+   "say": "يا أبو هيثم!",
+   "since": 4
+  },
+  {
+   "key": "abo_iyad",
+   "text": "أبو إياد",
+   "say": "يا أبو إياد!",
+   "since": 4
+  },
+  {
+   "key": "abo_imad",
+   "text": "أبو عماد",
+   "say": "يا أبو عماد!",
+   "since": 4
+  },
+  {
+   "key": "abo_ashraf",
+   "text": "أبو أشرف",
+   "say": "يا أبو أشرف!",
+   "since": 4
+  },
+  {
+   "key": "abo_akram",
+   "text": "أبو أكرم",
+   "say": "يا أبو أكرم!",
+   "since": 4
+  },
+  {
+   "key": "abo_salah",
+   "text": "أبو صلاح",
+   "say": "يا أبو صلاح!",
+   "since": 4
+  },
+  {
+   "key": "abo_yasser",
+   "text": "أبو ياسر",
+   "say": "يا أبو ياسر!",
+   "since": 4
+  },
+  {
+   "key": "abo_samir",
+   "text": "أبو سمير",
+   "say": "يا أبو سمير!",
+   "since": 4
+  },
+  {
+   "key": "abo_munir",
+   "text": "أبو منير",
+   "say": "يا أبو منير!",
+   "since": 4
+  },
+  {
+   "key": "abo_sharif",
+   "text": "أبو شريف",
+   "say": "يا أبو شريف!",
+   "since": 4
+  },
+  {
+   "key": "abo_saif",
+   "text": "أبو سيف",
+   "say": "يا أبو سيف!",
+   "since": 4
+  },
+  {
+   "key": "abo_laith",
+   "text": "أبو ليث",
+   "say": "يا أبو ليث!",
+   "since": 4
+  },
+  {
+   "key": "abo_ghaith",
+   "text": "أبو غيث",
+   "say": "يا أبو غيث!",
+   "since": 4
+  },
+  {
+   "key": "abo_zaid",
+   "text": "أبو زيد",
+   "say": "يا أبو زيد!",
+   "since": 4
+  },
+  {
+   "key": "abo_adam",
+   "text": "أبو آدم",
+   "say": "يا أبو آدم!",
+   "since": 4
+  },
+  {
+   "key": "abo_hazem",
+   "text": "أبو حازم",
+   "say": "يا أبو حازم!",
+   "since": 4
+  },
+  {
+   "key": "abo_hatem",
+   "text": "أبو حاتم",
+   "say": "يا أبو حاتم!",
+   "since": 4
+  },
+  {
+   "key": "abo_yahya",
+   "text": "أبو يحيى",
+   "say": "يا أبو يحيى!",
+   "since": 4
+  },
+  {
+   "key": "abo_mousa",
+   "text": "أبو موسى",
+   "say": "يا أبو موسى!",
+   "since": 4
+  },
+  {
+   "key": "abo_issa",
+   "text": "أبو عيسى",
+   "say": "يا أبو عيسى!",
+   "since": 4
+  },
+  {
+   "key": "abo_dawoud",
+   "text": "أبو داود",
+   "say": "يا أبو داود!",
+   "since": 4
+  },
+  {
+   "key": "abo_sulaiman",
+   "text": "أبو سليمان",
+   "say": "يا أبو سليمان!",
+   "since": 4
+  },
+  {
+   "key": "abo_fahad",
+   "text": "أبو فهد",
+   "say": "يا أبو فهد!",
+   "since": 4
+  },
+  {
+   "key": "abo_amjad",
+   "text": "أبو أمجد",
+   "say": "يا أبو أمجد!",
+   "since": 4
+  },
+  {
+   "key": "abo_marwan",
+   "text": "أبو مروان",
+   "say": "يا أبو مروان!",
+   "since": 4
+  },
+  {
+   "key": "abo_ghassan",
+   "text": "أبو غسان",
+   "say": "يا أبو غسان!",
+   "since": 4
+  },
+  {
+   "key": "abo_adnan",
+   "text": "أبو عدنان",
+   "say": "يا أبو عدنان!",
+   "since": 4
+  },
+  {
+   "key": "abo_firas",
+   "text": "أبو فراس",
+   "say": "يا أبو فراس!",
+   "since": 4
+  },
+  {
+   "key": "abo_ammar",
+   "text": "أبو عمار",
+   "say": "يا أبو عمار!",
+   "since": 4
+  },
+  {
+   "key": "abo_baraa",
+   "text": "أبو براء",
+   "say": "يا أبو براء!",
+   "since": 4
+  },
+  {
+   "key": "abo_hussein",
+   "text": "أبو حسين",
+   "say": "يا أبو حسين!",
+   "since": 4
+  },
+  {
+   "key": "abo_ibrahim",
+   "text": "أبو إبراهيم",
+   "say": "يا أبو إبراهيم!",
+   "since": 4
+  },
+  {
+   "key": "abo_riyad",
+   "text": "أبو رياض",
+   "say": "يا أبو رياض!",
+   "since": 4
+  },
+  {
+   "key": "abo_khalil",
+   "text": "أبو خليل",
+   "say": "يا أبو خليل!",
+   "since": 4
+  },
+  {
+   "key": "abo_ismail",
+   "text": "أبو إسماعيل",
+   "say": "يا أبو إسماعيل!",
+   "since": 4
+  },
+  {
+   "key": "abo_ameer",
+   "text": "أبو أمير",
+   "say": "يا أبو أمير!",
+   "since": 4
+  },
+  {
+   "key": "abo_karam",
+   "text": "أبو كرم",
+   "say": "يا أبو كرم!",
+   "since": 4
+  },
+  {
+   "key": "abo_jamil",
+   "text": "أبو جميل",
+   "say": "يا أبو جميل!",
+   "since": 4
+  },
+  {
+   "key": "abo_wael",
+   "text": "أبو وائل",
+   "say": "يا أبو وائل!",
+   "since": 4
+  },
+  {
+   "key": "abo_nader",
+   "text": "أبو نادر",
+   "say": "يا أبو نادر!",
+   "since": 4
+  },
+  {
+   "key": "abo_wisam",
+   "text": "أبو وسام",
+   "say": "يا أبو وسام!",
+   "since": 4
+  },
+  {
+   "key": "abo_fouad",
+   "text": "أبو فؤاد",
+   "say": "يا أبو فؤاد!",
+   "since": 4
+  },
+  {
+   "key": "abo_saqr",
+   "text": "أبو صقر",
+   "say": "يا أبو صقر!",
+   "since": 4
+  },
+  {
+   "key": "abo_ameer_the",
+   "text": "أبو الأمير",
+   "say": "يا أبو الأمير!",
+   "since": 4
+  },
+  {
+   "key": "abo_abdullah",
+   "text": "أبو عبد الله",
+   "say": "يا أبو عبد الله!",
+   "since": 4
+  },
+  {
+   "key": "abo_abdulrahman",
+   "text": "أبو عبد الرحمن",
+   "say": "يا أبو عبد الرحمن!",
+   "since": 4
+  },
+  {
+   "key": "om_mohammad",
+   "text": "أم محمد",
+   "say": "يا أم محمد!",
+   "since": 4
+  },
+  {
+   "key": "om_ahmad",
+   "text": "أم أحمد",
+   "say": "يا أم أحمد!",
+   "since": 4
+  },
+  {
+   "key": "om_khaled",
+   "text": "أم خالد",
+   "say": "يا أم خالد!",
+   "since": 4
+  },
+  {
+   "key": "om_ali",
+   "text": "أم علي",
+   "say": "يا أم علي!",
+   "since": 4
+  },
+  {
+   "key": "om_mahmoud",
+   "text": "أم محمود",
+   "say": "يا أم محمود!",
+   "since": 4
+  },
+  {
+   "key": "om_yousef",
+   "text": "أم يوسف",
+   "say": "يا أم يوسف!",
+   "since": 4
+  },
+  {
+   "key": "om_hasan",
+   "text": "أم حسن",
+   "say": "يا أم حسن!",
+   "since": 4
+  },
+  {
+   "key": "om_ibrahim",
+   "text": "أم إبراهيم",
+   "say": "يا أم إبراهيم!",
+   "since": 4
+  },
+  {
+   "key": "generic_1",
+   "text": "",
+   "say": "يا بطل!",
+   "since": 4
+  },
+  {
+   "key": "generic_2",
+   "text": "",
+   "say": "يا معلّم!",
+   "since": 4
+  },
+  {
+   "key": "generic_3",
+   "text": "",
+   "say": "يا غالي!",
+   "since": 4
+  },
+  {
+   "key": "generic_4",
+   "text": "",
+   "say": "يا كبير!",
+   "since": 4
   }
  ]
 }
