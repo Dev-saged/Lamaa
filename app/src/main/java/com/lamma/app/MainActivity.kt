@@ -1,6 +1,9 @@
 package com.lamma.app
 
+import android.graphics.Color
+import android.os.Build
 import android.os.Bundle
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
@@ -15,6 +18,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.core.os.LocaleListCompat
 import androidx.core.view.WindowCompat
 import com.lamma.app.ui.LammaApp
+import com.lamma.app.ui.components.SystemBarsFrame
 import com.lamma.app.ui.theme.LammaTheme
 
 class MainActivity : AppCompatActivity() {
@@ -26,7 +30,10 @@ class MainActivity : AppCompatActivity() {
             AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("ar"))
         }
 
-        enableEdgeToEdge()
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT)
+        )
         val container = (application as LammaApplication).container
 
         setContent {
@@ -45,19 +52,26 @@ class MainActivity : AppCompatActivity() {
 
             CompositionLocalProvider(LocalLayoutDirection provides layoutDirection) {
                 LammaTheme(themePreset = settings.themePreset) {
-                    val lightIcons = settings.themePreset.isDark
+                    val darkTheme = settings.themePreset.isDark
                     SideEffect {
+                        // الحزام العلوي غامق دائماً، والسفلي بلون سطح التطبيق
                         val controller = WindowCompat.getInsetsController(window, window.decorView)
-                        controller.isAppearanceLightStatusBars = !lightIcons
-                        controller.isAppearanceLightNavigationBars = !lightIcons
-                    }
-                    LammaApp(
-                        container = container,
-                        settings = settings,
-                        onLanguageChanged = { lang ->
-                            AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(lang))
+                        controller.isAppearanceLightStatusBars = false
+                        controller.isAppearanceLightNavigationBars = !darkTheme
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                            window.isNavigationBarContrastEnforced = false
+                            window.isStatusBarContrastEnforced = false
                         }
-                    )
+                    }
+                    SystemBarsFrame {
+                        LammaApp(
+                            container = container,
+                            settings = settings,
+                            onLanguageChanged = { lang ->
+                                AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(lang))
+                            }
+                        )
+                    }
                 }
             }
         }

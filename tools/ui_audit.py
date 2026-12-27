@@ -49,6 +49,11 @@ DEFAULT_LOOK = re.compile(r"0xFF(?:6200EE|6650A4|6750A4|D0BCFF|3700B3|03DAC5)|dy
 RADIUS = re.compile(r"RoundedCornerShape\(\s*(\d+)\.dp|BorderRadius\.circular\(\s*(\d+)")
 OWN_ICONS = re.compile(r"^\s*(?:object|class|enum class|enum)\s+Icons\b", re.M)
 THEME_HINT = re.compile(r"(theme|brand|config|color)", re.I)
+# حدود النظام (sajed-brain/features/system-bars.md): إطار واحد في الجذر، ولا هوامش أشرطة متفرقة في الشاشات،
+# وكل ورقة سفلية تمر عبر هوامش الإطار.
+BAR_PAD = re.compile(r"\.(?:statusBars|navigationBars|systemBars|safeDrawing)Padding\(\)|SafeArea\(")
+FRAME = re.compile(r"SystemBarsFrame|safe-area-inset")
+SHEET = re.compile(r"ModalBottomSheet\(|showModalBottomSheet\(")
 OK_MARK = "ui-audit-ok"  # استثناء مقصود موثّق على السطر نفسه أو السطر الذي قبله: // ui-audit-ok: السبب
 
 
@@ -199,6 +204,19 @@ def audit(root):
     radii = [int(a or b) for t in texts.values() for a, b in RADIUS.findall(t)]
     common = max(set(radii), key=radii.count) if radii else 0
     rep["same_radius"] = {"value": common, "share": round(radii.count(common) / len(radii), 2) if radii else 0, "count": len(radii)}
+    bars = {"frame": any(FRAME.search(t) for t in texts.values()), "stray_padding": {}, "sheets_unframed": {}}
+    for rel, text in texts.items():
+        if "SystemBarsFrame" in rel or "system_bars" in rel:
+            continue
+        n = sum(1 for m in BAR_PAD.finditer(text) if not waived(text, m.start()))
+        if n:
+            bars["stray_padding"][rel] = n
+        n = sum(1 for m in SHEET.finditer(text)
+                if not text[text.rfind("\n", 0, m.start()) + 1:m.start()].lstrip().startswith("import")
+                and "sheetWindowInsets" not in text[m.start():m.start() + 200] and not waived(text, m.start()))
+        if n:
+            bars["sheets_unframed"][rel] = n
+    rep["system_bars"] = bars
     rep["motion_anywhere"] = any_motion
     rep["moving_components"] = len(moving)
     return rep
@@ -230,6 +248,11 @@ def render(rep):
     r = rep["same_radius"]
     if r["count"] >= 8 and r["share"] >= 0.6:
         out.append(f"  زاوية واحدة لكل شيء: {r['value']} في {round(r['share'] * 100)}% من الأشكال")
+    b = rep["system_bars"]
+    out.append("حدود النظام (system-bars): " + ("إطار الجذر موجود" if b["frame"] else "لا إطار في الجذر: المحتوى تحت الأشرطة"))
+    for key, title in (("stray_padding", "  هوامش أشرطة متفرقة في الشاشات"), ("sheets_unframed", "  أوراق سفلية بلا sheetWindowInsets")):
+        d = b[key]
+        out.append(f"{title}: {sum(d.values())}" + ("" if not d else " -> " + ", ".join(f"{k}({v})" for k, v in top(d, 4))))
     out.append("")
     if not rep["has_kit"]:
         out.append("التالي: ثبّت حزمة الحركة (kit في مهارة compose-ui-motion أو lib/ui/motion في قالب Flutter) ثم عالج الشاشات المسطحة أولاً.")
