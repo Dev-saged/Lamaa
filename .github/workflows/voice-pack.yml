@@ -12,7 +12,7 @@ on:
 
 env:
   # رقم الحزمة الجاري بناؤها، وتُبنى فوق السابقة
-  PACK: 3
+  PACK: 4
 
 permissions:
   contents: read
@@ -24,11 +24,11 @@ concurrency:
 jobs:
   generate:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 240
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -48,7 +48,7 @@ jobs:
             curl -fsSL --retry 5 -o "$f" "https://huggingface.co/oddadmix/lahgtna-chatterbox-v1/resolve/main/$f"
           done
       - name: Generate
-        run: python scripts/voice_pack.py generate --since $PACK --seed 9000 --shard ${{ matrix.shard }}/12 --model model --out clips 2> >(grep -v Sampling >&2)
+        run: python scripts/voice_pack.py generate --since $PACK --seed 12000 --shard ${{ matrix.shard }}/20 --model model --out clips 2> >(grep -v Sampling >&2)
       - uses: actions/upload-artifact@v4
         with:
           name: clips-${{ matrix.shard }}

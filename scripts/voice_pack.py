@@ -20,7 +20,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 LINES = json.loads((ROOT / "voice/lines.json").read_text(encoding="utf-8"))
 REFERENCE = ROOT / "voice/reference.flac"
 DIALECT = "he"  # خانة اللهجة الفلسطينية في نموذج لهجتنا
-SETTINGS = [(1.1, 0.3, 0.8), (1.0, 0.3, 0.7), (0.9, 0.3, 0.7), (0.8, 0.3, 0.7), (0.7, 0.3, 0.6), (0.8, 0.4, 0.7), (0.6, 0.3, 0.6), (0.9, 0.3, 0.8), (0.7, 0.5, 0.6), (0.7, 0.2, 0.6),
+SETTINGS = [(1.25, 0.3, 0.8), (1.1, 0.3, 0.8), (1.0, 0.3, 0.7), (0.9, 0.3, 0.7), (0.8, 0.3, 0.7), (0.7, 0.3, 0.6), (0.8, 0.4, 0.7), (0.6, 0.3, 0.6), (0.9, 0.3, 0.8), (0.7, 0.5, 0.6), (0.7, 0.2, 0.6),
             (0.5, 0.4, 0.5)]
 GOOD = 0.97
 MASTER = (
@@ -127,7 +127,8 @@ def generate(args):
                 score -= 0.15
             if best is None or score > best[0]:
                 best = (score, wav, heard, attempt + 1)
-            if score >= GOOD:
+            # الاسم المفرد يصعب على ASR كتابته حرفياً، فيكفيه تطابق أقل
+            if score >= (GOOD if kind == "phrases" else 0.88):
                 break
         if best is None:
             sys.exit(f"no usable take for {kind}/{key}")
