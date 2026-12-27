@@ -4,11 +4,11 @@
 
 <!-- repomap:auto:start (tools/repomap.py — لا تعدّل يدوياً) -->
 ## Code index (auto)
-> 137 ملفاً · 19533 سطراً. للتفاصيل: Grep باسم الرمز ثم Read بنطاق أسطر، لا تقرأ الملفات الكبيرة كاملة.
-> الأكبر: lines.json 3725 · FastEntrySheets.kt 1101 · ScoreboardScreen.kt 938 · SettingsScreen.kt 590 · StatsScreen.kt 507 · SessionSetupScreen.kt 456 · PalestinianCommentaryEngine.kt 420 · sound_kit.py 417
+> 138 ملفاً · 19657 سطراً. للتفاصيل: Grep باسم الرمز ثم Read بنطاق أسطر، لا تقرأ الملفات الكبيرة كاملة.
+> الأكبر: lines.json 3725 · FastEntrySheets.kt 1101 · ScoreboardScreen.kt 936 · SettingsScreen.kt 590 · StatsScreen.kt 506 · SessionSetupScreen.kt 452 · PalestinianCommentaryEngine.kt 420 · sound_kit.py 417
 
 ### ./
-- CLAUDE.md (61)
+- CLAUDE.md (76)
 - README.md (66)
 - build.gradle.kts (8)
 - settings.gradle.kts (17)
@@ -30,7 +30,7 @@
 ### app/src/main/java/com/lamma/app/
 - AppContainer.kt (29): AppContainer
 - LammaApplication.kt (14): LammaApplication
-- MainActivity.kt (66): MainActivity
+- MainActivity.kt (80): MainActivity
 ### app/src/main/java/com/lamma/app/audio/
 - LammaAudioManager.kt (284): SoundEffect, NameVoice, LammaAudioManager
 - VoicePackInstaller.kt (64): VoicePackInstaller
@@ -66,7 +66,7 @@
 - CommonComponents.kt (285): GameType.titleRes, GameType.descRes, GameType.iconRes, TrixContract.labelRes, ValidationIssue.localizedMessage, LammaIcon, NumberStepperRow +3
 - FastEntrySheets.kt (1101): FastRoundEntrySheet
 - Felt.kt (67): Modifier.felt, Emblem
-- InteractiveComponents.kt (345): Modifier.bouncyClickable, DockNavItem, FloatingLuxuryNavBar, UniformSegmentedControl, AnimatedScoreText, ThemeSwatchCard, UpdateAvailableDialog
+- InteractiveComponents.kt (343): Modifier.bouncyClickable, DockNavItem, FloatingLuxuryNavBar, UniformSegmentedControl, AnimatedScoreText, ThemeSwatchCard, UpdateAvailableDialog
 - KingdomStrip.kt (88): KingdomStrip
 - MomentStamp.kt (147): StampMoment, MomentStamp
 - NameVoiceSheet.kt (174): NameVoiceSheet
@@ -75,6 +75,7 @@
 - RoundClock.kt (171): RoundClock, RoundClockChip, RoundClockSheet, RoundLimitStepper
 - ScoreFormat.kt (14): ltr, latinDigits, number, signed
 - SeatTable.kt (140): SeatTable
+- SystemBarsFrame.kt (73): SystemBarsFrame, sheetWindowInsets
 - TeamBidEntry.kt (289): TeamBidEntry
 - TeamBoard.kt (157): teamTitle, TeamBoard
 - TeamSetup.kt (117): TeamSetup
@@ -88,15 +89,15 @@
 - Skeleton.kt (43): Modifier.shimmer
 - Staggered.kt (27): Modifier.staggeredEntrance
 ### app/src/main/java/com/lamma/app/ui/screens/
-- HomeScreen.kt (343): GameType.cardSuit, HomeScreen
-- ScoreboardScreen.kt (938): ScoreboardScreen
-- SessionSetupScreen.kt (456): SessionSetupScreen
-- SessionsScreen.kt (209): SessionsScreen
+- HomeScreen.kt (342): GameType.cardSuit, HomeScreen
+- ScoreboardScreen.kt (936): ScoreboardScreen
+- SessionSetupScreen.kt (452): SessionSetupScreen
+- SessionsScreen.kt (208): SessionsScreen
 - SettingsScreen.kt (590): SettingsScreen
-- StatsScreen.kt (507): StatsScreen
+- StatsScreen.kt (506): StatsScreen
 - VoiceStudioSheet.kt (255): VoiceStudioSheet
 ### app/src/main/java/com/lamma/app/ui/theme/
-- Theme.kt (277): LammaExtendedColors, lammaPalette, LammaTheme
+- Theme.kt (284): LammaExtendedColors, lammaPalette, LammaTheme
 ### app/src/main/java/com/lamma/app/update/
 - UpdateManager.kt (183): GitHubReleaseAsset, GitHubReleaseResponse, AppUpdateInfo, UpdateVersionParser, UpdateManager
 ### app/src/main/res/drawable/
@@ -167,7 +168,7 @@
 ### docs/
 - play-store.md (64)
 - privacy-policy.md (36)
-- repo-map.md (67)
+- repo-map.md (70)
 ### scripts/
 - name_bank.py (14)
 - sound_kit.py (417): t, band, doum, tek, ka, riq, clap +29
@@ -175,7 +176,7 @@
 ### tools/
 - repomap.py (151): files, symbols, build, main
 - screens.py (208): run, shell, nodes, bounds, tabs, emulator, slug +2
-- ui_audit.py (256): waived, code_files, chunks, call_rx, movers, indeterminate, missing_desc +5
+- ui_audit.py (279): waived, code_files, chunks, call_rx, movers, indeterminate, missing_desc +5
 ### voice/
 - LICENSES.md (6)
 - lines.json (3725)
