@@ -48,26 +48,9 @@ jobs:
             curl -fsSL --retry 5 -o "$f" "https://huggingface.co/oddadmix/lahgtna-chatterbox-v1/resolve/main/$f"
           done
       - name: Generate
-        run: python scripts/voice_pack.py generate --since $PACK --seed 12000 --shard ${{ matrix.shard }}/20 --model model --out clips 2> >(grep -v Sampling >&2)
+        run: python scripts/voice_pack.py generate --since 1 --only taha,ayham,abo_wasim,rj_8,tr_10,aysar,abo_amjad,kb_8,suhaib,asmaa,se_1,fawzi,ayoub,jasser,maan,lina,faisal,abo_tamer,rj_3,hadi,abo_wisam,maher,ameer,lama,abo_rami,abo_nader,salman,rana,abo_moath,abo_hussein,hot_tu_2,lp_10,abo_yahya,tu_8,amer,qais,al_haj,tw_3,nayef,salma,abo_samir,abo_firas,rc_4,rj_7,abo_waleed,cf_8,dergham,tala,abo_yazan,ayed,kayed,shahd,abo_nidal,abo_bahaa,abo_saqr,abdulhalim,hamed,jana,abo_osama,bahaa --seed 40000 --shard ${{ matrix.shard }}/20 --model model --out clips 2> >(grep -v Sampling >&2)
       - uses: actions/upload-artifact@v4
         with:
           name: clips-${{ matrix.shard }}
           path: clips
 
-  assemble:
-    needs: generate
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: clips-*
-          path: clips
-          merge-multiple: true
-      - run: python3 scripts/voice_pack.py assemble --clips clips --since $PACK --base voice/dist/lamma-voice-ps-v$((PACK - 1)).zip --out lamma-voice.zip
-      - uses: actions/upload-artifact@v4
-        with:
-          name: voice-pack
-          path: |
-            lamma-voice.zip
-            clips/report-*.json
