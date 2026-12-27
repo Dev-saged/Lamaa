@@ -7,21 +7,25 @@ plugins {
 }
 
 val ciRunNumber = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 10
+// نسخة المتجر: gradle bundleRelease -Pstore=play
+val forPlay = providers.gradleProperty("store").orNull == "play"
 val ciRepo = System.getenv("GITHUB_REPOSITORY") ?: "Dev-saged/Lamaa"
 
 android {
     namespace = "com.lamma.app"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.lamma.app"
+        // المعرّف الأصلي محجوز لتطبيق آخر على المتجر
+        applicationId = if (forPlay) "com.devsaged.lamma" else "com.lamma.app"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = ciRunNumber
         versionName = providers.gradleProperty("VERSION_NAME").get()
 
         buildConfigField("String", "GITHUB_REPO", "\"$ciRepo\"")
         buildConfigField("int", "BUILD_NUMBER", "$ciRunNumber")
+        buildConfigField("boolean", "FOR_PLAY", "$forPlay")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -30,7 +34,18 @@ android {
     }
 
     androidResources {
-        noCompress += listOf("mp3", "wav", "ogg", "m4a")
+        noCompress += listOf("mp3", "wav", "ogg", "m4a", "zip")
+    }
+
+    if (forPlay) {
+        // بلا إنترنت ولا تثبيت حزم، والصوت داخل التطبيق
+        sourceSets["release"].manifest.srcFile("src/play/AndroidManifest.xml")
+        sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("play-assets"))
+    }
+
+    bundle {
+        // اللغة تُغيَّر من داخل التطبيق، فيجب أن تصل اللغتان معاً
+        language { enableSplit = false }
     }
 
     signingConfigs {
@@ -121,4 +136,15 @@ dependencies {
 
     // Unit Testing
     testImplementation("junit:junit:4.13.2")
+}
+
+if (forPlay) {
+    val spec = file("src/main/java/com/lamma/app/audio/VoicePackSpec.kt").readText()
+    val packVersion = Regex("VERSION = (\\d+)").find(spec)!!.groupValues[1]
+    val bundleVoice = tasks.register<Copy>("bundleVoicePack") {
+        from(rootProject.file("voice/dist/lamma-voice-ps-v$packVersion.zip"))
+        rename { "voice_pack.zip" }
+        into(layout.buildDirectory.dir("play-assets"))
+    }
+    tasks.named("preBuild") { dependsOn(bundleVoice) }
 }

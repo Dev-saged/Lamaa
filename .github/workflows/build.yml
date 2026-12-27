@@ -47,11 +47,11 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Gradle 8.7
+      - name: Set up Gradle 8.14.3
         if: steps.check.outputs.ready == 'true'
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.7'
+          gradle-version: '8.14.3'
 
       - name: Prepare Release Signing Key
         if: steps.check.outputs.ready == 'true'
@@ -87,6 +87,21 @@ jobs:
       - name: Build Release APK
         if: steps.check.outputs.ready == 'true'
         run: gradle --no-daemon --stacktrace assembleRelease
+
+      - name: Build Play Store bundle
+        if: steps.check.outputs.ready == 'true'
+        run: |
+          cp -r app/build/outputs/apk /tmp/apk
+          gradle --no-daemon --stacktrace bundleRelease -Pstore=play
+          mkdir -p play && cp app/build/outputs/bundle/release/*.aab "play/Lamma-play-b${GITHUB_RUN_NUMBER}.aab"
+          rm -rf app/build/outputs/apk && cp -r /tmp/apk app/build/outputs/apk
+
+      - name: Upload Play Store bundle
+        if: steps.check.outputs.ready == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: PlayStore-AAB-${{ github.run_number }}
+          path: play/*.aab
 
       - name: Collect Release APK
         if: steps.check.outputs.ready == 'true'

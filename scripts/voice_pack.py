@@ -90,6 +90,23 @@ def master(wav, rate, out):
     return len(wav) / rate
 
 
+# صوت مذيع: دفء ووضوح وضغط وتشبّع خفيف وصدى قاعة قصير. يُطبَّق مرة واحدة على كل مقطع عند التجميع
+ANNOUNCER = (
+    "highpass=f=80,equalizer=f=140:t=q:w=1:g=3,equalizer=f=420:t=q:w=1.2:g=-2,equalizer=f=2800:t=q:w=1:g=3,"
+    "treble=g=2.5:f=7000,acompressor=threshold=-24dB:ratio=4:attack=4:release=70:makeup=3,"
+    "asoftclip=type=tanh:threshold=0.9,aecho=0.9:0.55:38|67|97:0.13|0.09|0.05,loudnorm=I=-12:TP=-1:LRA=6"
+)
+# النداء بالاسم أعلى من الجملة بدرجة حتى يخترق ضجة السهرة
+CALL = ANNOUNCER + ",volume=2.5dB,alimiter=limit=0.94:level=0"
+
+
+def announce(kind, data):
+    return subprocess.run(
+        ["ffmpeg", "-loglevel", "error", "-i", "pipe:0", "-af", CALL if kind == "names" else ANNOUNCER,
+         "-ar", "24000", "-ac", "1", "-codec:a", "libmp3lame", "-b:a", "64k", "-map_metadata", "-1", "-f", "mp3", "pipe:1"],
+        input=data, capture_output=True, check=True).stdout
+
+
 def generate(args):
     import librosa
     import numpy as np
@@ -158,7 +175,9 @@ def assemble(args):
         for kind, key, _ in items():
             info = zipfile.ZipInfo(f"{kind}/{key}.mp3", (2026, 1, 1, 0, 0, 0))
             info.compress_type = zipfile.ZIP_DEFLATED
-            z.writestr(info, (clips / kind / f"{key}.mp3").read_bytes())
+            data = (clips / kind / f"{key}.mp3").read_bytes()
+            raw = args.raw_base or not args.base or (kind, key) in fresh
+            z.writestr(info, announce(kind, data) if raw else data)
         z.write(ROOT / "voice/LICENSES.md", "LICENSES.md")
     print("SIZE_BYTES", out.stat().st_size)
     print("SHA256", hashlib.sha256(out.read_bytes()).hexdigest())
@@ -179,6 +198,7 @@ if __name__ == "__main__":
     a.add_argument("--clips", required=True)
     a.add_argument("--base", default="", help="الحزمة السابقة")
     a.add_argument("--since", type=int, default=1)
+    a.add_argument("--raw-base", action="store_true", help="الحزمة السابقة بلا معالجة المذيع (قبل v4)")
     a.add_argument("--out", required=True)
     a.set_defaults(run=assemble)
     parsed = parser.parse_args()

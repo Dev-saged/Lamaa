@@ -64,7 +64,7 @@ jobs:
           pattern: clips-*
           path: clips
           merge-multiple: true
-      - run: python3 scripts/voice_pack.py assemble --clips clips --since $PACK --base voice/dist/lamma-voice-ps-v$((PACK - 1)).zip --out lamma-voice.zip
+      - run: python3 scripts/voice_pack.py assemble --clips clips --since $PACK --base voice/dist/lamma-voice-ps-v$((PACK - 1)).zip $([ "$PACK" -le 4 ] && echo --raw-base) --out lamma-voice.zip
       - uses: actions/upload-artifact@v4
         with:
           name: voice-pack

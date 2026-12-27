@@ -23,6 +23,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.lamma.app.BuildConfig
 import com.lamma.app.AppContainer
 import com.lamma.app.R
 import com.lamma.app.audio.VoicePackState
@@ -84,6 +85,8 @@ fun LammaApp(
     }
 
     LaunchedEffect(Unit) {
+        // نسخة المتجر تتحدّث من المتجر وحده
+        if (BuildConfig.FOR_PLAY) return@LaunchedEffect
         container.updateManager.checkForUpdate().onSuccess { info ->
             if (info != null) availableUpdate = info else container.updateManager.clearDownloads()
         }
@@ -170,6 +173,9 @@ fun LammaApp(
                 SessionSetupScreen(
                     gameType = gameType,
                     savedPlayers = savedPlayers,
+                    volume = settings.volume,
+                    audioManager = container.audioManager,
+                    voiceRecorder = container.voiceRecorder,
                     onBack = { navController.popBackStack() },
                     onStartSession = { names, rules, startSeat, startKingdom ->
                         scope.launch {
@@ -195,6 +201,7 @@ fun LammaApp(
                     repository = container.repository,
                     audioManager = container.audioManager,
                     commentaryEngine = container.commentaryEngine,
+                    onRoundMinutes = { minutes -> scope.launch { container.preferences.setRoundLimitMinutes(minutes) } },
                     onBack = { navController.popBackStack() },
                     onStartNewSession = { gt ->
                         navController.navigate("setup/${gt.name}") {
@@ -207,7 +214,7 @@ fun LammaApp(
     }
 
     // لا يقاطع اللعب: يظهر في الشاشات الرئيسية فقط
-    availableUpdate?.takeIf { currentRoute in topLevelRoutes || isDownloadingUpdate }?.let { info ->
+    if (!BuildConfig.FOR_PLAY) availableUpdate?.takeIf { currentRoute in topLevelRoutes || isDownloadingUpdate }?.let { info ->
         UpdateAvailableDialog(
             updateInfo = info,
             isDownloading = isDownloadingUpdate,

@@ -33,6 +33,12 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import com.lamma.app.audio.LammaAudioManager
+import com.lamma.app.audio.NameVoice
+import com.lamma.app.audio.VoiceRecorderManager
+import com.lamma.app.ui.components.NameVoiceSheet
+import kotlinx.coroutines.delay
+import androidx.compose.runtime.LaunchedEffect
 import com.lamma.app.domain.model.bidsAsTeam
 import com.lamma.app.ui.components.TEAM_SEAT_ORDER
 import com.lamma.app.ui.components.TeamSetup
@@ -77,6 +83,9 @@ private val RulesSaver = Saver<GameRulesConfig, String>(
 fun SessionSetupScreen(
     gameType: GameType,
     savedPlayers: List<PlayerEntity>,
+    volume: Float,
+    audioManager: LammaAudioManager,
+    voiceRecorder: VoiceRecorderManager,
     onBack: () -> Unit,
     onStartSession: (
         playerNames: List<String>,
@@ -111,6 +120,19 @@ fun SessionSetupScreen(
 
     val chosen = playerNames.map { it.trim() }
     val available = savedPlayers.filter { it.name !in chosen }
+
+    // بعد توقف الكتابة فقط، حتى لا يظهر التنبيه على نصف اسم
+    var unknownNames by remember { mutableStateOf(emptyList<String>()) }
+    var showNameSheet by remember { mutableStateOf(false) }
+    LaunchedEffect(playerNames, showNameSheet) {
+        if (showNameSheet) return@LaunchedEffect
+        delay(900L)
+        unknownNames = playerNames.map { it.trim() }
+            .filter { it.length > 1 && audioManager.nameVoice(it) == NameVoice.UNKNOWN }.distinct()
+    }
+    if (showNameSheet) {
+        NameVoiceSheet(unknownNames, volume, audioManager, voiceRecorder, onDismiss = { showNameSheet = false })
+    }
 
     Scaffold(
         topBar = {
@@ -183,6 +205,28 @@ fun SessionSetupScreen(
                     isPartnership = rules.isPartnership,
                     onSelectSeat = { seat = it }
                 )
+            }
+
+            if (unknownNames.isNotEmpty()) item {
+                val colors = LocalLammaColors.current
+                Surface(
+                    onClick = { showNameSheet = true },
+                    shape = RoundedCornerShape(18.dp),
+                    color = colors.goldAccent.copy(alpha = 0.12f),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        LammaIcon(R.drawable.ic_mic, null, tint = colors.goldAccent)
+                        Text(
+                            stringResource(R.string.name_voice_missing, unknownNames.joinToString("، ")),
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+                }
             }
 
             item {

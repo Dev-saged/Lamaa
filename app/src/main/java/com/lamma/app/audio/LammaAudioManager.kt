@@ -9,6 +9,7 @@ import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import com.lamma.app.R
+import com.lamma.app.domain.commentary.ArabicNameNormalizer
 import com.lamma.app.domain.commentary.CommentaryCategory
 import com.lamma.app.domain.commentary.CommentaryPhrase
 import java.io.File
@@ -27,6 +28,9 @@ enum class SoundEffect(val rawResId: Int, val voiceCueMs: Long = 0L) {
     ROAST_STING(R.raw.sfx_roast_sting),
     WAKE_UP(R.raw.sfx_wake_up, 1_050L)
 }
+
+/** هل يعرف المعلّق نداء هذا اللاعب، ومن أين. */
+enum class NameVoice { RECORDED, KNOWN, UNKNOWN }
 
 val CUSTOM_CLIP_EXTENSIONS = listOf("m4a", "mp3", "wav", "ogg")
 
@@ -87,9 +91,12 @@ class LammaAudioManager(private val context: Context, private val voicePack: Voi
         CommentaryCategory.FIRST_KINGDOM,
         CommentaryCategory.NEXT_KINGDOM,
         CommentaryCategory.KABOOT,
+        CommentaryCategory.ROLL_CALL,
+        CommentaryCategory.WINNER_CHANT,
         CommentaryCategory.GAME_START -> R.raw.sfx_hype_bed
         CommentaryCategory.NEAR_WIN,
         CommentaryCategory.CLOSE_RACE,
+        CommentaryCategory.TIME_WARNING,
         CommentaryCategory.LAST_KINGDOM -> R.raw.sfx_tension_bed
         else -> null
     }
@@ -98,11 +105,43 @@ class LammaAudioManager(private val context: Context, private val voicePack: Voi
         CommentaryCategory.TRAILER_ROAST,
         CommentaryCategory.BID_FAIL,
         CommentaryCategory.RANDOM_BANTER,
+        CommentaryCategory.TIME_UP,
+        CommentaryCategory.RIVAL_JAB,
         CommentaryCategory.IDLE_SLEEPY
     )
 
     fun hasClip(phrase: CommentaryPhrase): Boolean =
-        customClip(phrase.audioKey) != null || voicePack.clipsFor(phrase).isNotEmpty()
+        customClip(phrase.audioKey) != null || voicePack.lineClip(phrase) != null
+
+    /** نداء كل لاعب ثم الجملة، ويُعاد النداء بعدها في اللحظات الكبيرة. */
+    private fun clipsFor(phrase: CommentaryPhrase): List<File> {
+        val line = customClip(phrase.audioKey) ?: voicePack.lineClip(phrase) ?: return emptyList()
+        val calls = callsFor(phrase.targetNames)
+        return if (phrase.callsTwice) calls + line + calls else calls + line
+    }
+
+    /** النداء المسجّل بصوت المستخدم أولاً، ثم حزمة الصوت، ثم نداء عام واحد لمن لا يُعرف اسمه. */
+    private fun callsFor(names: List<String>): List<File> {
+        val calls = names.map { name ->
+            customClip(ArabicNameNormalizer.customClipKey(name))
+                ?: ArabicNameNormalizer.resolveBundledNameKey(name)?.let(voicePack::nameClip)
+        }
+        val known = calls.filterNotNull()
+        if (known.size == calls.size) return known
+        val generic = ArabicNameNormalizer.genericCallKeys.shuffled().firstNotNullOfOrNull(voicePack::nameClip)
+        return known + listOfNotNull(generic)
+    }
+
+    fun nameVoice(name: String): NameVoice = when {
+        customClip(ArabicNameNormalizer.customClipKey(name)) != null -> NameVoice.RECORDED
+        ArabicNameNormalizer.resolveBundledNameKey(name) != null -> NameVoice.KNOWN
+        else -> NameVoice.UNKNOWN
+    }
+
+    fun playName(name: String, volume: Float) {
+        stopVoice()
+        playNext(callsFor(listOf(name)), 0, volume, playbackId) { finishVoice(true) }
+    }
 
     /** يعيد false إن لم يوجد مقطع لتشغيله. [onDone] يصله true إن اكتمل الكلام و false إن قُطع. */
     fun playCommentary(
@@ -113,7 +152,7 @@ class LammaAudioManager(private val context: Context, private val voicePack: Voi
         onDone: ((Boolean) -> Unit)? = null
     ): Boolean {
         if (!enabled) return false
-        val clips = customClip(phrase.audioKey)?.let { listOf(it) } ?: voicePack.clipsFor(phrase)
+        val clips = clipsFor(phrase)
         stopVoice()
         if (clips.isEmpty()) return false
         onVoiceDone = onDone

@@ -64,6 +64,13 @@ private fun CommentaryCategory.titleRes(): Int = when (this) {
     CommentaryCategory.BID_FAIL -> R.string.voice_cat_bid_fail
     CommentaryCategory.FIRST_KINGDOM -> R.string.voice_cat_first_kingdom
     CommentaryCategory.NEXT_KINGDOM -> R.string.voice_cat_next_kingdom
+    CommentaryCategory.ROLL_CALL -> R.string.voice_cat_roll_call
+    CommentaryCategory.TIME_WARNING -> R.string.voice_cat_time_warning
+    CommentaryCategory.TIME_UP -> R.string.voice_cat_time_up
+    CommentaryCategory.RIVAL_JAB -> R.string.voice_cat_rival
+    CommentaryCategory.WINNER_CHANT -> R.string.voice_cat_chant
+    CommentaryCategory.SCORE_FIX -> R.string.voice_cat_score_fix
+    CommentaryCategory.SCORE_ERROR -> R.string.voice_cat_score_error
 }
 
 /** كل عبارات المعلّق: اسمعها، أو سجّلها بصوتك، أو استورد لها مقطعاً جاهزاً. */

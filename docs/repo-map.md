@@ -22,8 +22,13 @@
 - شريط الممالك → `ui/components/KingdomStrip.kt`؛ إعلان المملكة → `ScoreboardScreen.announceKingdom`؛ كلام +20 → `CommentaryIntensity.NO_LIMITS` و`UserSettings.spokenIntensity`
 - المؤثرات والإيقاعات `res/raw/sfx_*.ogg` → `scripts/sound_kit.py` (توليد حسابي بلا عيّنات)
 - أيقونة التطبيق → `res/drawable/ic_launcher_{background,foreground,monochrome}.xml`
+- مهلة الجولة → `ui/components/RoundClock.kt`؛ حلقة التنبيه في `ScoreboardScreen`؛ القيمة `UserSettings.roundLimitMinutes`
+- نداء الأسماء → `NameBank.kt` (مولّد من `scripts/name_bank.py`) و`ArabicNameNormalizer`؛ شاشة السماع والتسجيل → `NameVoiceSheet.kt`
+- نسخة المتجر → `app/build.gradle.kts` (`-Pstore=play`) و`app/src/play/`؛ النصوص والخطوات `docs/play-store.md`، الصور `store/`
 
 ## Decisions
+- نسخة Google Play بمعرّف `com.devsaged.lamma` لأن `com.lamma.app` محجوز على المتجر. الصوت داخلها، وبلا إنترنت ولا تحديث ذاتي.
+- الصوت يمر بمعالجة «المذيع» عند التجميع في `voice_pack.py assemble` مرة واحدة لكل مقطع. الحزم المبنية فوق v4 تعالج الجديد فقط، و`--raw-base` لما قبلها.
 - لا نطق آلي في التطبيق: إن غاب المقطع يظهر النص فقط. السبب: صوت محرك الجهاز كان أصل الشكوى.
 - الجملة كاملة في مقطع واحد، والاسم نداء مستقل قبلها («يا ساجد!»). السبب: لصق الاسم داخل الجملة هو ما جعل الصوت آلياً.
 - `voice/lines.json` هو مصدر النصوص، واختبار `catalogMatchesVoiceLines` يفشل إن خالفه الكود.

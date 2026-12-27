@@ -61,7 +61,16 @@ class PalestinianCommentaryTest {
     fun compoundNamesAreNotCutToTheirFirstWord() {
         assertEquals("abdullah", ArabicNameNormalizer.resolveBundledNameKey("عبد الله"))
         assertEquals("abdulrahman", ArabicNameNormalizer.resolveBundledNameKey("عبد الرحمن خالد"))
-        assertEquals(null, ArabicNameNormalizer.resolveBundledNameKey("عبد القادر"))
+        assertEquals("abdulqader", ArabicNameNormalizer.resolveBundledNameKey("عبد القادر"))
+        assertEquals("abo_sami", ArabicNameNormalizer.resolveBundledNameKey("أبو سامي المصري"))
+        assertEquals("alpro", ArabicNameNormalizer.resolveBundledNameKey("برو"))
+        assertEquals("loay", ArabicNameNormalizer.resolveBundledNameKey("لؤي"))
+        assertEquals("diyaa", ArabicNameNormalizer.resolveBundledNameKey("ضيا"))
+        assertEquals("sajed", ArabicNameNormalizer.resolveBundledNameKey("Sajed"))
+        assertEquals("mohammad", ArabicNameNormalizer.resolveBundledNameKey("Mohammed Ali"))
+        // كنية لا نعرفها لا تُنادى باسم خاطئ
+        assertEquals(null, ArabicNameNormalizer.resolveBundledNameKey("أبو قلم"))
+        assertEquals(null, ArabicNameNormalizer.resolveBundledNameKey("زعبور"))
         assertEquals("abed", ArabicNameNormalizer.resolveBundledNameKey("عبد"))
     }
 
@@ -72,6 +81,6 @@ class PalestinianCommentaryTest {
         fun lines(kind: String) = root.getValue(kind).jsonArray.map { it.jsonObject }
             .associate { it.getValue("key").jsonPrimitive.content to it.getValue("text").jsonPrimitive.content }
         assertEquals(lines("phrases"), PalestinianCommentaryEngine().catalog.associate { it.audioKey to it.arabicText })
-        assertEquals(lines("names").keys, ArabicNameNormalizer.bundledNameKeys.values.toSet())
+        assertEquals(lines("names").keys, ArabicNameNormalizer.bundledNameKeys.values.toSet() + ArabicNameNormalizer.genericCallKeys)
     }
 }
